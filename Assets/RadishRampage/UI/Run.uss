@@ -47,10 +47,10 @@
 }
 
 .title-hint {
-    -unity-font-style: bold;
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgb(40, 60, 40);
-    margin-bottom: 210px;
+    padding: 4px 22px;
+    border-radius: 20px;
+    background-color: rgba(28, 40, 30, 0.72);
+    margin-bottom: 202px;
 }
 
 .small-hint {
