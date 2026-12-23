@@ -56,6 +56,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6f460471ec3e242bdb86b8b4c64858a1, type: 2}
   Bunnies:
   - {fileID: 11400000, guid: 5b05f59de1a314efb86998112def4aba, type: 2}
+  - {fileID: 11400000, guid: 4eccb892bb8eb42dca60acd652f04367, type: 2}
+  - {fileID: 11400000, guid: 2f5b9198561034cbf9cb062c360948d3, type: 2}
+  - {fileID: 11400000, guid: 85b91a28d7d0348c29f04d17ab4e0b67, type: 2}
   Rabbit:
     WalkSpeed: 7
     GroundAcceleration: 45

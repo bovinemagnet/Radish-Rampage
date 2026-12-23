@@ -283,7 +283,10 @@ namespace RadishRampage.EditorTools
 
             BunnyData[] bunnies =
             {
-                Bunny("Radish", "Radish", BunnyArt.Radish)
+                Bunny("Radish", "Radish", BunnyArt.Radish),
+                Bunny("Tuzi", "Tuzi", () => BunnyArt.FromModel("Tuzi")),
+                Bunny("Tokkie", "Tokkie", () => BunnyArt.FromModel("Tokkie")),
+                Bunny("Lop", "Pikachu", () => BunnyArt.FromModel("Lop"))
             };
 
             var content = Load<RunContent>("Run content", _ => { });
