@@ -409,6 +409,56 @@ namespace RadishRampage.EditorTools
             .At(new Vector3(0.42f, 0.2f, -0.45f), new Vector3(-41f, 0f, 0f)).Cone(Vector3.zero, 0.05f, 0.05f, 1.06f, Swatch.Grey, 4)
             .Save($"{Folder}/Mower.asset");
 
+        /// <summary>The little mower's enormous relation, as it trundles along: two pictures, with the wheels turned and the bonnet rattling.</summary>
+        public static Mesh RideOnMower(int step) => RideOnMower(step == 0 ? "Ride-On Mower" : "Ride-On Mower trundling", step * 22f, step * 0.03f, 0f, true);
+
+        /// <summary>Nose down and lights on. Get out of the way.</summary>
+        public static Mesh RideOnMowerRevving() => RideOnMower("Ride-On Mower revving", 10f, 0.05f, -7f, true);
+        public static Mesh RideOnMowerMowing() => RideOnMower("Ride-On Mower mowing", 33f, 0f, 5f, true);
+
+        /// <summary>Out of petrol, with its lights off.</summary>
+        public static Mesh RideOnMowerAsleep() => RideOnMower("Ride-On Mower asleep", 0f, -0.1f, 9f, false);
+
+        private static Mesh RideOnMower(string name, float wheels, float up, float nose, bool awake)
+        {
+            var mower = new Sculptor();
+            Quaternion tip = Quaternion.Euler(nose, 0f, 0f);
+            Vector3 On(float x, float y, float z) => tip * new Vector3(x, y, z) + Vector3.up * up;
+            void Part(float x, float y, float z) => mower.At(On(x, y, z), new Vector3(nose, 0f, 0f));
+
+            Part(0f, 0.62f, 0.42f);
+            mower.Box(Vector3.zero, new Vector3(0.84f, 0.5f, 0.98f), Swatch.Red).Box(new Vector3(0f, 0.28f, -0.04f), new Vector3(0.7f, 0.1f, 0.86f), Swatch.Red);
+            Part(0f, 0.52f, -0.46f);
+            mower.Box(Vector3.zero, new Vector3(0.96f, 0.3f, 0.86f), Swatch.Red);
+            // The seat, with nobody in it.
+            Part(0f, 0.8f, -0.56f);
+            mower.Box(Vector3.zero, new Vector3(0.56f, 0.14f, 0.5f), Swatch.Black).Box(new Vector3(0f, 0.3f, -0.24f), new Vector3(0.56f, 0.56f, 0.14f), Swatch.Black);
+            mower.At(On(0f, 0.86f, -0.04f), new Vector3(nose - 30f, 0f, 0f)).Cone(Vector3.zero, 0.05f, 0.05f, 0.42f, Swatch.Grey, 5).Cone(new Vector3(0f, 0.42f, 0f), 0.27f, 0.27f, 0.06f, Swatch.Black, 9);
+            mower.At(On(0.3f, 0.88f, 0.62f)).Cone(Vector3.zero, 0.06f, 0.08f, 0.4f, Swatch.Grey, 6);
+            // The cutting deck sticks out on both sides.
+            Part(0f, 0.2f, 0.12f);
+            mower.Cone(new Vector3(0f, -0.06f, 0f), 0.86f, 0.74f, 0.2f, Swatch.Gold, 10);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Wheel(new Vector3(side * 0.62f, 0.46f, -0.6f), 0.46f, 0.3f, side);
+                Wheel(new Vector3(side * 0.52f, 0.27f, 0.78f), 0.27f, 0.2f, side);
+            }
+            mower.At(Vector3.zero).Outline(CrowdOutline);
+
+            Part(0f, 0.7f, 0.92f);
+            if (awake) mower.AngryFace(new Vector3(0f, 0f, 0f), 0.82f);
+            else foreach (float side in new[] { -1f, 1f }) mower.Box(new Vector3(side * 0.26f, 0f, 0.02f), new Vector3(0.3f, 0.06f, 0.06f), Swatch.Black);
+            Part(0f, 0.46f, 0.93f);
+            for (int i = 0; i < 5; i++) mower.Box(new Vector3(-0.24f + i * 0.12f, 0f, 0f), new Vector3(0.06f, 0.16f, 0.05f), Swatch.White);
+            return mower.Save($"{Folder}/{name}.asset");
+
+            void Wheel(Vector3 hub, float radius, float wide, float side)
+            {
+                mower.At(hub + new Vector3(-side * wide * 0.5f, 0f, 0f), new Vector3(0f, 0f, -side * 90f)).Cone(Vector3.zero, radius, radius, wide, Swatch.Black, 12);
+                for (int i = 0; i < 2; i++) mower.At(hub + new Vector3(side * wide * 0.52f, 0f, 0f), new Vector3(wheels + i * 90f, 0f, 0f)).Box(Vector3.zero, new Vector3(0.05f, radius * 1.3f, radius * 0.32f), Swatch.Gold);
+            }
+        }
+
         /// <summary>Stands on its wheels, which touch the ground 0.98 below its middle.</summary>
         public static Mesh WheelieBin() => new Sculptor()
             .Box(new Vector3(0f, -0.1f, 0f), new Vector3(0.95f, 1.4f, 0.95f), Swatch.Leaf)

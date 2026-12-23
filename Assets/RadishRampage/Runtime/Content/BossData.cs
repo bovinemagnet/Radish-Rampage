@@ -39,6 +39,7 @@ namespace RadishRampage
         public float Health;
         public float Radius;
         public float Speed;
+        [Tooltip("The most degrees it can turn in a second. While it is still turning, it goes the way it is facing. 0 to turn at once.")] public float TurnSpeed;
         [Tooltip("How long it only follows, between moves.")] public float StalkSeconds;
         public float RingSpeed;
         public float RingReach;

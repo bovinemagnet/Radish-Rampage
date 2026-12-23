@@ -104,13 +104,13 @@ namespace RadishRampage
             {
                 case BossMood.Stalk:
                     float hurry = math.distance(radish, Position) > FarAway ? 2.5f : 1f;
-                    Heading = toRadish;
-                    Walk(ground, toRadish * _stats.Speed * speedScale * hurry, dt);
+                    Turn(toRadish, dt);
+                    Walk(ground, Heading * _stats.Speed * speedScale * hurry, dt);
                     if (MoodLeft <= 0f) Enter(BossMood.WindUp, Move.WindUpSeconds);
                     break;
 
                 case BossMood.WindUp:
-                    if (Move.Trick != BossTrick.Rush || MoodLeft > RushAim) Heading = Aim(toRadish);
+                    if (Move.Trick != BossTrick.Rush || MoodLeft > RushAim) Turn(Aim(toRadish), dt);
                     if (MoodLeft <= 0f) Begin(radish);
                     break;
 
@@ -140,6 +140,18 @@ namespace RadishRampage
             float gap = math.length(outwards) - RingRadius - RingThickness;
             float closing = _stats.RingSpeed * pace - math.dot(velocity, math.normalizesafe(outwards));
             return gap > -RingThickness && gap < closing * seconds;
+        }
+
+        private void Turn(float2 to, float dt)
+        {
+            float gap = math.atan2(Heading.x * to.y - Heading.y * to.x, math.dot(Heading, to)), most = math.radians(_stats.TurnSpeed) * dt;
+            if (_stats.TurnSpeed <= 0f || math.abs(gap) <= most)
+            {
+                Heading = to;
+                return;
+            }
+            math.sincos(math.sign(gap) * most, out float s, out float c);
+            Heading = math.normalize(new float2(Heading.x * c - Heading.y * s, Heading.x * s + Heading.y * c));
         }
 
         private float2 Aim(float2 toRadish)

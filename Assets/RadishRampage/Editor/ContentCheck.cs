@@ -169,6 +169,7 @@ namespace RadishRampage.EditorTools
                 Need(boss.Mesh != null, boss, "has no mesh");
                 Need(boss.Steps.Length != 1 && boss.Steps.All(step => step != null), boss, "needs two steps, or none if it rolls");
                 BossStats s = boss.Stats;
+                Need(s.TurnSpeed >= 0f, boss, "needs a turning speed of 0 or more");
                 Need(s.Health > 0f && s.Radius > 0f && s.Speed > 0f && s.StalkSeconds > 0f && s.Crumbs > 0, boss, "needs health, radius, speed, stalk seconds and crumbs above 0");
                 Need(s.Moves.Length > 0, boss, "needs a move");
                 foreach (BossMove move in s.Moves)

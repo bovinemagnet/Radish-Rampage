@@ -29,6 +29,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f8dd34729be7941d1a8ccbfb1112a548, type: 2}
   Bosses:
   - {fileID: 11400000, guid: 38e89f5eac2994c5fb8801490286d933, type: 2}
+  - {fileID: 11400000, guid: 6a4dddb18347f4bbfb7c3b358467eed3, type: 2}
   Look:
     Ground: {fileID: 2100000, guid: 5e98ce77e8046459f9c21a52603aa018, type: 2}
     Walls: {fileID: 2100000, guid: e1e9e4332412d4dbd847008b60b53bf7, type: 2}

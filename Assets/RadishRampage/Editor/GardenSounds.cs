@@ -69,6 +69,7 @@ namespace RadishRampage.EditorTools
             ["Tomato"] = new[] { Hiss(0f, 0.16f, 1300f, 250f, 0.6f), Tone(0f, 0.12f, 330f, 110f) },
             ["Aubergine Knight"] = new[] { Hiss(0f, 0.12f, 1000f, 220f, 0.6f), Tone(0f, 0.16f, 260f, 90f), Tone(0.1f, 0.22f, 1250f, 1180f, 0.35f) },
             ["Runner Bean"] = new[] { Hiss(0f, 0.05f, 3000f, 1200f, 0.4f), Tone(0f, 0.05f, 700f, 900f), Tone(0.06f, 0.07f, 900f, 380f) },
+            ["The Ride-On Mower"] = new[] { Buzz(0f, 0.12f, 60f, 70f, 0.7f, 18f), Buzz(0.16f, 0.12f, 60f, 75f, 0.7f, 18f), Buzz(0.32f, 0.5f, 70f, 170f, 0.8f, 26f) },
             ["The Cat"] = new[] { Buzz(0f, 0.16f, 520f, 880f, 0.4f, 6f), Buzz(0.16f, 0.3f, 880f, 430f, 0.4f, 6f) },
             ["The Ferret"] = new[] { Tone(0f, 0.06f, 420f, 640f, 0.6f), Tone(0.09f, 0.06f, 480f, 720f, 0.6f), Tone(0.18f, 0.06f, 440f, 680f, 0.6f), Tone(0.27f, 0.09f, 560f, 860f, 0.6f) },
             ["The Fox"] = new[] { Tone(0f, 0.12f, 620f, 980f, 0.6f), Tone(0.16f, 0.12f, 700f, 1100f, 0.6f), Buzz(0.34f, 0.25f, 900f, 420f, 0.45f, 14f) },

@@ -232,6 +232,40 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void SomethingHeavyCannotTurnQuicklySoTheSafePlaceIsBehindIt()
+        {
+            using HeightField ground = Flat();
+            var stats = new BossStats
+            {
+                Radius = 1f, Speed = 4f, TurnSpeed = 90f, StalkSeconds = 3f, RingSpeed = 9f, RingReach = 9f,
+                Moves = new[] { new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 0.6f, Seconds = 1f, Speed = 12f, Times = 1, DizzySeconds = 1f } }
+            };
+            // It starts out facing south, and she is to the north.
+            var mower = new Boss(stats, float2.zero, 100f, 100f);
+            var radish = new float2(0f, 10f);
+            float2 facing = mower.Heading;
+            Assert.AreEqual(-1f, facing.y, 1e-3f);
+            float furthestSouth = 0f;
+            for (int i = 0; i < 75; i++)
+            {
+                mower.Step(ground, radish, 0f, 1f, Dt);
+                float turned = math.degrees(math.acos(math.clamp(math.dot(facing, mower.Heading), -1f, 1f)));
+                Assert.LessOrEqual(turned, 90f * Dt + 0.1f);
+                Assert.AreEqual(1f, math.length(mower.Heading), 1e-3f);
+                facing = mower.Heading;
+                furthestSouth = math.min(furthestSouth, mower.Position.y);
+            }
+            Assert.Less(furthestSouth, -1f, "it drives on in a bend");
+            Assert.Greater(math.dot(facing, math.normalize(radish - mower.Position)), 0.99f, "and comes round in the end");
+
+            // If she is behind it when it sets off, it goes the wrong way.
+            while (mower.Mood != BossMood.WindUp) mower.Step(ground, radish, 0f, 1f, Dt);
+            float2 behind = mower.Position - mower.Heading * 4f, from = mower.Position;
+            while (mower.Mood != BossMood.Dizzy) Assert.IsFalse(mower.Step(ground, behind, 0f, 1f, Dt));
+            Assert.Greater(math.distance(mower.Position, behind), math.distance(from, behind));
+        }
+
+        [Test]
         public void ASavedRunKeepsItsBoss()
         {
             using Run dog = Meets("The Dog");

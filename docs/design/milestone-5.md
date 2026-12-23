@@ -15,8 +15,9 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | [A better look](look.md) | Lawn, sky, trees, dark edges, and a Radish cut from the same blocks as everyone else |
 | The Dog | A second boss for the Allotment, who comes with the full game |
 | Compost Canyon | A second map, with its own look, its own vegetables, the Fox and the Ferret. It comes with the full game |
+| The Midnight Greenhouse | A third map, at night, with three more vegetables, the Cat and the Ride-On Mower. It comes with the full game |
 
-**Still to do in this milestone:** the Midnight Greenhouse with the Cat and the Ride-On Mower, a real shop, and hats if there is time.
+**Still to do in this milestone:** a real shop, and hats if there is time.
 
 ## The page for grown-ups
 
@@ -130,7 +131,7 @@ With the full game, a button on the title screen changes the map, and the garden
 | --- | --- | --- |
 | The Allotment (free) | Peas, Leeks, Sprouts | The Marrow's Big Brother, or the Dog with the full game |
 | Compost Canyon (full game) | Spuds, then Onions, then Chillies | The Fox, or the Ferret |
-| The Midnight Greenhouse (full game) | Runner Beans, then Tomatoes, then Aubergine Knights | The Cat |
+| The Midnight Greenhouse (full game) | Runner Beans, then Tomatoes, then Aubergine Knights | The Cat, or the Ride-On Mower |
 
 - The choice is kept on the device. *Again!* stays on the map of the run that just ended.
 - A family seed is always the Allotment, so phones with and without the full game still match.
@@ -155,7 +156,7 @@ With the full game, a button on the title screen changes the map, and the garden
 **Aubergine Knights** carry a saucepan lid. It stops 80% of the damage from weapons, and all of their push, on the side the Knight is facing. There are three ways round it:
 
 - Hit him from behind. Planted things and carrots on their way back do it by themselves.
-- Radish's own moves are not stopped at all: the twist, the thump, the droppings and the slide.
+- Radish's own moves are not stopped at all: the twist, the thump, the droppings and, with soap, the slide.
 - Those moves make him dizzy. While he is, the lid is down and weapons work on him as on anybody else.
 
 About everything they leave on the ground:
@@ -186,8 +187,9 @@ A boss goes round and round a list of moves. It follows Radish, warns, does its 
 | The Fox | Plays tag: 4 quick dashes, to one side of Radish, then the other, then straight at her. Then he swishes his tail round twice, each with a ring |
 | The Ferret | Digs after Radish and comes up under her with a ring, twice. Then a war dance: 5 short hops from side to side |
 | The Cat | Sits, wiggles his bottom for 1.6 s, and jumps up to 20 m. Then 3 short pounces, each with a ring |
+| The Ride-On Mower | Mows up and down: 4 long rushes in a row. Then revs twice, each with a ring |
 
-- The seed decides who is behind the gate. With the full game, where a map has two, either is as likely.
+- The seed decides who is behind the gate. With the full game, each map has two and either is as likely.
 - A family seed always has the Marrow, so phones with and without the full game still match.
 - An animal is never salad. A beaten animal lies down where he is and snores, and he is still there in the Stampede. He does not count as a splat.
 
@@ -213,6 +215,8 @@ On the Canyon, with everything on offer:
 So the Canyon is about as hard as the Allotment. With only Spuds there it was easier, and the Fox was beaten in 40 of 48.
 
 In a few gardens the bot stands about on the way to the gate for a minute or more, so a person may do better. That is no hiding place: the crowd comes for her there, and overruns her about two minutes into the Stampede.
+
+**The Ride-On Mower turns no more than 100 degrees in a second.** It goes the way it is facing, so it has to drive round in a bend to come back, and the safe place is behind it. Everybody else turns at once.
 
 **A tunnel does not hide Radish from the Ferret.** Everybody else looks for her at the hole, but he hears where she really is.
 
@@ -244,8 +248,9 @@ The bot has only just learnt to step out of a rush, so the figures in [milestone
 2. Its *Moves* are under *Stats*. Each is a *Leap*, a *Rush*, a *Bark* or a *Burrow*, with its own warning, length and rest. A new mix needs no code.
 3. Give it a *Hello* that hints at how to dodge, an *Ending*, and a noise with its name.
 4. On a *Rush* that goes more than once, *Zigzag* is how many degrees to the side each one points. The last goes straight at her.
-5. For an animal, add two *Steps* and a *Nap*. Leave them empty for something that rolls and bursts.
-6. Add it to *Bosses* in the map it belongs to. In `The Allotment`, the first in that list must be in the free game.
+5. For something heavy, *Turn Speed* is the most degrees it can turn in a second. 0 turns at once.
+6. For an animal, add two *Steps* and a *Nap*. Leave them empty for something that rolls and bursts.
+7. Add it to *Bosses* in the map it belongs to. In `The Allotment`, the first in that list must be in the free game.
 
 A build fails, and says why, if a move has no warning or no rest, or if one ring would cut off another.
 

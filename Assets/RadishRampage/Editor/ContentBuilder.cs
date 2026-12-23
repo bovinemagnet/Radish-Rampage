@@ -334,7 +334,7 @@ namespace RadishRampage.EditorTools
             Fill(enemies[8], () => enemies[8].Leaves.Mark, m => enemies[8].Leaves.Mark = m, GardenArt.LandingMark);
             Fill(enemies[9], () => enemies[9].Mesh, m => enemies[9].Mesh = m, GardenArt.AubergineKnight);
 
-            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() }, greenhouseBosses = { Cat() };
+            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() }, greenhouseBosses = { Cat(), RideOnMower() };
 
             BunnyData[] bunnies =
             {
@@ -537,6 +537,40 @@ namespace RadishRampage.EditorTools
                 Fill(boss, () => moves[move].Ready, m => moves[move].Ready = m, AnimalArt.CatWiggling);
                 Fill(boss, () => moves[move].Doing, m => moves[move].Doing = m, AnimalArt.CatPouncing);
             }
+            return boss;
+        }
+
+        /// <summary>Up and down, up and down. It has to go round before it can come back.</summary>
+        private static BossData RideOnMower()
+        {
+            var boss = Load<BossData>("The Ride-On Mower", b =>
+            {
+                b.Title = "The Ride-On Mower";
+                b.Hello = "It turns like a bus. Get behind it!";
+                b.Ending = "The Ride-On Mower has run out of petrol";
+                b.Salad = Sculptor.Palette[(int)Swatch.Red];
+                b.Steps = new Mesh[2];
+                b.Stats = new BossStats
+                {
+                    Health = 2500f, Radius = 1.6f, Speed = 5f, TurnSpeed = 100f, StalkSeconds = 1.6f, RingSpeed = 9f, RingReach = 9f, Crumbs = 60,
+                    Moves = new[]
+                    {
+                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 1.3f, Seconds = 1.7f, Speed = 14f, Times = 4, AgainSeconds = 1.2f, SkidSeconds = 0.4f, DizzySeconds = 2.2f },
+                        new BossMove { Trick = BossTrick.Bark, WindUpSeconds = 0.9f, Seconds = 0.9f, Times = 2, AgainSeconds = 0.6f, DizzySeconds = 1.6f }
+                    }
+                };
+            });
+            BossMove[] moves = boss.Stats.Moves;
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, () => GardenArt.RideOnMower(0));
+            Fill(boss, () => boss.Steps[0], m => boss.Steps[0] = m, () => GardenArt.RideOnMower(0));
+            Fill(boss, () => boss.Steps[1], m => boss.Steps[1] = m, () => GardenArt.RideOnMower(1));
+            Fill(boss, () => boss.Nap, m => boss.Nap = m, GardenArt.RideOnMowerAsleep);
+            for (int i = 0; i < moves.Length; i++)
+            {
+                int move = i;
+                Fill(boss, () => moves[move].Ready, m => moves[move].Ready = m, GardenArt.RideOnMowerRevving);
+            }
+            Fill(boss, () => moves[0].Doing, m => moves[0].Doing = m, GardenArt.RideOnMowerMowing);
             return boss;
         }
 
