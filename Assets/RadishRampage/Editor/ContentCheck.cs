@@ -102,6 +102,9 @@ namespace RadishRampage.EditorTools
                 Need(e.Stats.Speed > 0f && e.Stats.Health > 0f && e.Stats.Size > 0f && e.Stats.Crumbs > 0, e, "needs speed, health, size and crumbs above 0");
                 if (e.SplitsInto != null) Need(e.SplitsInto.SplitsInto == null && content.Enemies.Any(half => half != null && half.Title == e.SplitsInto.Title), e, "splits into something that splits again, or that is not in the run content");
                 Need(content.Maps.Where(map => map != null).SelectMany(map => map.Enemies).Any(grown => grown != null && (grown.Title == e.Title || grown.SplitsInto != null && grown.SplitsInto.Title == e.Title)), e, "grows on no map, so it would never be met");
+                if (e.Leaves.Radius > 0f)
+                    Need(e.Leaves.Mesh != null && e.Leaves.Seconds > Run.PatchWarning * 2f && e.Leaves.Slows <= 0.8f && (e.Leaves.Hurts || e.Leaves.Slows > 0f),
+                        e, "leaves something behind, so that needs a mesh, more than 0.8 seconds, and either to hurt or to slow Radish by up to 0.8");
                 if (e.Stats.Trick == EnemyTrick.Charge)
                     Need(e.Stats.ChargeRange > 0f && e.Stats.WindUpSeconds > 0f && e.Stats.ChargeSpeed > 0f && e.Stats.ChargeSeconds > 0f && e.Stats.RestSeconds > 0f,
                         e, "charges, so every charge number must be above 0");

@@ -112,6 +112,8 @@ The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and ch
 
 For one that splits, make the half a vegetable too, with a *Weight* of 0, and put it in *Splits Into*. The half goes in `Run content` but not on a map. A half cannot split again.
 
+For one that leaves something on the ground, fill in *Leaves*: how far it reaches, how long it lasts, a mesh, and whether it slows Radish or hurts her. *Every* makes it a trail. With *Every* at 0 there is just one, where the vegetable bursts.
+
 A build fails, and says why, if a vegetable grows on no map. *Create missing content* keeps whatever is in these lists already, in the same order.
 
 ## How to add a weapon

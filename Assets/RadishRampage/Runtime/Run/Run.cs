@@ -52,7 +52,9 @@ namespace RadishRampage
         Dug = 16384,
         PoppedUp = 32768,
         /// <summary>The roof of <see cref="Run.Tunnel"/> fell in.</summary>
-        CavedIn = 65536
+        CavedIn = 65536,
+        /// <summary>Radish ran into something that makes her eyes water.</summary>
+        Sniff = 131072
     }
 
     public struct Splat
@@ -168,6 +170,7 @@ namespace RadishRampage
             MapKind = map != null ? map : content.Map;
             _growsHere = Array.ConvertAll(MapKind.Enemies, KindOf);
             _halves = Array.ConvertAll(content.Enemies, enemy => enemy.SplitsInto == null ? -1 : KindOf(enemy.SplitsInto));
+            LearnWhatTheyLeave();
             BossData[] bosses = Array.FindAll(MapKind.Bosses, boss => Open.FullGame || !boss.FullGame);
             BossKind = bosses[new SeededRandom(seed, BossStream).NextInt(bosses.Length)];
             Map = new GardenMap(MapKind.Lay(seed));
@@ -245,7 +248,7 @@ namespace RadishRampage
             get
             {
                 RabbitTuning tuning = _content.Rabbit;
-                tuning.WalkSpeed *= Dials.Share(Dial.RadishSpeed);
+                tuning.WalkSpeed *= Dials.Share(Dial.RadishSpeed) * (1f - _slowed);
                 tuning.BinkySpeed *= (1f + CharmTotal(CharmStat.Binky)) * math.sqrt(Dials.Share(Dial.BinkyHeight));
                 float soap = 1f + CharmTotal(CharmStat.Slide);
                 tuning.SlideGravity *= soap;
@@ -394,6 +397,7 @@ namespace RadishRampage
             StepBoss();
             _rack.CountHits(this);
             if (_swarm.TouchesRadish) Hurt();
+            StepPatches();
             CollectDefeats();
             Eat();
             OpenChests();
@@ -597,6 +601,10 @@ namespace RadishRampage
 
             if (Has(Assists.AutoJump) && !IsUnder && Boss != null && Boss.RingArrivesWithin(HopSeconds, _radish.Position.xz, _radish.Velocity.xz, EnemyPace)) RabbitMotor.Hop(ref _radish, tuning);
 
+            // At once, not little by little: otherwise she would be through a cloud before it had slowed her. A slide carries on.
+            float speed = math.length(_radish.Velocity.xz);
+            if (IsSlowed && _radish.Grounded && !_radish.Sliding && speed > tuning.WalkSpeed) _radish.Velocity.xz *= tuning.WalkSpeed / speed;
+
             int steps = math.max(1, (int)math.ceil(dt / LongestMotorStep - 0.01f));
             for (int i = 0; i < steps; i++) RabbitMotor.Step(ref _radish, motorInput, tuning, _ground, dt / steps);
             if (IsUnder) RabbitMotor.StayDown(ref _radish, _ground);
@@ -788,6 +796,7 @@ namespace RadishRampage
                 _thumpCharge = math.min(1f, _thumpCharge + charge);
                 _splats.Add(new Splat { Position = defeat.Position, Kind = defeat.Kind });
                 _crumbs.Drop(_ground, defeat.Position, _content.Enemies[defeat.Kind].Stats.Crumbs);
+                if (_leaves[defeat.Kind].Radius > 0f && _leaves[defeat.Kind].Every <= 0f) Leave(defeat.Kind, defeat.Position);
             }
             _swarm.RemoveDefeated();
             foreach (Splat splat in _splats)

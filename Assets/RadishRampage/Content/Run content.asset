@@ -51,6 +51,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b8e7f0463468e4ec38b46b38d554e8e0, type: 2}
   - {fileID: 11400000, guid: dd46b1427b09c4e14ac4fb54335d9589, type: 2}
   - {fileID: 11400000, guid: c8a07231671a242a49152a0c03bc9946, type: 2}
+  - {fileID: 11400000, guid: 62898dfc77424487c9b17a6585147985, type: 2}
+  - {fileID: 11400000, guid: 38f53cf356584497cbb6b423e48e2fd0, type: 2}
   Map: {fileID: 11400000, guid: 9f593b9a7272141c88c17e3bcc609730, type: 2}
   FullGameMaps:
   - {fileID: 11400000, guid: 6f460471ec3e242bdb86b8b4c64858a1, type: 2}

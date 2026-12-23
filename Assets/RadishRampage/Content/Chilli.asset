@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b73b3cbe8c3b483b944447077334011, type: 3}
+  m_Name: Chilli
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.EnemyData
+  Title: Chilli
+  Mesh: {fileID: 4300000, guid: 01b2665f923a2471abdf34e1c7e08a74, type: 2}
+  Salad: {r: 0.8784314, g: 0.26666668, b: 0.24313726, a: 1}
+  Stats:
+    Trick: 0
+    Speed: 5.6
+    Health: 11
+    Size: 1
+    Crumbs: 2
+    ChargeRange: 0
+    WindUpSeconds: 0
+    ChargeSpeed: 0
+    ChargeSeconds: 0
+    RestSeconds: 0
+    RollGain: 0
+  SplitsInto: {fileID: 0}
+  Leaves:
+    Radius: 0.8
+    Seconds: 2.5
+    Every: 0.3
+    Slows: 0
+    Hurts: 1
+    Mesh: {fileID: 4300000, guid: ca3996fcc622440afb73cc992d39a2f9, type: 2}
+  Weight: 4
+  FirstSeen: 0.22

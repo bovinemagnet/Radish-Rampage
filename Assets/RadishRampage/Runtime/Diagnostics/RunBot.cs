@@ -182,6 +182,13 @@ namespace RadishRampage
                     score -= math.abs(math.dot(direction, (enemy - radish) / math.max(distance, 0.1f))) * 2.5f;
             }
 
+            foreach (Patch patch in _run.Patches)
+            {
+                PatchStats left = _run.WhatIs(patch);
+                float distance = math.min(math.distance(patch.Place, near), math.distance(patch.Place, far));
+                if (distance < left.Radius + 0.4f) score -= left.Hurts ? 4f : 1.5f;
+            }
+
             foreach (Crumb crumb in _run.Crumbs)
             {
                 float distance = math.distance(crumb.Position, far);

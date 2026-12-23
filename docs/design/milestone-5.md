@@ -14,9 +14,9 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | Settings (G17) | One page for help, tunnels, buttons and sound, from the title and from a pause |
 | [A better look](look.md) | Lawn, sky, trees, dark edges, and a Radish cut from the same blocks as everyone else |
 | The Dog | A second boss for the Allotment, who comes with the full game |
-| Compost Canyon | A second map, with its own look, Spuds and the Fox. It comes with the full game |
+| Compost Canyon | A second map, with its own look, its own vegetables and the Fox. It comes with the full game |
 
-**Still to do in this milestone:** Onions, Chillies and the Ferret for the Canyon, the Midnight Greenhouse with the Cat and the Ride-On Mower, a real shop, and hats if there is time.
+**Still to do in this milestone:** the Ferret for the Canyon, the Midnight Greenhouse with the Cat and the Ride-On Mower, a real shop, and hats if there is time.
 
 ## The page for grown-ups
 
@@ -129,7 +129,7 @@ With the full game, a button on the title screen changes the map, and the garden
 | Map | What grows there | Behind the gate |
 | --- | --- | --- |
 | The Allotment (free) | Peas, Leeks, Sprouts | The Marrow's Big Brother, or the Dog with the full game |
-| Compost Canyon (full game) | Spuds | The Fox |
+| Compost Canyon (full game) | Spuds, then Onions, then Chillies | The Fox |
 
 - The choice is kept on the device. *Again!* stays on the map of the run that just ended.
 - A family seed is always the Allotment, so phones with and without the full game still match.
@@ -137,6 +137,15 @@ With the full game, a button on the title screen changes the map, and the garden
 - The Canyon has tall walls, narrow ways and a steaming heap to climb. It is dug out of the bottom of a compost bin, so slats stand where the fence was, and giant forks and spades where the trees were.
 
 **Spuds** split. One splat leaves two halves, which spring apart and sit stunned for 0.45 s. Each half counts as a splat. With 300 vegetables about, a Spud does not split, because that is as many as a phone has to draw.
+
+**Onions** leave a cloud where they burst. It reaches 2.4 m from its middle, lasts 4 s, and takes 45% off Radish's speed while tears fly off her. Sliding or jumping in from outside carries her straight through.
+
+**Chillies** leave a trail of little fires, each lasting 2.5 s. A fire costs a heart, like being touched, and a small hop clears it.
+
+- Both grow for 0.4 s before they do anything, so there is time to move.
+- They do nothing to her while she is in the air or in a tunnel, and nothing to the crowd at any time.
+- There are never more than 60 on the ground. After that the furthest from Radish goes.
+- They are not in the save. They are gone within seconds anyway.
 
 ### How to add a map
 

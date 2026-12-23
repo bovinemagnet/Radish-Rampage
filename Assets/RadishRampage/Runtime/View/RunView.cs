@@ -16,6 +16,7 @@ namespace RadishRampage
         private const float MoveRingSeconds = 0.35f;
         private const float RidgeFade = 1.2f;
         private const float EarthSeconds = 0.05f;
+        private const float TearSeconds = 0.09f;
         private const float StalkStepsPerSecond = 3.5f;
         private const float RushStepsPerSecond = 9f;
         private const int Zeds = 3;
@@ -28,6 +29,7 @@ namespace RadishRampage
 
         private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
         private static readonly Color EarthColour = new Color(0.48f, 0.32f, 0.2f);
+        private static readonly Color TearColour = new Color(0.45f, 0.78f, 1f);
         private static readonly Color PooColour = new Color(0.42f, 0.27f, 0.15f);
 
         [SerializeField] private RunDriver _driver;
@@ -60,6 +62,8 @@ namespace RadishRampage
         private float _ridgeLeft;
         private bool _cavedIn;
         private float _nextEarth;
+        private float _nextTear;
+        private bool _leftEye;
         private MeshFilter _bossShape;
         // Seconds of play, so that nobody trots on the spot while the cards are open.
         private float _bossClock;
@@ -97,6 +101,7 @@ namespace RadishRampage
             DrawProjectiles(run, draw);
             DrawCrumbs(run, draw);
             DrawDroppings(run, draw);
+            DrawPatches(run, draw);
             DrawTunnel(run, draw);
             DrawChests(run, draw);
             DrawShrines(run, draw);
@@ -200,6 +205,43 @@ namespace RadishRampage
                 _matrices[i] = Matrix4x4.TRS(new Vector3(p.x, _world.Ground.Height(p), p.y), Quaternion.Euler(0f, p.x * 97f + p.y * 53f, 0f), Vector3.one * size);
             }
             if (count > 0) Graphics.RenderMeshInstanced(draw, _dropping, 0, _matrices, count);
+        }
+
+        private void DrawPatches(Run run, in RenderParams draw)
+        {
+            for (int kind = 0; kind < _driver.Content.Enemies.Length; kind++)
+            {
+                PatchStats leaves = _driver.Content.Enemies[kind].Leaves;
+                int count = 0;
+                foreach (Patch patch in run.Patches)
+                {
+                    if (patch.Kind != kind || !_sight.Sees(OnGround(patch.Place))) continue;
+                    // Fire licks, and a cloud breathes.
+                    float height = leaves.Hurts ? 1f + 0.3f * math.sin(patch.Age * 19f + patch.Place.x * 5f) : 1f + 0.15f * math.sin(patch.Age * 4f);
+                    float size = leaves.Radius * math.max(0.01f, run.Grown(patch));
+                    _matrices[count++] = Lying(patch.Place, size) * Matrix4x4.Scale(new Vector3(1f, height, 1f));
+                }
+                if (count > 0) Graphics.RenderMeshInstanced(draw, leaves.Mesh, 0, _matrices, count);
+            }
+
+            _nextTear -= _driver.DeltaTime;
+            if (!run.IsSlowed || _nextTear > 0f || !_driver.Moving) return;
+            _nextTear = TearSeconds;
+            Weep(run.Radish.Position);
+        }
+
+        /// <summary>A tear from each eye, one after the other.</summary>
+        private void Weep(float3 radish)
+        {
+            _leftEye = !_leftEye;
+            _salad.Emit(new ParticleSystem.EmitParams
+            {
+                position = (Vector3)radish + Vector3.up * 1.15f + _eye.transform.right * (_leftEye ? -0.3f : 0.3f),
+                velocity = _eye.transform.right * (_leftEye ? -2.2f : 2.2f) + Vector3.up * 2.6f,
+                startColor = TearColour,
+                startSize = 0.2f,
+                startLifetime = 0.5f
+            }, 1);
         }
 
         private void DrawTunnel(Run run, in RenderParams draw)

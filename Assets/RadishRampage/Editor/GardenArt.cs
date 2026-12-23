@@ -76,6 +76,68 @@ namespace RadishRampage.EditorTools
             .AngryFace(new Vector3(-0.04f, 0.56f, 0.36f), 0.42f)
             .Save($"{Folder}/Half a Spud.asset");
 
+        /// <summary>A teardrop with a tuft, and tears of its own. Greener than a real one, to stand out on compost.</summary>
+        public static Mesh Onion()
+        {
+            var onion = new Sculptor()
+                .Ball(new Vector3(0f, 0.44f, 0f), new Vector3(0.47f, 0.42f, 0.45f), Swatch.MarrowStripe, 2)
+                .Cone(new Vector3(0f, 0.72f, 0f), 0.27f, 0.09f, 0.26f, Swatch.MarrowStripe, 8);
+            for (int i = 0; i < 3; i++)
+                onion.At(new Vector3(0f, 0.94f, 0f), new Vector3(24f, i * 120f, 0f)).Cone(Vector3.zero, 0.06f, 0.02f, 0.36f, Swatch.Leaf, 5);
+            onion.At(Vector3.zero).Outline(CrowdOutline);
+            // After the edge, and coarse, because there can be 300 of these.
+            for (int i = 0; i < 5; i++)
+                onion.At(new Vector3(0f, 0.44f, 0f), new Vector3(0f, 90f + i * 45f, 0f)).Ball(new Vector3(0f, 0f, 0.05f), new Vector3(0.09f, 0.43f, 0.45f), Swatch.LeekWhite);
+            return onion.At(Vector3.zero)
+                .Ball(new Vector3(-0.27f, 0.36f, 0.4f), new Vector3(0.06f, 0.1f, 0.05f), Swatch.Water)
+                .Ball(new Vector3(0.27f, 0.3f, 0.4f), new Vector3(0.06f, 0.1f, 0.05f), Swatch.Water)
+                .AngryFace(new Vector3(0f, 0.56f, 0.38f), 0.44f)
+                .Save($"{Folder}/Onion.asset");
+        }
+
+        /// <summary>One metre in radius and knee high, with the fattest puffs round the edge to show how far it reaches.</summary>
+        public static Mesh OnionCloud()
+        {
+            var cloud = new Sculptor().Cone(new Vector3(0f, 0.01f, 0f), 0.9f, 0.8f, 0.04f, Swatch.LeekWhite, 11);
+            for (int i = 0; i < 11; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, i * 360f / 11f, 0f);
+                float size = 0.25f + i % 3 * 0.035f;
+                cloud.Ball(turn * new Vector3(0f, 0.04f, 0.74f), new Vector3(size, size * 0.62f, size), i % 4 == 0 ? Swatch.MarrowStripe : Swatch.LeekWhite);
+            }
+            for (int i = 0; i < 4; i++)
+                cloud.Ball(Quaternion.Euler(0f, 20f + i * 90f, 0f) * new Vector3(0f, 0.02f, 0.36f), new Vector3(0.22f, 0.09f, 0.22f), i % 2 == 0 ? Swatch.MarrowStripe : Swatch.LeekWhite);
+            return cloud.Save($"{Folder}/Onion cloud.asset");
+        }
+
+        /// <summary>Standing on its stalk, with its tail in the air.</summary>
+        public static Mesh Chilli() => new Sculptor()
+            .Ball(new Vector3(0f, 0.42f, 0f), new Vector3(0.33f, 0.4f, 0.32f), Swatch.Red, 2)
+            .Ball(new Vector3(0f, 0.8f, -0.05f), new Vector3(0.25f, 0.28f, 0.24f), Swatch.Red, 2)
+            .At(new Vector3(0f, 0.98f, -0.09f), new Vector3(-24f, 0f, 0f)).Cone(Vector3.zero, 0.17f, 0.09f, 0.26f, Swatch.Red, 7)
+            .At(new Vector3(0f, 1.2f, -0.2f), new Vector3(-62f, 0f, 0f)).Cone(Vector3.zero, 0.09f, 0f, 0.26f, Swatch.Red, 6)
+            .At(Vector3.zero).Cone(new Vector3(0f, 0f, 0f), 0.2f, 0.3f, 0.14f, Swatch.Leaf, 7)
+            .Outline(CrowdOutline)
+            .Ball(new Vector3(0.12f, 0.86f, 0.13f), new Vector3(0.05f, 0.12f, 0.06f), Swatch.Blossom, 0)
+            .AngryFace(new Vector3(0f, 0.56f, 0.3f), 0.42f)
+            .Save($"{Folder}/Chilli.asset");
+
+        /// <summary>One metre in radius. Red and white and never gold, because gold is for picking up.</summary>
+        public static Mesh Fire()
+        {
+            var fire = new Sculptor().Cone(new Vector3(0f, 0.01f, 0f), 1f, 0.9f, 0.03f, Swatch.Black, 9);
+            for (int i = 0; i < 6; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, i * 60f, 0f);
+                fire.At(turn * new Vector3(0f, 0f, 0.58f), new Vector3(0f, i * 60f, 0f)).Cone(Vector3.zero, 0.27f, 0f, i % 2 == 0 ? 0.75f : 0.55f, Swatch.Red, 5);
+            }
+            return fire.At(Vector3.zero)
+                .Cone(Vector3.zero, 0.42f, 0f, 1f, Swatch.Carrot, 6)
+                .At(new Vector3(0.12f, 0f, 0.3f)).Cone(Vector3.zero, 0.2f, 0f, 0.62f, Swatch.Cream, 5)
+                .At(new Vector3(-0.16f, 0f, -0.28f)).Cone(Vector3.zero, 0.2f, 0f, 0.56f, Swatch.Cream, 5)
+                .Save($"{Folder}/Fire.asset");
+        }
+
         /// <summary>One metre in radius, so the boss's radius scales it.</summary>
         public static Mesh Marrow()
         {

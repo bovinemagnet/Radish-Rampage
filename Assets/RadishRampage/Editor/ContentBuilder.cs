@@ -269,6 +269,24 @@ namespace RadishRampage.EditorTools
                     // Only ever comes out of a whole one.
                     e.Weight = 0;
                     e.Stats = new EnemyStats { Speed = 5f, Health = 6f, Size = 0.85f, Crumbs = 1 };
+                }),
+                Load<EnemyData>("Onion", e =>
+                {
+                    e.Title = "Onion";
+                    e.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
+                    e.Weight = 5;
+                    e.FirstSeen = 0.08f;
+                    e.Stats = new EnemyStats { Speed = 3.7f, Health = 24f, Size = 1.15f, Crumbs = 2 };
+                    e.Leaves = new PatchStats { Radius = 2.4f, Seconds = 4f, Slows = 0.45f };
+                }),
+                Load<EnemyData>("Chilli", e =>
+                {
+                    e.Title = "Chilli";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Red];
+                    e.Weight = 4;
+                    e.FirstSeen = 0.22f;
+                    e.Stats = new EnemyStats { Speed = 5.6f, Health = 11f, Size = 1f, Crumbs = 2 };
+                    e.Leaves = new PatchStats { Radius = 0.8f, Seconds = 2.5f, Every = 0.3f, Hurts = true };
                 })
             };
             EnemyData[] allotment = { enemies[0], enemies[1], enemies[2] };
@@ -278,6 +296,11 @@ namespace RadishRampage.EditorTools
             Fill(enemies[3], () => enemies[3].Mesh, m => enemies[3].Mesh = m, GardenArt.Spud);
             Fill(enemies[3], () => enemies[3].SplitsInto, half => enemies[3].SplitsInto = half, () => enemies[4]);
             Fill(enemies[4], () => enemies[4].Mesh, m => enemies[4].Mesh = m, GardenArt.HalfSpud);
+
+            Fill(enemies[5], () => enemies[5].Mesh, m => enemies[5].Mesh = m, GardenArt.Onion);
+            Fill(enemies[5], () => enemies[5].Leaves.Mesh, m => enemies[5].Leaves.Mesh = m, GardenArt.OnionCloud);
+            Fill(enemies[6], () => enemies[6].Mesh, m => enemies[6].Mesh = m, GardenArt.Chilli);
+            Fill(enemies[6], () => enemies[6].Leaves.Mesh, m => enemies[6].Leaves.Mesh = m, GardenArt.Fire);
 
             BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox() };
 
@@ -311,7 +334,7 @@ namespace RadishRampage.EditorTools
                 content.Map.Look = LandArt.Allotment();
                 EditorUtility.SetDirty(content.Map);
             }
-            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3] }, canyonBosses) });
+            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses) });
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;

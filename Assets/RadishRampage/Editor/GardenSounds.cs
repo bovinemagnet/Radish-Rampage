@@ -62,6 +62,8 @@ namespace RadishRampage.EditorTools
             ["Leek"] = new[] { Hiss(0f, 0.16f, 1800f, 300f), Tone(0f, 0.14f, 340f, 130f) },
             ["Sprout"] = new[] { Hiss(0f, 0.1f, 1200f, 300f), Tone(0f, 0.12f, 450f, 170f, 0.5f, 25f) },
             ["Spud"] = new[] { Hiss(0f, 0.12f, 900f, 200f), Tone(0f, 0.16f, 240f, 90f) },
+            ["Onion"] = new[] { Hiss(0f, 0.4f, 1600f, 250f, 0.6f), Tone(0f, 0.14f, 380f, 150f, 0.5f) },
+            ["Chilli"] = new[] { Hiss(0f, 0.07f, 6000f, 2500f, 0.6f), Tone(0f, 0.1f, 880f, 300f, 0.4f) },
             ["Half a Spud"] = new[] { Hiss(0f, 0.08f, 1300f, 400f), Tone(0f, 0.09f, 420f, 190f) },
             ["The Marrow's Big Brother"] = new[] { Buzz(0f, 1.1f, 95f, 52f, 0.6f, 9f), Hiss(0f, 0.9f, 500f, 150f, 0.4f) },
             ["The Fox"] = new[] { Tone(0f, 0.12f, 620f, 980f, 0.6f), Tone(0.16f, 0.12f, 700f, 1100f, 0.6f), Buzz(0.34f, 0.25f, 900f, 420f, 0.45f, 14f) },
@@ -83,6 +85,7 @@ namespace RadishRampage.EditorTools
             [Noises.Scarecrow] = new[] { Tone(0f, 0.9f, 220f, 185f, 0.4f, 6f), Tone(0f, 0.9f, 233f, 196f, 0.3f, 5f) },
             [Noises.Stampede] = new[] { Buzz(0f, 0.45f, 147f, 147f), Buzz(0.4f, 0.9f, 220f, 215f, 0.5f, 5f), Hiss(0f, 1.2f, 200f, 300f, 0.4f) },
             [Noises.BossBeaten] = new[] { Tone(0f, 0.16f, 523f, 523f), Tone(0.15f, 0.16f, 523f, 523f), Tone(0.3f, 0.2f, 659f, 659f), Tone(0.48f, 0.7f, 784f, 784f), Tone(0.48f, 0.7f, 1047f, 1047f, 0.3f) },
+            [Noises.Sniff] = new[] { Hiss(0f, 0.09f, 2200f, 3600f, 0.4f), Hiss(0.13f, 0.14f, 2400f, 4200f, 0.5f) },
             [Noises.Snooze] = new[] { Buzz(0f, 0.09f, 880f, 880f, 0.3f), Buzz(0.14f, 0.09f, 880f, 880f, 0.3f), Buzz(0.28f, 0.09f, 880f, 880f, 0.3f), Tone(0.45f, 0.3f, 300f, 900f) },
             [Noises.Recipe] = new[] { Tone(0f, 0.12f, 392f, 392f), Tone(0.1f, 0.12f, 523f, 523f), Tone(0.2f, 0.12f, 659f, 659f), Tone(0.3f, 0.6f, 1047f, 1047f), Tone(0.3f, 0.6f, 1319f, 1319f, 0.3f), Hiss(0.3f, 0.5f, 5000f, 9000f, 0.15f) },
             [Noises.Button] = new[] { Tone(0f, 0.06f, 720f, 600f) }
