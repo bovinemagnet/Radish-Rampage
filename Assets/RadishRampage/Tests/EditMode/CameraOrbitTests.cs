@@ -38,6 +38,19 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void ZoomingBringsHerCloserAndStopsAtBothEnds()
+        {
+            CameraOrbit orbit = CameraOrbit.Default;
+            Assert.AreEqual(CameraOrbit.Usual, orbit.Distance);
+            orbit.Zoom(1.25f);
+            Assert.AreEqual(CameraOrbit.Usual / 1.25f, orbit.Distance, 1e-3f, "fingers moving apart bring her closer");
+            orbit.Zoom(100f);
+            Assert.AreEqual(CameraOrbit.Nearest, orbit.Distance);
+            orbit.Zoom(0.001f);
+            Assert.AreEqual(CameraOrbit.Furthest, orbit.Distance);
+        }
+
+        [Test]
         public void ADragPausesTheDriftAndPitchStaysInRange()
         {
             CameraOrbit orbit = CameraOrbit.Default;

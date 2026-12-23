@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using RadishRampage.Rules;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace RadishRampage
@@ -20,6 +21,8 @@ namespace RadishRampage
         public bool LeftHanded;
         public int ButtonPercent = 100;
         public int VolumePercent = 100;
+        /// <summary>How far away the player likes the camera, in metres.</summary>
+        public float CameraDistance = CameraOrbit.Usual;
         /// <summary>Null until the player changes something, so that a change to the game's data still reaches them.</summary>
         public TunnelRules? Tunnels;
 
@@ -43,6 +46,7 @@ namespace RadishRampage
             if (data.Length > 8 && data[8] > 0)
                 settings.Tunnels = new TunnelRules { After = (TunnelEnd)data[6], MostInARun = data[7] == NoLimit ? TunnelRules.NoLimit : data[7], LengthPercent = data[8] };
             if (data.Length > 9) settings.Map = data[9];
+            if (data.Length > 10) settings.CameraDistance = data[10] / 10f;
             return settings;
         }
 
@@ -50,7 +54,7 @@ namespace RadishRampage
         {
             var data = new List<byte> { Version, (byte)Assists, (byte)Bunny, (byte)(LeftHanded ? 1 : 0), (byte)ButtonPercent, (byte)VolumePercent };
             TunnelRules rules = Tunnels ?? default;
-            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map });
+            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map, (byte)math.round(CameraDistance * 10f) });
             SavedRun.TryWrite(FilePath, data.ToArray());
         }
     }

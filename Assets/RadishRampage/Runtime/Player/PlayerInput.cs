@@ -17,6 +17,7 @@ namespace RadishRampage
         private const float DragRadiansPerHeight = 3.2f;
         private const float StickRadiansPerSecond = 2.8f;
         private const float MouseRadiansPerPixel = 0.004f;
+        private const float ZoomPerNotch = 1.1f;
         private const float DeadZone = 0.1f;
 
         private InputAction _move;
@@ -33,6 +34,8 @@ namespace RadishRampage
         public float2 Move { get; private set; }
         /// <summary>Camera turn for this frame, in radians.</summary>
         public float2 Look { get; private set; }
+        /// <summary>How many times closer the camera should come in this frame. 1 stays where it is.</summary>
+        public float Zoom { get; private set; } = 1f;
         public bool ButtonHeld { get; private set; }
         public bool PawHeld { get; private set; }
         /// <summary>Puts the buttons on the left and the stick on the right.</summary>
@@ -92,6 +95,7 @@ namespace RadishRampage
             if (!_listening)
             {
                 Move = Look = float2.zero;
+                Zoom = 1f;
                 ButtonHeld = PawHeld = false;
                 return;
             }
@@ -102,6 +106,9 @@ namespace RadishRampage
             Move = length < DeadZone ? float2.zero : stick / math.max(length, 1f);
 
             Look = Zones.TakeLook() / Screen.height * DragRadiansPerHeight + ReadOtherLook();
+            // One notch of a wheel is 1 on some computers and 120 on others.
+            float wheel = math.clamp(Mouse.current?.scroll.y.value ?? 0f, -1f, 1f);
+            Zoom = Zones.TakePinch() * math.pow(ZoomPerNotch, wheel);
             ButtonHeld = Zones.TakeButton() | _jump.IsPressed();
             PawHeld = Zones.TakePaw() | _thump.IsPressed();
         }

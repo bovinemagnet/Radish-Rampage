@@ -47,6 +47,52 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void TwoFingersOnTheCameraSidePinchAndDoNotTurn()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(300f, 200f));
+            zones.Began(2, new float2(900f, 500f));
+            zones.Began(3, new float2(1000f, 500f));
+            Assert.AreEqual(1f, zones.TakePinch(), 1e-3f, "nothing has moved yet");
+
+            zones.Moved(2, new float2(850f, 500f));
+            zones.Moved(3, new float2(1050f, 500f));
+            Assert.AreEqual(2f, zones.TakePinch(), 1e-3f, "twice as far apart");
+            Assert.AreEqual(1f, zones.TakePinch(), 1e-3f, "and only told once");
+            Assert.AreEqual(float2.zero, zones.TakeLook(), "a pinch does not turn the camera");
+            Assert.AreEqual(float2.zero, zones.Stick, "or steer");
+        }
+
+        [Test]
+        public void TheFingerLeftAfterAPinchTurnsTheCameraWithoutAJump([Values(2, 3)] int lifted)
+        {
+            TouchZones zones = Zones();
+            zones.Began(2, new float2(900f, 500f));
+            zones.Began(3, new float2(1000f, 500f));
+            zones.Moved(2, new float2(850f, 500f));
+            zones.Moved(3, new float2(1050f, 500f));
+            zones.Ended(lifted);
+            zones.TakePinch();
+
+            int left = lifted == 2 ? 3 : 2;
+            zones.Moved(left, new float2((left == 2 ? 850f : 1050f) + 10f, 500f));
+            Assert.AreEqual(10f, zones.TakeLook().x, 1e-3f);
+            Assert.AreEqual(1f, zones.TakePinch(), 1e-3f);
+        }
+
+        [Test]
+        public void TheSteeringThumbIsNeverHalfOfAPinch()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(300f, 200f));
+            zones.Began(2, new float2(900f, 500f));
+            zones.Moved(1, new float2(200f, 200f));
+            zones.Moved(2, new float2(1000f, 500f));
+            Assert.AreEqual(1f, zones.TakePinch(), 1e-3f);
+            Assert.AreEqual(100f, zones.TakeLook().x, 1e-3f);
+        }
+
+        [Test]
         public void StickNeverExceedsOneAndFollowsAFarThumb()
         {
             TouchZones zones = Zones();

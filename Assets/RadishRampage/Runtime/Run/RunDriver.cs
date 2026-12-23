@@ -125,7 +125,7 @@ namespace RadishRampage
         private void SetOff()
         {
             OnTitle = Paused = false;
-            _camera.Restart();
+            _camera.Restart(_settings.CameraDistance);
             RunStarted?.Invoke();
         }
 
@@ -142,12 +142,22 @@ namespace RadishRampage
 
         public void Pause()
         {
-            if (Moving) Paused = true;
+            if (!Moving) return;
+            Paused = true;
+            KeepZoom();
+        }
+
+        // Not on every pinch, because writing to the device can cost a frame.
+        private void KeepZoom()
+        {
+            if (_settings.CameraDistance == _camera.Orbit.Distance) return;
+            _settings.CameraDistance = _camera.Orbit.Distance;
+            _settings.Save();
         }
 
         public void CarryOn()
         {
-            if (OnTitle) _camera.Restart();
+            if (OnTitle) _camera.Restart(_settings.CameraDistance);
             OnTitle = Paused = false;
         }
 
@@ -276,6 +286,7 @@ namespace RadishRampage
                 // A finished run is finished: there is no going back to before the flop.
                 if (_savedAt < 0f) return;
                 Settle();
+                KeepZoom();
                 SavedRun.Delete();
                 _savedAt = -1f;
             }

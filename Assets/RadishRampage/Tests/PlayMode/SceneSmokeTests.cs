@@ -351,6 +351,40 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheWheelZoomsInPlayOnlyAndIsRemembered()
+        {
+            var mouse = InputSystem.AddDevice<Mouse>();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            float Away() => Vector3.Distance(Camera.main.transform.position, driver.State.Position + new float3(0f, 1.4f, 0f));
+            IEnumerator Scroll(float notches)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { scroll = new Vector2(0f, notches) });
+                yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                yield return new WaitForSeconds(0.5f);
+            }
+
+            yield return Scroll(1f);
+            driver.Play(Run.FullLength);
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(CameraOrbit.Usual, Away(), 0.4f, "the title does not zoom");
+
+            for (int i = 0; i < 8; i++) yield return Scroll(1f);
+            Assert.AreEqual(CameraOrbit.Nearest, Away(), 0.4f);
+            driver.Pause();
+            InputSystem.RemoveDevice(mouse);
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            yield return null;
+            Assert.AreEqual(CameraOrbit.Usual, Away(), 0.4f, "the title looks the same for everybody");
+            driver.Play(Run.FullLength);
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(CameraOrbit.Nearest, Away(), 0.4f);
+        }
+
+        [UnityTest]
         public IEnumerator G13_AHatIsEarnedPutOnInTheBurrowAndStillOnTomorrow()
         {
             yield return Load("Run");

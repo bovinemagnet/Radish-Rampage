@@ -11,7 +11,6 @@ namespace RadishRampage
         [SerializeField] private HillWorld _world;
         [SerializeField] private RabbitSource _rabbit;
         [SerializeField] private PlayerInput _input;
-        [SerializeField] private float _distance = 8f;
         [SerializeField] private float _lookHeight = 1.4f;
         [SerializeField] private float _groundClearance = 0.8f;
         [SerializeField] private float _heightSmoothing = 0.12f;
@@ -19,6 +18,7 @@ namespace RadishRampage
         [SerializeField] private float _speedFieldOfView = 12f;
         [Tooltip("Highest the camera climbs to see over a rock.")] [SerializeField] private float _mostLift = 9f;
         [SerializeField] private float _liftSmoothing = 0.22f;
+        [SerializeField] private float _zoomSmoothing = 0.08f;
 
         private CameraOrbit _orbit = CameraOrbit.Default;
         private Camera _camera;
@@ -27,6 +27,8 @@ namespace RadishRampage
         private float _shake;
         private float _lift;
         private float _liftSpeed;
+        private float _distance = CameraOrbit.Usual;
+        private float _zoomSpeed;
 
         public CameraOrbit Orbit => _orbit;
 
@@ -35,12 +37,13 @@ namespace RadishRampage
         // Only the height: the run may already have chosen an angle.
         private void Start() => _height = _rabbit.State.Position.y;
 
-        /// <summary>Goes back to the starting angle, for a new run.</summary>
-        public void Restart()
+        /// <summary>Goes back to the starting angle, for a new run, this far away.</summary>
+        public void Restart(float distance = CameraOrbit.Usual)
         {
             _orbit = CameraOrbit.Default;
+            _orbit.Distance = _distance = distance;
             _height = _rabbit.State.Position.y;
-            _heightSpeed = _shake = _lift = _liftSpeed = 0f;
+            _heightSpeed = _shake = _lift = _liftSpeed = _zoomSpeed = 0f;
         }
 
         /// <summary>Looks Radish in the face, for the title.</summary>
@@ -59,6 +62,8 @@ namespace RadishRampage
             RabbitState state = _rabbit.State;
             float walk = _rabbit.WalkSpeed;
             _orbit.Turn(_input.Look);
+            _orbit.Zoom(_input.Zoom);
+            _distance = Mathf.SmoothDamp(_distance, _orbit.Distance, ref _zoomSpeed, _zoomSmoothing);
             _orbit.Drift(state.Velocity.xz, walk, _rabbit.DeltaTime);
 
             _height = Mathf.SmoothDamp(_height, state.Position.y, ref _heightSpeed, _heightSmoothing);

@@ -72,6 +72,7 @@ Touch control of a 3D camera is the biggest design risk, so it is prototyped bef
 | Right button 1 | Tap to binky, tap again in the air to twist, hold on the ground to slide |
 | Right button 2, when charged | Tap to thump, hold on the ground to dig and let go to come up |
 | Drag on the right half | Turn the camera |
+| Pinch with two fingers on the right half, or turn a mouse wheel | Zoom in and out |
 | Nothing | Attacking, picking up nearby items and opening chests all happen on their own |
 
 - The camera drifts behind Radish as she moves, so a player who never touches it can still finish a run.

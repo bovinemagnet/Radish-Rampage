@@ -4,7 +4,7 @@ namespace RadishRampage
 {
     /// <summary>
     /// Decides what each finger is doing: one half moves, the buttons jump, slide, thump and dig, and the rest
-    /// of the other half turns the camera. A finger keeps the job it started with. Positions are pixels.
+    /// of the other half turns the camera, or pinches to zoom. A finger keeps the job it started with. Positions are pixels.
     /// </summary>
     public sealed class TouchZones
     {
@@ -22,9 +22,12 @@ namespace RadishRampage
 
         private int _stickFinger = NoFinger;
         private int _lookFinger = NoFinger;
+        private int _pinchFinger = NoFinger;
         private int _buttonFinger = NoFinger;
         private int _pawFinger = NoFinger;
         private float2 _lookFrom;
+        private float2 _pinchFrom;
+        private float _pinch = 1f;
         private float2 _look;
         private bool _tappedSinceRead;
         private bool _thumpedSinceRead;
@@ -62,6 +65,11 @@ namespace RadishRampage
                 _lookFinger = finger;
                 _lookFrom = position;
             }
+            else if (_pinchFinger == NoFinger)
+            {
+                _pinchFinger = finger;
+                _pinchFrom = position;
+            }
         }
 
         public void Moved(int finger, float2 position)
@@ -77,10 +85,16 @@ namespace RadishRampage
                 }
                 Stick = offset / StickRadius;
             }
-            else if (finger == _lookFinger)
+            else if (finger == _lookFinger || finger == _pinchFinger)
             {
-                _look += position - _lookFrom;
-                _lookFrom = position;
+                float apart = FingersApart;
+                if (finger == _pinchFinger) _pinchFrom = position;
+                else
+                {
+                    if (_pinchFinger == NoFinger) _look += position - _lookFrom;
+                    _lookFrom = position;
+                }
+                if (_pinchFinger != NoFinger) _pinch *= FingersApart / apart;
             }
         }
 
@@ -91,16 +105,23 @@ namespace RadishRampage
                 _stickFinger = NoFinger;
                 Stick = float2.zero;
             }
-            else if (finger == _lookFinger) _lookFinger = NoFinger;
+            else if (finger == _pinchFinger) _pinchFinger = NoFinger;
+            else if (finger == _lookFinger)
+            {
+                // The other half of a pinch goes on to turn the camera, from where it is.
+                (_lookFinger, _lookFrom) = (_pinchFinger, _pinchFrom);
+                _pinchFinger = NoFinger;
+            }
             else if (finger == _buttonFinger) _buttonFinger = NoFinger;
             else if (finger == _pawFinger) _pawFinger = NoFinger;
         }
 
         public void ReleaseAll()
         {
-            _stickFinger = _lookFinger = _buttonFinger = _pawFinger = NoFinger;
+            _stickFinger = _lookFinger = _pinchFinger = _buttonFinger = _pawFinger = NoFinger;
             Stick = float2.zero;
             _look = float2.zero;
+            _pinch = 1f;
             _tappedSinceRead = _thumpedSinceRead = false;
         }
 
@@ -111,6 +132,17 @@ namespace RadishRampage
             _look = float2.zero;
             return look;
         }
+
+        /// <summary>How many times further apart two fingers are than at the last call. 1 without a pinch.</summary>
+        public float TakePinch()
+        {
+            float pinch = _pinch;
+            _pinch = 1f;
+            return pinch;
+        }
+
+        // Never 0, for two fingers that land in the same place.
+        private float FingersApart => math.max(math.distance(_lookFrom, _pinchFrom), 1f);
 
         /// <summary>As <see cref="TakeButton"/>, for the paw that thumps and digs.</summary>
         public bool TakePaw()
