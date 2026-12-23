@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+
+namespace RadishRampage.EditorTools
+{
+    /// <summary>
+    /// Makes a stand-in for every noise, so there is always something to hear until the family records its own.
+    /// Change a noise here and make them again, or drop a file in "Our sounds" to replace it.
+    /// </summary>
+    public static class GardenSounds
+    {
+        public const string Folder = "Assets/RadishRampage/Resources/" + SoundBank.StandIns;
+        public const string OursFolder = "Assets/RadishRampage/Resources/" + SoundBank.Ours;
+        private const int Rate = 22050;
+        private const float Loudest = 0.8f;
+
+        private enum Wave { Tone, Buzz, Hiss }
+
+        /// <summary>One sweep. For a hiss, the pitches are how bright it is.</summary>
+        private struct Voice
+        {
+            public Wave Wave;
+            public float At, For, From, To, Loud, Wobble;
+        }
+
+        private static Voice Tone(float at, float seconds, float from, float to, float loud = 0.5f, float wobble = 0f) =>
+            new Voice { Wave = Wave.Tone, At = at, For = seconds, From = from, To = to, Loud = loud, Wobble = wobble };
+
+        private static Voice Buzz(float at, float seconds, float from, float to, float loud = 0.4f, float wobble = 0f) =>
+            new Voice { Wave = Wave.Buzz, At = at, For = seconds, From = from, To = to, Loud = loud, Wobble = wobble };
+
+        private static Voice Hiss(float at, float seconds, float from, float to, float loud = 0.5f) =>
+            new Voice { Wave = Wave.Hiss, At = at, For = seconds, From = from, To = to, Loud = loud };
+
+        private static readonly Dictionary<string, Voice[]> Recipes = new Dictionary<string, Voice[]>
+        {
+            ["Carrot Boomerang"] = new[] { Hiss(0f, 0.22f, 600f, 2200f), Tone(0f, 0.2f, 300f, 500f, 0.2f) },
+            ["Watering Can"] = new[] { Hiss(0f, 0.35f, 3500f, 1200f) },
+            ["Muddy Paws"] = new[] { Hiss(0f, 0.1f, 700f, 200f), Tone(0f, 0.09f, 170f, 80f) },
+            ["Acorn Sling"] = new[] { Tone(0f, 0.08f, 900f, 480f), Hiss(0f, 0.03f, 4000f, 2000f, 0.3f) },
+            ["Dandelion Puff"] = new[] { Hiss(0f, 0.3f, 1500f, 400f) },
+            ["Bee Escort"] = new[] { Buzz(0f, 0.2f, 230f, 270f, 0.4f, 28f) },
+            ["Runaway Mower"] = new[] { Buzz(0f, 0.5f, 70f, 115f, 0.5f, 22f), Hiss(0f, 0.4f, 900f, 1400f, 0.15f) },
+            ["Garden Gnome"] = new[] { Tone(0f, 0.1f, 520f, 520f), Tone(0.12f, 0.18f, 390f, 380f) },
+            ["Wheelie Bin"] = new[] { Hiss(0f, 0.45f, 500f, 250f, 0.7f), Buzz(0f, 0.4f, 50f, 42f, 0.3f, 14f) },
+            ["Grumpy Cloud"] = new[] { Hiss(0f, 0.06f, 7000f, 3000f, 0.6f), Hiss(0.03f, 0.8f, 600f, 90f, 0.9f) },
+
+            ["Pea"] = new[] { Hiss(0f, 0.08f, 2500f, 700f, 0.4f), Tone(0f, 0.09f, 620f, 260f) },
+            ["Leek"] = new[] { Hiss(0f, 0.16f, 1800f, 300f), Tone(0f, 0.14f, 340f, 130f) },
+            ["Sprout"] = new[] { Hiss(0f, 0.1f, 1200f, 300f), Tone(0f, 0.12f, 450f, 170f, 0.5f, 25f) },
+            ["The Marrow's Big Brother"] = new[] { Buzz(0f, 1.1f, 95f, 52f, 0.6f, 9f), Hiss(0f, 0.9f, 500f, 150f, 0.4f) },
+
+            [Noises.Binky] = new[] { Tone(0f, 0.17f, 360f, 820f) },
+            [Noises.Twist] = new[] { Tone(0f, 0.22f, 500f, 1150f, 0.4f, 16f), Hiss(0f, 0.2f, 1500f, 4000f, 0.2f) },
+            [Noises.Thump] = new[] { Tone(0f, 0.35f, 140f, 40f, 0.9f), Hiss(0f, 0.15f, 900f, 120f) },
+            [Noises.Plop] = new[] { Tone(0f, 0.12f, 700f, 210f) },
+            [Noises.Burst] = new[] { Hiss(0f, 0.2f, 2200f, 200f, 0.6f), Tone(0f, 0.16f, 240f, 70f) },
+            [Noises.Ouch] = new[] { Tone(0f, 0.22f, 1000f, 520f, 0.5f, 30f) },
+            [Noises.Flop] = new[] { Tone(0f, 0.75f, 640f, 120f, 0.5f, 7f), Hiss(0.75f, 0.2f, 500f, 100f, 0.6f), Tone(0.75f, 0.2f, 110f, 50f, 0.6f) },
+            [Noises.Heart] = new[] { Tone(0f, 0.1f, 660f, 660f, 0.4f), Tone(0.09f, 0.2f, 880f, 880f, 0.4f) },
+            [Noises.LevelUp] = new[] { Tone(0f, 0.14f, 523f, 523f), Tone(0.1f, 0.14f, 659f, 659f), Tone(0.2f, 0.14f, 784f, 784f), Tone(0.3f, 0.35f, 1047f, 1047f) },
+            [Noises.Crate] = new[] { Hiss(0f, 0.08f, 1800f, 500f, 0.5f), Tone(0.08f, 0.12f, 587f, 587f, 0.4f), Tone(0.18f, 0.25f, 880f, 880f, 0.4f) },
+            [Noises.Scarecrow] = new[] { Tone(0f, 0.9f, 220f, 185f, 0.4f, 6f), Tone(0f, 0.9f, 233f, 196f, 0.3f, 5f) },
+            [Noises.Stampede] = new[] { Buzz(0f, 0.45f, 147f, 147f), Buzz(0.4f, 0.9f, 220f, 215f, 0.5f, 5f), Hiss(0f, 1.2f, 200f, 300f, 0.4f) },
+            [Noises.BossBeaten] = new[] { Tone(0f, 0.16f, 523f, 523f), Tone(0.15f, 0.16f, 523f, 523f), Tone(0.3f, 0.2f, 659f, 659f), Tone(0.48f, 0.7f, 784f, 784f), Tone(0.48f, 0.7f, 1047f, 1047f, 0.3f) },
+            [Noises.Snooze] = new[] { Buzz(0f, 0.09f, 880f, 880f, 0.3f), Buzz(0.14f, 0.09f, 880f, 880f, 0.3f), Buzz(0.28f, 0.09f, 880f, 880f, 0.3f), Tone(0.45f, 0.3f, 300f, 900f) },
+            [Noises.Button] = new[] { Tone(0f, 0.06f, 720f, 600f) }
+        };
+
+        [MenuItem("Radish Rampage/Make stand-in sounds")]
+        public static void Build()
+        {
+            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(OursFolder);
+            foreach (KeyValuePair<string, Voice[]> recipe in Recipes) File.WriteAllBytes($"{Folder}/{recipe.Key}.wav", Wav(Mix(recipe.Value)));
+            AssetDatabase.Refresh();
+        }
+
+        private static float[] Mix(Voice[] voices)
+        {
+            float seconds = 0f;
+            foreach (Voice voice in voices) seconds = Math.Max(seconds, voice.At + voice.For);
+            var mix = new float[(int)(seconds * Rate) + 1];
+            // The same hiss every time, so making them again changes nothing.
+            var hiss = new Random(1);
+            foreach (Voice voice in voices) Sing(voice, mix, hiss);
+
+            float peak = 0f;
+            foreach (float sample in mix) peak = Math.Max(peak, Math.Abs(sample));
+            for (int i = 0; i < mix.Length; i++) mix[i] *= Loudest / peak;
+            return mix;
+        }
+
+        private static void Sing(in Voice voice, float[] mix, Random random)
+        {
+            int start = (int)(voice.At * Rate), count = (int)(voice.For * Rate);
+            double turn = 0;
+            float smooth = 0f, smoother = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / count;
+                double pitch = voice.From * Math.Pow(voice.To / voice.From, t) * (1 + 0.06 * Math.Sin(2 * Math.PI * voice.Wobble * i / Rate));
+                turn += pitch / Rate;
+                float sample;
+                if (voice.Wave == Wave.Hiss)
+                {
+                    float open = 1f - (float)Math.Exp(-2 * Math.PI * pitch / Rate);
+                    smooth += open * ((float)random.NextDouble() * 2f - 1f - smooth);
+                    smoother += open * (smooth - smoother);
+                    // Duller hisses lose more, so they are given it back.
+                    sample = smoother / (float)Math.Sqrt(open);
+                }
+                else
+                {
+                    sample = (float)Math.Sin(2 * Math.PI * turn);
+                    if (voice.Wave == Wave.Buzz) sample = (float)Math.Tanh(sample * 4f);
+                }
+                // In over 5 ms and gone by the end, so nothing clicks.
+                float fade = Math.Min(1f, i / (0.005f * Rate)) * (1f - t) * (1f - t * 0.5f);
+                mix[start + i] += sample * voice.Loud * fade;
+            }
+        }
+
+        private static byte[] Wav(float[] samples)
+        {
+            using var stream = new MemoryStream();
+            using var to = new BinaryWriter(stream);
+            void Say(string word) => to.Write(System.Text.Encoding.ASCII.GetBytes(word));
+            int bytes = samples.Length * 2;
+            Say("RIFF");
+            to.Write(36 + bytes);
+            Say("WAVEfmt ");
+            to.Write(16);
+            to.Write((short)1);
+            to.Write((short)1);
+            to.Write(Rate);
+            to.Write(Rate * 2);
+            to.Write((short)2);
+            to.Write((short)16);
+            Say("data");
+            to.Write(bytes);
+            foreach (float sample in samples) to.Write((short)(sample * short.MaxValue));
+            to.Flush();
+            return stream.ToArray();
+        }
+    }
+}

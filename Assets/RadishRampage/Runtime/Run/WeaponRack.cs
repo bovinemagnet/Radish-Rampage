@@ -55,9 +55,13 @@ namespace RadishRampage
         /// <summary>Where things popped in the last step.</summary>
         public IReadOnlyList<float2> Pops => _pops;
 
+        /// <summary>A bit for each slot that went off in the last step.</summary>
+        public int Fired { get; private set; }
+
         /// <summary>Adds this frame's hits to the swarm's list.</summary>
         public void Step(Run run, float fireRate, float dt)
         {
+            Fired = 0;
             Pop(run);
             IReadOnlyList<HeldItem> held = run.Loadout.Weapons;
             for (int slot = 0; slot < held.Count; slot++)
@@ -74,6 +78,7 @@ namespace RadishRampage
                     {
                         _cooldowns[slot] = stats.Cooldown;
                         _spare[slot] = math.frac(extra);
+                        Fired |= 1 << slot;
                     }
                 }
                 if (behaviour == WeaponBehaviour.Trail) TickTrail(run, slot, stats, dt * fireRate);

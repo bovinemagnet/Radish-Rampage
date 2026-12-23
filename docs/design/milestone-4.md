@@ -17,12 +17,13 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
 | Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought, and there is no way to buy it yet |
 | Full-game charms | Slippery Soap, Angry Compost, Giant Seeds, Extra Helping and Snooze Button, hidden in the same way |
+| Sounds | Every weapon, vegetable and move has a noise. They are computer-made stand-ins until the family records its own |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
 | Closest unlock (half of G12) | The end of a run says what it paid and how much more the next thing needs |
 
-**Still to do in this milestone:** dropping in a sound file, and sliders for the numbers while playing.
+**Still to do in this milestone:** sliders for the numbers while playing.
 
 ## How to draw a map piece
 
@@ -50,6 +51,32 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 3. Its name is in `Assets/RadishRampage/Content/Bunnies`, and can be changed there at any time.
 
 The arrows appear once there is more than one bunny.
+
+## How to add a sound
+
+1. Record it on a phone and send the file to the Mac.
+2. Name it after the thing that makes the noise, and put it in `Assets/RadishRampage/Resources/Our sounds`.
+3. Go back to Unity and press play.
+
+| Noise for | File name |
+| --- | --- |
+| A weapon | Its name, such as `Wheelie Bin` |
+| A vegetable bursting | Its name, such as `Pea` |
+| The boss waking, and before each attack | `The Marrow's Big Brother` |
+| Radish | `Binky`, `Twist`, `Thump`, `Plop`, `Ouch`, `Flop`, `Snooze` |
+| Everything else | `Burst` (a dropping or a dandelion), `Heart`, `Level up`, `Crate`, `Scarecrow`, `Stampede`, `Boss beaten`, `Button` |
+
+- For several versions of one noise, number them: `Pea 1`, `Pea 2`. The game picks one each time.
+- WAV, MP3 and phone recordings (`.m4a`) all work. A phone recording gets a WAV copy beside it, on a Mac only.
+- The family's own sound plays instead of the stand-in. Take it out and the stand-in comes back.
+- If a name is wrong, pressing play gives a yellow warning. A build fails and lists the names that would work.
+- A new weapon, vegetable or boss needs a noise before the game will build.
+
+**Recordings never go to GitHub.** This repository is public, so git ignores the whole folder. That also means the only copy is on this computer, so keep another one somewhere safe.
+
+**A parent says yes first.** Every build lists the family's recordings that are in it, because a recorded voice needs a parent's approval before it ships.
+
+The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and choose *Radish Rampage > Make stand-in sounds*.
 
 ## How to add a weapon
 
@@ -112,6 +139,8 @@ A charm is a file with a picture, one thing it changes and how much each level a
 | What pays Clover | Time and the boss, not splats | Splats shoot up late in a run, so they would pay strong players many times more |
 | What a run may offer | Fixed when the run starts, and kept in its save | A seed gives the same cards only when both phones have the same things open |
 | Clover saved before the finished run is deleted | A crash in that instant pays twice | The other order could lose what a child has earned |
+| Finding sounds | By file name when the game starts | A list of files would point at recordings that are not in git, and break for everybody else |
+| Noises in a crowd | 12 at once at most, and a short gap before the same one plays again | Hundreds of vegetables can burst in a second |
 | Shoving in the Stampede | Weapons shove less and less, and not at all from 12:00. Thump, twist, droppings and the shove after a hit still work | A shoved vegetable is stunned for a moment and cannot hurt Radish. Enough weapons at once kept the whole crowd stunned, and one build was still going after 900 s of Stampede |
 | Gnomes and a faster fire rate | More gnomes, not faster gnomes | Speeding up both would count the Alarm Clock twice |
 | Whoever the cloud picks | Any enemy in range, with the boss as likely as each of the others | It is a joke about bad luck, and it keeps the cloud from being the best answer to the boss |
@@ -181,3 +210,4 @@ Checked by hand on the phone. The limit is 10 seconds lost.
 - **Milestone 4's gate:** an idea card from paper to playable in one sitting.
 - **G9:** the youngest tester beats a boss with help switched on. A bot that is slow and uses only the stick can.
 - **G14:** whether the kids find grazing funny.
+- **Sounds:** nobody has listened to the stand-ins yet. They were checked for length and loudness only.

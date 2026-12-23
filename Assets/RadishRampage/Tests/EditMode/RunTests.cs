@@ -109,7 +109,10 @@ namespace RadishRampage.Tests
             parsnip.FirstSeen = 0f;
             parsnip.Weight = 10;
             bigger.Enemies = _content.Enemies.Append(parsnip).ToArray();
-            CollectionAssert.IsEmpty(ContentCheck.Problems(bigger));
+            // The two things a new vegetable needs are its file and its noise.
+            string[] problems = ContentCheck.Problems(bigger).ToArray();
+            Assert.AreEqual(1, problems.Length, string.Join("\n", problems));
+            StringAssert.StartsWith("Parsnip: has no sound", problems[0]);
 
             using var run = new Run(bigger, 1, Run.FullLength);
             int kind = bigger.Enemies.Length - 1, splats = 0;

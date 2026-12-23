@@ -187,6 +187,27 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator ARunCanBeHeard()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var sounds = Object.FindAnyObjectByType<RunSounds>();
+            var play = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Button>("play");
+            using (NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled())
+            {
+                press.target = play;
+                play.SendEvent(press);
+            }
+            yield return null;
+            Assert.AreEqual(1, sounds.TimesPlayed(Noises.Button));
+
+            while (driver.Run.Defeats == 0 && driver.Run.Clock < 30f) yield return null;
+            yield return null;
+            Assert.Greater(sounds.TimesPlayed(driver.Content.Weapons[0].Title), 0);
+            Assert.Greater(driver.Content.Enemies.Sum(enemy => sounds.TimesPlayed(enemy.Title)), 0);
+        }
+
+        [UnityTest]
         public IEnumerator G9_HelpCountsAtOnceAndIsRemembered()
         {
             yield return Load("Run");

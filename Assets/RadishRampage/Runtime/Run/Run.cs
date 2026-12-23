@@ -42,7 +42,8 @@ namespace RadishRampage
         Plop = 512,
         DroppingBurst = 1024,
         /// <summary>Radish flopped, and got back up.</summary>
-        Snooze = 2048
+        Snooze = 2048,
+        Binky = 4096
     }
 
     public struct Splat
@@ -241,6 +242,9 @@ namespace RadishRampage
             return stats;
         }
 
+        /// <summary>True when a weapon threw, dropped or planted something in the last step.</summary>
+        public bool HasFired(int weaponSlot) => (_rack.Fired & 1 << weaponSlot) != 0;
+
         /// <summary>How many more of everything goes out at once. It need not be a whole number.</summary>
         internal float ExtraThrown => CharmTotal(CharmStat.Extra);
 
@@ -422,8 +426,8 @@ namespace RadishRampage
         {
             var motorInput = new RabbitInput { Move = input.Move, ButtonHeld = input.ButtonHeld };
             RabbitTuning tuning = RabbitTuning;
-            RabbitEvents before = _radish.Events & RabbitEvents.Twist;
-            _radish.Events &= ~RabbitEvents.Twist;
+            RabbitEvents before = _radish.Events & (RabbitEvents.Twist | RabbitEvents.Binky);
+            _radish.Events &= ~before;
 
             if (Has(Assists.AutoJump) && Boss != null && Boss.RingArrivesWithin(HopSeconds, _radish.Position.xz, _radish.Velocity.xz, EnemyPace)) RabbitMotor.Hop(ref _radish, tuning);
 
@@ -441,6 +445,7 @@ namespace RadishRampage
                     Stun = 0.6f, Source = TwistSource, Serial = NextSerial()
                 });
             }
+            if ((_radish.Events & RabbitEvents.Binky) != 0) Events |= RunEvents.Binky;
             _radish.Events |= before;
         }
 

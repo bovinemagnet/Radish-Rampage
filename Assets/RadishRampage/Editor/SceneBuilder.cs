@@ -210,6 +210,9 @@ namespace RadishRampage.EditorTools
             document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"{UiFolder}/Run.uxml");
             var screens = document.gameObject.AddComponent<RunScreens>();
             Wire(screens, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_heart", GardenArt.Heart()), ("_arrow", GardenArt.Arrow()));
+
+            GardenSounds.Build();
+            Wire(new GameObject("Sounds").AddComponent<RunSounds>(), ("_driver", driver), ("_screens", document));
         }
 
         private static T Build<T>(Material ground, Material walls) where T : RabbitSource

@@ -1,0 +1,44 @@
+using System.Collections.Generic;
+
+namespace RadishRampage
+{
+    /// <summary>
+    /// The name of every noise in the game. A weapon, vegetable or boss is called by its title, and the rest are
+    /// here. A sound file with the same name is what plays.
+    /// </summary>
+    public static class Noises
+    {
+        public const string Binky = "Binky";
+        public const string Twist = "Twist";
+        public const string Thump = "Thump";
+        public const string Plop = "Plop";
+        /// <summary>A dropping or a dandelion going off.</summary>
+        public const string Burst = "Burst";
+        public const string Ouch = "Ouch";
+        public const string Flop = "Flop";
+        public const string Heart = "Heart";
+        public const string LevelUp = "Level up";
+        public const string Crate = "Crate";
+        public const string Scarecrow = "Scarecrow";
+        public const string Stampede = "Stampede";
+        public const string BossBeaten = "Boss beaten";
+        public const string Snooze = "Snooze";
+        public const string Button = "Button";
+
+        public static readonly string[] Moments =
+        {
+            Binky, Twist, Thump, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Button
+        };
+
+        /// <summary>Every noise that this content needs.</summary>
+        public static IEnumerable<string> All(RunContent content)
+        {
+            foreach (string moment in Moments) yield return moment;
+            foreach (WeaponData weapon in content.Weapons)
+                if (weapon != null) yield return weapon.Title;
+            foreach (EnemyData enemy in content.Enemies)
+                if (enemy != null) yield return enemy.Title;
+            if (content.Boss != null) yield return content.Boss.Title;
+        }
+    }
+}

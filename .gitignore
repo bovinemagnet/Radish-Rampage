@@ -131,6 +131,10 @@ crashlytics-build.properties
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db.meta
 
+# The family's own recordings. This repository is public, and a child's voice must never get here by accident.
+/[Aa]ssets/RadishRampage/Resources/Our sounds/*
+!/[Aa]ssets/RadishRampage/Resources/Our sounds/.gitkeep
+
 # UI Toolkit auto generated files
 /UIElementsSchema/
 

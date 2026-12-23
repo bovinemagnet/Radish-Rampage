@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using RadishRampage.Rules;
 using UnityEditor;
@@ -8,7 +9,7 @@ using UnityEngine;
 
 namespace RadishRampage.EditorTools
 {
-    /// <summary>Fails a build when a data file has a missing mesh, picture, name or number.</summary>
+    /// <summary>Fails a build when a data file has a missing mesh, picture, sound, name or number.</summary>
     public sealed class ContentCheck : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
@@ -17,10 +18,23 @@ namespace RadishRampage.EditorTools
         {
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
             List<string> problems = content == null ? new List<string> { $"{ContentBuilder.ContentPath} is missing" } : Problems(content);
+            problems.AddRange(Unreadable());
             if (problems.Count > 0) throw new BuildFailedException("Content problems:\n" + string.Join("\n", problems));
+
+            // A parent says yes to every recorded voice before it leaves the house, so name them all.
+            string[] ours = SoundBank.Load().OurFiles.ToArray();
+            if (ours.Length > 0) Debug.LogWarning($"This build has {ours.Length} of the family's own sounds in it: {string.Join(", ", ours)}");
         }
 
-        public static List<string> Problems(RunContent content)
+        /// <summary>Files in the family's folder that Unity cannot play.</summary>
+        public static IEnumerable<string> Unreadable() =>
+            Directory.EnumerateFiles(GardenSounds.OursFolder)
+                .Where(file => !Path.GetFileName(file).StartsWith(".") && Path.GetExtension(file) != ".meta" && AssetDatabase.LoadAssetAtPath<AudioClip>(file) == null)
+                .Where(file => !File.Exists(VoiceMemos.CopyOf(file)))
+                .Select(file => $"{Path.GetFileName(file)}: Unity cannot play this kind of file. Save it as WAV or MP3");
+
+        /// <param name="sounds">What there is to hear. Left out, it is everything in the project.</param>
+        public static List<string> Problems(RunContent content, SoundBank sounds = null)
         {
             var problems = new List<string>();
             void Need(bool good, Object owner, string what)
@@ -96,6 +110,12 @@ namespace RadishRampage.EditorTools
                 Named(b, b.Title, "-");
                 Need(b.Body != null, b, "has no body");
             }
+
+            sounds ??= SoundBank.Load();
+            foreach (string noise in Noises.All(content))
+                if (sounds.Find(noise).Count == 0) problems.Add($"{noise}: has no sound. Put a file called {noise}.wav in {GardenSounds.OursFolder}");
+            foreach (string file in sounds.Misspelt(content))
+                problems.Add($"{file}: nothing is called that. The names are {string.Join(", ", Noises.All(content))}");
 
             RunTuning rules = content.Tuning;
             Need(rules.GrazeSeconds > 0f && rules.MostDroppings > 0 && rules.DroppingBlast > 0f && rules.DroppingDamage > 0f, content, "needs graze seconds, most droppings, blast and damage above 0");
