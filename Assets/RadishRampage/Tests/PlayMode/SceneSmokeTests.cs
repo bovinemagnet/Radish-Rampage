@@ -286,7 +286,7 @@ namespace RadishRampage.Tests
 
             Assert.IsFalse(driver.OnTitle);
             Assert.AreEqual("Moon Duck Teapot Sock", FamilySeed.Say(driver.Run.Seed));
-            foreach (ShelfItem item in Burrow.Shelf(driver.Content)) Assert.IsTrue(driver.Run.Open.Has(item.Kind, item.Id), $"{item.Key}, though it was never bought");
+            Assert.AreEqual(Burrow.FreeItems(driver.Content), driver.Run.Open, "the whole free game, though none of it was bought");
 
             ulong map = driver.Run.Map.Fingerprint;
             driver.Run.GoHome();

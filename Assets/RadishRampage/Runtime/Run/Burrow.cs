@@ -18,53 +18,69 @@ namespace RadishRampage
         public readonly Texture2D Icon;
         /// <summary>In Clover. 0 means Radish has it from the start.</summary>
         public readonly int Price;
+        public readonly bool FullGame;
 
         public ShelfItem(int id, WeaponData weapon) =>
-            (Kind, Id, Key, Title, Blurb, Icon, Price) = (ItemKind.Weapon, id, weapon.name, weapon.Title, weapon.Blurb, weapon.Icon, weapon.Price);
+            (Kind, Id, Key, Title, Blurb, Icon, Price, FullGame) = (ItemKind.Weapon, id, weapon.name, weapon.Title, weapon.Blurb, weapon.Icon, weapon.Price, weapon.FullGame);
 
         public ShelfItem(int id, CharmData charm) =>
-            (Kind, Id, Key, Title, Blurb, Icon, Price) = (ItemKind.Charm, id, charm.name, charm.Title, charm.Blurb, charm.Icon, charm.Price);
+            (Kind, Id, Key, Title, Blurb, Icon, Price, FullGame) = (ItemKind.Charm, id, charm.name, charm.Title, charm.Blurb, charm.Icon, charm.Price, charm.FullGame);
     }
 
     /// <summary>What has been earned on this device: Clover, and the things it has bought.</summary>
     public sealed class Burrow
     {
-        // A newer game must still read this one. Nobody should ever lose what they have earned.
-        private const byte Version = 1;
+        // Only ever add to the end, so that every version reads every other. Nobody should lose what they have earned.
+        private const byte Version = 2;
 
         private readonly HashSet<string> _bought = new HashSet<string>();
+        private bool _hasFullGame;
 
         public int Clover { get; private set; }
 
+        /// <summary>Whether the full game has been bought. It opens the shelf to more things, which still cost Clover.</summary>
+        public bool HasFullGame
+        {
+            get => _hasFullGame;
+            set
+            {
+                _hasFullGame = value;
+                Save();
+            }
+        }
+
         private static string FilePath => Path.Combine(SavedRun.Folder ?? Application.persistentDataPath, "burrow.save");
 
-        public static List<ShelfItem> Shelf(RunContent content) =>
-            content.Weapons.Select((w, id) => new ShelfItem(id, w)).Concat(content.Charms.Select((c, id) => new ShelfItem(id, c))).ToList();
+        /// <summary>Everything that can be seen on the shelf. Things from the full game stay out of sight until it is bought.</summary>
+        public IEnumerable<ShelfItem> Shelf(RunContent content) => All(content).Where(item => _hasFullGame || !item.FullGame);
+
+        /// <summary>
+        /// The whole free game. It is what a family seed offers, so that two phones always match, whatever
+        /// has been bought on them.
+        /// </summary>
+        public static ItemSet FreeItems(RunContent content) => Set(All(content).Where(item => !item.FullGame));
+
+        private static IEnumerable<ShelfItem> All(RunContent content) =>
+            content.Weapons.Select((w, id) => new ShelfItem(id, w)).Concat(content.Charms.Select((c, id) => new ShelfItem(id, c)));
+
+        private static ItemSet Set(IEnumerable<ShelfItem> items) => items.Aggregate(new ItemSet(), (set, item) => set.With(item.Kind, item.Id));
 
         public static Burrow Load()
         {
             var burrow = new Burrow();
             if (!SaveFile.TryRead(FilePath, out byte[] data)) return burrow;
             using var from = new BinaryReader(new MemoryStream(data));
-            if (from.ReadByte() != Version) return burrow;
+            byte version = from.ReadByte();
             burrow.Clover = from.ReadInt32();
             for (int count = from.ReadInt32(); count > 0; count--) burrow._bought.Add(from.ReadString());
+            if (version >= 2) burrow._hasFullGame = from.ReadBoolean();
             return burrow;
         }
 
-        public bool Has(in ShelfItem item) => item.Price == 0 || _bought.Contains(item.Key);
+        public bool Has(in ShelfItem item) => (_hasFullGame || !item.FullGame) && (item.Price == 0 || _bought.Contains(item.Key));
 
         /// <summary>What a run may offer.</summary>
-        public ItemSet Open(RunContent content)
-        {
-            var set = new ItemSet();
-            foreach (ShelfItem item in Shelf(content))
-                if (Has(item)) set = set.With(item.Kind, item.Id);
-            return set;
-        }
-
-        /// <summary>What a run from a family seed may offer: the same on every phone, whatever has been bought there.</summary>
-        public static ItemSet FamilyItems(RunContent content) => ItemSet.FirstOf(content.Weapons.Length, content.Charms.Length);
+        public ItemSet Open(RunContent content) => Set(Shelf(content).Where(item => Has(item)));
 
         /// <summary>The cheapest thing still to be had. False when the shelf is bare.</summary>
         public bool TryFindNext(RunContent content, out ShelfItem next)
@@ -97,6 +113,7 @@ namespace RadishRampage
             to.Write(Clover);
             to.Write(_bought.Count);
             foreach (string key in _bought) to.Write(key);
+            to.Write(_hasFullGame);
             SavedRun.TryWrite(FilePath, stream.ToArray());
         }
     }

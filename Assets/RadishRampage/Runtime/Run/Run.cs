@@ -115,12 +115,12 @@ namespace RadishRampage
         private float _spawnDebt;
         private int _nextToCheck;
 
-        /// <param name="open">What may be offered. Everything, when nothing is given.</param>
+        /// <param name="open">What may be offered. The whole free game, when nothing is given.</param>
         public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None, ItemSet? open = null)
         {
             _content = content;
             _assists = assists;
-            Open = open ?? ItemSet.FirstOf(content.Weapons.Length, content.Charms.Length);
+            Open = open ?? Burrow.FreeItems(content);
             Map = new GardenMap(content.Map.Lay(seed));
             _ground = Map.Ground;
             _chestsOpened = new bool[Map.Chests.Length];

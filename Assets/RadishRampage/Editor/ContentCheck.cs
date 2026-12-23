@@ -30,7 +30,7 @@ namespace RadishRampage.EditorTools
 
             Need(content.Weapons.Length > 0, content, "needs a starter weapon");
             Need(content.Weapons.Length <= ItemSet.MostOfAKind && content.Charms.Length <= ItemSet.MostOfAKind, content, $"has more than {ItemSet.MostOfAKind} weapons or charms");
-            if (content.Weapons.Length > 0 && content.Weapons[0] != null) Need(content.Weapons[0].Price == 0, content.Weapons[0], "is the starter weapon, so its price must be 0");
+            if (content.Weapons.Length > 0 && content.Weapons[0] != null) Need(content.Weapons[0].Price == 0 && !content.Weapons[0].FullGame, content.Weapons[0], "is the starter weapon, so it must be free");
             Need(content.Enemies.Any(e => e != null && e.FirstSeen <= 0f && e.Weight > 0), content, "needs an enemy that appears from the start");
 
             foreach (WeaponData w in content.Weapons)

@@ -4,6 +4,7 @@ using NUnit.Framework;
 using RadishRampage.EditorTools;
 using RadishRampage.Rules;
 using UnityEditor;
+using UnityEngine;
 
 namespace RadishRampage.Tests
 {
@@ -74,7 +75,63 @@ namespace RadishRampage.Tests
             Burrow burrow = Burrow.Load();
             burrow.Bank(10000);
             while (burrow.TryFindNext(_content, out ShelfItem next)) Assert.IsTrue(burrow.TryBuy(next), next.Key);
-            foreach (ShelfItem item in Burrow.Shelf(_content)) Assert.IsTrue(burrow.Open(_content).Has(item.Kind, item.Id), item.Key);
+            Assert.AreEqual(Burrow.FreeItems(_content), burrow.Open(_content));
+        }
+
+        [Test]
+        public void TheFullGameIsNeverSeenBeforeItIsBought()
+        {
+            RunContent content = WithFullGameItems();
+            Burrow burrow = Burrow.Load();
+            burrow.Bank(10000);
+            while (burrow.TryFindNext(content, out ShelfItem next))
+            {
+                Assert.IsFalse(next.FullGame, $"{next.Key} was mentioned");
+                Assert.IsTrue(burrow.TryBuy(next));
+            }
+            Assert.IsFalse(burrow.Shelf(content).Any(item => item.FullGame));
+            Assert.AreEqual(Burrow.FreeItems(_content), burrow.Open(content));
+            Assert.AreEqual(Burrow.FreeItems(_content), Burrow.FreeItems(content), "family seeds");
+            using (var run = new Run(content, 1, Run.FullLength)) Assert.AreEqual(Burrow.FreeItems(_content), run.Open);
+
+            burrow.HasFullGame = true;
+            burrow = Burrow.Load();
+            Assert.IsTrue(burrow.HasFullGame);
+            Assert.AreEqual(2, burrow.Shelf(content).Count(item => item.FullGame));
+            Assert.AreEqual(Burrow.FreeItems(_content), burrow.Open(content), "it still has to be earned");
+            Assert.IsTrue(burrow.TryFindNext(content, out ShelfItem paid) && burrow.TryBuy(paid));
+            Assert.IsTrue(burrow.Open(content).Has(paid.Kind, paid.Id));
+            Assert.AreEqual(Burrow.FreeItems(_content), Burrow.FreeItems(content), "family seeds still match a phone without it");
+        }
+
+        [Test]
+        public void ABurrowFromBeforeTheFullGameKeepsEverything()
+        {
+            using var stream = new MemoryStream();
+            using var to = new BinaryWriter(stream);
+            to.Write((byte)1);
+            to.Write(37);
+            to.Write(1);
+            to.Write("Acorn Sling");
+            SaveFile.Write(Path.Combine(SavedRun.Folder, "burrow.save"), stream.ToArray());
+
+            Burrow burrow = Burrow.Load();
+            Assert.AreEqual(37, burrow.Clover);
+            Assert.IsTrue(burrow.Has(burrow.Shelf(_content).Single(item => item.Key == "Acorn Sling")));
+            Assert.IsFalse(burrow.HasFullGame);
+        }
+
+        /// <summary>The real content, with one more weapon and one more charm that come with the full game.</summary>
+        private RunContent WithFullGameItems()
+        {
+            RunContent content = Object.Instantiate(_content);
+            WeaponData weapon = Object.Instantiate(_content.Weapons[0]);
+            CharmData charm = Object.Instantiate(_content.Charms[0]);
+            (weapon.name, weapon.Price, weapon.FullGame) = ("Paid weapon", 5, true);
+            (charm.name, charm.Price, charm.FullGame) = ("Paid charm", 5, true);
+            content.Weapons = content.Weapons.Append(weapon).ToArray();
+            content.Charms = content.Charms.Append(charm).ToArray();
+            return content;
         }
 
         [Test]

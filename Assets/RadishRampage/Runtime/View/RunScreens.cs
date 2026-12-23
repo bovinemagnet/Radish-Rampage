@@ -205,7 +205,7 @@ namespace RadishRampage
             _root.Q<Label>("shelf-hint").text = hint;
             VisualElement shelf = _root.Q("shelf");
             shelf.Clear();
-            foreach (ShelfItem item in Burrow.Shelf(_driver.Content))
+            foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content))
             {
                 bool has = _driver.Burrow.Has(item);
                 var tile = new Button(() => TapShelf(item)) { name = item.Key, text = "" };

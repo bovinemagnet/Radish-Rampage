@@ -41,6 +41,7 @@ namespace RadishRampage
         [Tooltip("What the level 3 and level 5 upgrades say.")] public string BonusBlurb;
         public Texture2D Icon;
         [Tooltip("Clover it costs in the Burrow. 0 means Radish has it from the start.")] public int Price;
+        [Tooltip("Comes with the full game. Until then the Burrow never shows it, and family seeds always leave it out.")] public bool FullGame;
         [Tooltip("Modelled one metre in radius. It is scaled to the weapon's radius.")] public Mesh Mesh;
         [Tooltip("Height above the ground.")] public float DrawHeight = 0.6f;
         [Tooltip("Spin in degrees a second.")] public float Spin;

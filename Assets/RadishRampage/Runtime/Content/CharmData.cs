@@ -24,6 +24,7 @@ namespace RadishRampage
         [TextArea] public string Blurb;
         public Texture2D Icon;
         [Tooltip("Clover it costs in the Burrow. 0 means Radish has it from the start.")] public int Price;
+        [Tooltip("Comes with the full game. Until then the Burrow never shows it, and family seeds always leave it out.")] public bool FullGame;
         public CharmStat Stat;
         public float AmountPerLevel;
     }

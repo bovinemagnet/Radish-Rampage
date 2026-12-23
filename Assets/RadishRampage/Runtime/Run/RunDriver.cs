@@ -80,7 +80,7 @@ namespace RadishRampage
         /// <summary>Plays the run that belongs to a family seed.</summary>
         public void PlayFamily(ulong seed)
         {
-            NewRun(Run.FullLength, seed, Burrow.FamilyItems(_content));
+            NewRun(Run.FullLength, seed, Burrow.FreeItems(_content));
             SetOff();
         }
 
