@@ -38,6 +38,18 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void TheCameraClimbsBeforeAWallIsInTheWay()
+        {
+            // A rock behind her and to one side.
+            using HeightField ground = TestGround.From(p => p.x > 2f && p.y > -7f && p.y < -3f ? 6f : 0f);
+            float3 focus = new float3(0f, 1.4f, 0f), eye = new float3(0f, 4.6f, -7.3f);
+
+            Assert.AreEqual(0f, CameraOrbit.Climb(ground, focus, eye, float2.zero), 1e-3f, "nothing is in the way yet");
+            Assert.AreEqual(0f, CameraOrbit.Climb(ground, focus, eye, new float2(-9f, 0f)), 1e-3f, "and she is running away from it");
+            Assert.Greater(CameraOrbit.Climb(ground, focus, eye, new float2(9f, 0f)), 2f);
+        }
+
+        [Test]
         public void ZoomingBringsHerCloserAndStopsAtBothEnds()
         {
             CameraOrbit orbit = CameraOrbit.Default;

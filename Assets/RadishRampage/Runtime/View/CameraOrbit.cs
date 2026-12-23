@@ -35,6 +35,27 @@ namespace RadishRampage
         /// <summary>Brings Radish this many times closer, or further away for less than 1.</summary>
         public void Zoom(float times) => Distance = math.clamp(Distance / times, Nearest, Furthest);
 
+        /// <summary>
+        /// How much higher the camera must be for nothing on the ground to hide Radish, now or in a moment's
+        /// time. Climbing takes a moment too, so a camera that waits for the wall is always late.
+        /// </summary>
+        public static float Climb(in HeightField ground, float3 focus, float3 eye, float2 velocity)
+        {
+            const int samples = 20;
+            const float margin = 0.4f;
+            float needed = eye.y;
+            for (float ahead = 0f; ahead < 0.31f; ahead += 0.15f)
+            {
+                for (int i = 3; i <= samples; i++)
+                {
+                    float t = i / (float)samples;
+                    float top = ground.Height(math.lerp(focus.xz, eye.xz, t) + velocity * ahead) + margin;
+                    needed = math.max(needed, focus.y + (top - focus.y) / t);
+                }
+            }
+            return needed - eye.y;
+        }
+
         public void Drift(float2 velocity, float walkSpeed, float dt)
         {
             _pause -= dt;

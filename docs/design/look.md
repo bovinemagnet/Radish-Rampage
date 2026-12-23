@@ -15,6 +15,7 @@ Compost Canyon is the same toy box at sunset: striped walls of rotted layers, du
 | Radish is the only white and radish-red thing on the lawn | Her scarf shows from behind, which is where the camera is |
 | Distant things fade to the colour of the horizon | It gives depth, and hides where the garden ends |
 | Nothing stands in front of Radish. Trees, vegetables and thrown things right by the camera shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
+| The camera climbs over a wall that is about to hide Radish, and [mostly gets there in time](#walls) | The PRD asks for walls to fade out. A solid one also shows where she cannot go |
 | Gold means "pick this up" | So no flower is yellow |
 
 ## Light
@@ -58,6 +59,7 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 
 - **Measured again on 24 December**, with the Dog, the last four recipes and Spuds added: 60.0 fps twice, with 23 and 27 slow frames of about 4,800. A Stampede of nothing but Spuds gave 59.9 and 60.0.
 - **Compost Canyon**, with Onions, Chillies and up to 60 clouds and fires on the ground: 60.0, 60.0 and 59.8 fps, with 12, 13 and 38 slow frames of about 4,800.
+- **The Midnight Greenhouse**, in five runs: 57.2, 60.0, 60.0, 60.0 and 59.9 fps, with 134, 17, 10, 12 and 19 slow frames of about 4,800. The bad one came first, as it did with the Canyon. It is not from installing the game, because the 60.0 with 12 came straight after installing it again.
 - **One run is not enough.** The first time that same build ran, it gave 57.1 fps and 142 slow frames. Taking the clouds, the fires and the scenery away made no difference to that, and later it was gone by itself. Nobody knows what the phone was doing. Measure three times before changing anything.
 - Measure with Unity closed. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
 - A slow frame took more than 16.9 ms. The first row and the shipped one are whole 90 second runs. The rest come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
@@ -65,6 +67,21 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 - The phone slows its graphics chip down until the work just fits, so its *GPU ms* figure stays near 16 whatever is drawn. It does not show how much room is left.
 - This phone draws the game at 1480 x 720. On a phone with a 1080p screen, 100% is as much work as the 150% row here.
 - **Not measured yet:** a 1080p phone, an older or cheaper one, an iPhone, and how warm the phone gets in half an hour of play.
+
+## Walls
+
+Radish's head is behind a wall for this much of a run. The bot played 12 gardens of each map for up to 5 minutes, and never turned the camera, which a player can.
+
+| | Before | Now | Now, zoomed right out |
+| --- | --- | --- | --- |
+| The Allotment | 1.4% | 0.6% | 1.3% |
+| Compost Canyon | 1.6% | 0.6% | 1.6% |
+| The Midnight Greenhouse | 1.8% | 1.0% | 1.8% |
+
+- The camera used to start climbing once a wall was in the way, and was always late. Now it looks 0.3 seconds ahead of her.
+- At the usual distance she is never hidden for longer than 1.3 seconds at a time. Zoomed right out it is 2.1.
+- Looking further ahead helps no more, and keeps the camera higher than it needs to be.
+- A wall that turns see-through would close the rest of the gap. It is not built, because it costs the phone speed all the time to fix about one second in a hundred.
 
 ## Score
 
