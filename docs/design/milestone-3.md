@@ -60,7 +60,7 @@ A test also adds a made-up third enemy from data alone and checks that it appear
 
 ## Things a person should judge
 
-- **Pausing** uses Android back, a controller's Start button, or leaving the app. There is no pause button on screen, because the PRD allows only two buttons. iPhones have no back button, so this needs a decision.
+- **Pausing** uses Android back, a controller's Start button, or leaving the app. There is no pause button on screen, because the PRD allows only two buttons. iPhones have no back button, so this is one of the [choices for the family](what-is-left.md#choices-for-the-family).
 - **How often cards appear.** The bot reaches level 8 in the first minute.
 - **The art is all placeholder**, built from simple shapes by `GardenArt.cs`.
 

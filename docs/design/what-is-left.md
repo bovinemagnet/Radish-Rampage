@@ -11,7 +11,7 @@ A test with the requirement's number in its name proves each one, unless the tab
 | G1 Weapons fire on their own | Must | A bot with only the stick clears the first wave | |
 | G2 A level-up pauses the game | Must | Test | |
 | G3 4 weapons and 4 charms | Must | `WithAllSlotsFullOnlyUpgradesAreOffered` | |
-| G4 Maps from a seed | Must | Test, with whole numbers only | A look at the same seed on an iPhone |
+| G4 Maps from a seed | Must | Test, with whole numbers only | A look at the same seed on a real iPhone. [A simulated one agrees](milestone-5.md#the-iphone-build) |
 | G5 The boss gate can be reached | Must | 1,000 gardens of every map | |
 | G6 Nobody survives past 15:00 | Must | The strongest builds, on every map | |
 | G7 Chests and shrines | Must | 1,000 gardens of every map | |
@@ -49,8 +49,8 @@ These lines of the PRD have no number, so they are easy to miss.
 | Sliders work in the middle of a run | `SlidersChangeTheRunBeingPlayedAndTheNextOne` | |
 | A missing mesh, sound or number fails the build | Tests | |
 | Saves are on the device, versioned, and survive a crash | Tests | |
-| No analytics, ads or accounts | The packages are gone, and the Android build has no internet permission | The network recording |
-| One codebase for both shops | The Android build | **An iPhone build. Nobody has made one yet** |
+| No analytics, ads or accounts | [Unity's diagnostics are refused](milestone-5.md#nothing-leaves-the-phone), the packages are gone, and the Android build has no internet permission | The network recording |
+| One codebase for both shops | The Android build, and [an iPhone build](milestone-5.md#the-iphone-build) that has only run on a simulated iPhone | A real iPhone |
 | Credits by nickname | | The nicknames |
 | 10 things in the game began as a child's idea | | The children's ideas |
 | 7 of 10 people play again, and a first-timer lasts 2 minutes | | 10 people |
@@ -69,12 +69,14 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 
 - [ ] **What the score is.** The best score is the most splats in one run, because the number is on the screen all the time. It could be how long Radish lasts instead. Every map, every bunny and every kind of help counts the same
 - [ ] **How far out to zoom.** 12 m is the limit now. It runs a little slower than 8 m when the phone is already having a slow spell. The limit is `Furthest` in `CameraOrbit.cs`
+- [ ] **How to pause on an iPhone.** Android has a back button. An iPhone has none, so the only way is to leave the game and come back. The PRD allows two buttons on the screen, and both are taken. Tapping the clock could do it
+- [ ] **Whether the project stays linked to Unity's cloud.** The game does not need it. While it is linked, Unity [collects diagnostics unless it is told not to](milestone-5.md#nothing-leaves-the-phone)
 
 ## Phones
 
 - [ ] A mid-range phone at 60 fps with 300 enemies
 - [ ] What makes the Galaxy S9+ drop to about 56 fps for [a few minutes at a time](look.md), and whether it still does with no cable plugged in
-- [ ] An iPhone 11, or something like it. This needs a signing identity
+- [ ] An iPhone 11, or something like it. [The Xcode project](milestone-5.md#the-iphone-build) is ready, but putting it on a phone needs an Apple account
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
 - [ ] Two fingers pinching to zoom, tried by the children. So far only tests have done it. If a stray finger zooms by mistake, the game remembers that too
 - [ ] A 20-minute session of the finished game that never drops below the target
