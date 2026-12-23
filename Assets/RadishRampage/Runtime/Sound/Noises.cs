@@ -23,11 +23,13 @@ namespace RadishRampage
         public const string Stampede = "Stampede";
         public const string BossBeaten = "Boss beaten";
         public const string Snooze = "Snooze";
+        /// <summary>A weapon and a charm turning into something new.</summary>
+        public const string Recipe = "Recipe";
         public const string Button = "Button";
 
         public static readonly string[] Moments =
         {
-            Binky, Twist, Thump, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Button
+            Binky, Twist, Thump, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Recipe, Button
         };
 
         /// <summary>Every noise that this content needs.</summary>
@@ -36,6 +38,8 @@ namespace RadishRampage
             foreach (string moment in Moments) yield return moment;
             foreach (WeaponData weapon in content.Weapons)
                 if (weapon != null) yield return weapon.Title;
+            foreach (RecipeData recipe in content.Recipes)
+                if (recipe != null) yield return recipe.Title;
             foreach (EnemyData enemy in content.Enemies)
                 if (enemy != null) yield return enemy.Title;
             if (content.Boss != null) yield return content.Boss.Title;

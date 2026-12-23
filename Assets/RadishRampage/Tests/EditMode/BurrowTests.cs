@@ -141,6 +141,27 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void G11_TheShelfHintsAtRecipesButKeepsQuietAboutTheFullGame()
+        {
+            Burrow burrow = Burrow.Load();
+            RecipeData free = _content.Recipes.First(r => !r.NeedsFullGame);
+            StringAssert.Contains(free.With.Title, burrow.Rumour(_content, new ShelfItem(0, free.From)));
+            StringAssert.Contains(free.From.Title, burrow.Rumour(_content, new ShelfItem(0, free.With)));
+
+            // Half of this one is free, and would give the other half away.
+            RunContent content = Object.Instantiate(_content);
+            RecipeData half = Object.Instantiate(free);
+            half.From = _content.Weapons.First(w => w.FullGame);
+            half.With = Object.Instantiate(free.With);
+            half.With.name = "Free charm";
+            content.Recipes = new[] { half };
+            var charm = new ShelfItem(0, half.With);
+            Assert.IsNull(burrow.Rumour(content, charm));
+            burrow.HasFullGame = true;
+            StringAssert.Contains(half.From.Title, burrow.Rumour(content, charm));
+        }
+
+        [Test]
         public void ARunOffersOnlyWhatItStartedWithEvenAfterASave()
         {
             ItemSet open = FirstDay(_content);

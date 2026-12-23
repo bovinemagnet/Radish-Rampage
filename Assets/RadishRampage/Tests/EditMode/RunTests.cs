@@ -67,7 +67,7 @@ namespace RadishRampage.Tests
             Assert.AreEqual(RunPhase.Playing, run.Phase);
         }
 
-        /// <summary>Builds meant to last: the free game's, then the full game's guards, its hardest hitters and its survivors.</summary>
+        /// <summary>Builds meant to last: the free game's, then the full game's guards, its hardest hitters, its survivors and its cooks.</summary>
         internal static readonly string[] StrongBuilds =
         {
             "",
@@ -75,7 +75,10 @@ namespace RadishRampage.Tests
             "Watering Can, Bee Escort, Garden Gnome, Giant Seeds, Extra Helping, Second Breakfast, Alarm Clock",
             "Runaway Mower, Wheelie Bin, Grumpy Cloud, Giant Seeds, Extra Helping, Alarm Clock, Second Breakfast",
             "Watering Can, Dandelion Puff, Runaway Mower, Giant Seeds, Extra Helping, Slippery Soap, Second Breakfast",
-            "Watering Can, Bee Escort, Grumpy Cloud, Giant Seeds, Extra Helping, Snooze Button, Second Breakfast"
+            "Watering Can, Bee Escort, Grumpy Cloud, Giant Seeds, Extra Helping, Snooze Button, Second Breakfast",
+            // Four recipes at once, free and then not.
+            "Watering Can, Acorn Sling, Dandelion Puff, Big Ears, Second Breakfast, Lucky Foot, Alarm Clock",
+            "Muddy Paws, Bee Escort, Watering Can, Big Ears, Spring Boots, Angry Compost, Second Breakfast"
         };
 
         [Test]

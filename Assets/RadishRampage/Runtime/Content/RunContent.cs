@@ -64,6 +64,7 @@ namespace RadishRampage
     {
         public WeaponData[] Weapons;
         public CharmData[] Charms;
+        [Tooltip("What a weapon at its best turns into when Radish has the right charm.")] public RecipeData[] Recipes;
         public EnemyData[] Enemies;
         public BossData Boss;
         public MapData Map;

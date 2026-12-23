@@ -34,6 +34,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 151751db351ad4c9ea20e7334b37afcb, type: 2}
   - {fileID: 11400000, guid: 41047bdec8be74505b388f05be488f5a, type: 2}
   - {fileID: 11400000, guid: 7a5c4e293eaf946018d6e2fef8852cca, type: 2}
+  Recipes:
+  - {fileID: 11400000, guid: d6419b8d261bd48c5944615a3b884957, type: 2}
+  - {fileID: 11400000, guid: 9adfab17afdb64febb005b9add316054, type: 2}
+  - {fileID: 11400000, guid: 48dfd5850ec774fdbbfda9d09652e886, type: 2}
+  - {fileID: 11400000, guid: 2b85473493b1c4dc9b9728336b668c83, type: 2}
+  - {fileID: 11400000, guid: 704235b9da00a4c4094daa6cf2567517, type: 2}
+  - {fileID: 11400000, guid: 16a7616f9f9e541339c1f102182d962c, type: 2}
   Enemies:
   - {fileID: 11400000, guid: b0f8f9fff087b4be5b91e3c5a0981bd2, type: 2}
   - {fileID: 11400000, guid: 552e7132a13c5409199ce6133c14cc08, type: 2}

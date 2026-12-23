@@ -92,6 +92,17 @@ namespace RadishRampage
             return next.Key != null;
         }
 
+        /// <summary>
+        /// What this goes with in a recipe, or null. A recipe that needs the full game stays a secret until that
+        /// is bought, even when half of it is free.
+        /// </summary>
+        public string Rumour(RunContent content, ShelfItem item)
+        {
+            RecipeData recipe = content.Recipes.FirstOrDefault(r => (_hasFullGame || !r.NeedsFullGame) && (item.Kind == ItemKind.Weapon ? r.From.name : r.With.name) == item.Key);
+            if (recipe == null) return null;
+            return item.Kind == ItemKind.Weapon ? $"Psst! At level 5 it goes with {recipe.With.Title}" : $"Psst! It goes with a level 5 {recipe.From.Title}";
+        }
+
         public void Bank(int clover)
         {
             Clover += clover;

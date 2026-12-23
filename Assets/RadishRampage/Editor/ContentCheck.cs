@@ -51,8 +51,24 @@ namespace RadishRampage.EditorTools
             {
                 Need(w != null, content, "has an empty weapon slot");
                 if (w == null) continue;
-                Named(w, w.Title, w.Blurb);
                 Need(!string.IsNullOrWhiteSpace(w.BonusBlurb), w, "has no bonus words");
+                CheckWeapon(w);
+            }
+
+            var used = new HashSet<WeaponData>();
+            foreach (RecipeData r in content.Recipes)
+            {
+                Need(r != null, content, "has an empty recipe slot");
+                if (r == null) continue;
+                Need(r.From != null && content.Weapons.Contains(r.From), r, "needs a weapon from the list to be made from");
+                Need(r.With != null && content.Charms.Contains(r.With), r, "needs a charm from the list to go with");
+                if (r.From != null) Need(used.Add(r.From), r, $"uses {r.From.Title}, which is already in another recipe");
+                CheckWeapon(r);
+            }
+
+            void CheckWeapon(WeaponData w)
+            {
+                Named(w, w.Title, w.Blurb);
                 Need(w.Mesh != null, w, "has no mesh");
                 Need(w.Icon != null, w, "has no picture");
                 Need(w.Price >= 0, w, "has a price below 0");
@@ -63,10 +79,8 @@ namespace RadishRampage.EditorTools
                 if (w.Behaviour != WeaponBehaviour.Throw && w.Behaviour != WeaponBehaviour.Orbit) Need(s.Lifetime > 0f, w, "needs a lifetime above 0");
                 if (w.Behaviour == WeaponBehaviour.Trail || w.Behaviour == WeaponBehaviour.Plant || w.Behaviour == WeaponBehaviour.Roll) Need(s.Tick > 0f, w, "needs a tick above 0");
                 Need((w.Behaviour == WeaponBehaviour.Plant) == (w.Planted != null), w, "needs a planted mesh if it is planted, and none if it is not");
+                if (s.Blast > 0f) Need(s.MaxHits > 0, w, "pops when it is used up, so it needs a most hits above 0");
             }
-
-            foreach (WeaponData w in content.Weapons)
-                if (w != null && w.LevelOne.Blast > 0f) Need(w.LevelOne.MaxHits > 0, w, "pops when it is used up, so it needs a most hits above 0");
 
             foreach (CharmData c in content.Charms)
             {

@@ -7,6 +7,8 @@ namespace RadishRampage
     public struct Projectile
     {
         public int Slot;
+        /// <summary>Its own, because the weapon in its slot may turn into another one while it is out.</summary>
+        public WeaponBehaviour Behaviour;
         public WeaponStats Stats;
         public float2 Position;
         public float2 Velocity;
@@ -33,7 +35,6 @@ namespace RadishRampage
         private const float SlowestRoll = 0.6f;
         private const float FastestRoll = 2.5f;
 
-        private readonly WeaponData[] _weapons;
         private readonly float[] _cooldowns = new float[Loadout.SlotsPerKind];
         private readonly float[] _ticks = new float[Loadout.SlotsPerKind];
         private readonly float[] _turns = new float[Loadout.SlotsPerKind];
@@ -45,11 +46,7 @@ namespace RadishRampage
 
         private SeededRandom _random;
 
-        public WeaponRack(WeaponData[] weapons, SeededRandom random)
-        {
-            _weapons = weapons;
-            _random = random;
-        }
+        public WeaponRack(SeededRandom random) => _random = random;
 
         public IReadOnlyList<Projectile> Projectiles => _projectiles;
         /// <summary>Where things popped in the last step.</summary>
@@ -66,7 +63,7 @@ namespace RadishRampage
             IReadOnlyList<HeldItem> held = run.Loadout.Weapons;
             for (int slot = 0; slot < held.Count; slot++)
             {
-                WeaponBehaviour behaviour = _weapons[held[slot].Id].Behaviour;
+                WeaponBehaviour behaviour = run.Weapon(slot).Behaviour;
                 WeaponStats stats = run.WeaponStats(slot);
                 _cooldowns[slot] -= dt * fireRate;
                 if (_cooldowns[slot] <= 0f)
@@ -94,7 +91,7 @@ namespace RadishRampage
 
             for (int slot = 0; slot < held.Count; slot++)
             {
-                if (_weapons[held[slot].Id].Behaviour != WeaponBehaviour.Orbit) continue;
+                if (run.Weapon(slot).Behaviour != WeaponBehaviour.Orbit) continue;
                 WeaponStats stats = run.WeaponStats(slot);
                 stats.Count += (int)math.ceil(run.ExtraThrown);
                 Circle(run, slot, stats, dt, fireRate);
@@ -145,12 +142,12 @@ namespace RadishRampage
                     // The first goes underfoot, and any more on either side of it.
                     float2 aside = math.normalizesafe(run.Radish.Velocity.xz, new float2(0f, 1f)).yx * new float2(1f, -1f);
                     for (int i = 0; i < stats.Count; i++)
-                        Leave(slot, stats, radish + aside * stats.Radius * 1.5f * ((i + 1) / 2) * (i % 2 == 0 ? -1f : 1f));
+                        Leave(slot, behaviour, stats, radish + aside * stats.Radius * 1.5f * ((i + 1) / 2) * (i % 2 == 0 ? -1f : 1f));
                     return true;
 
                 case WeaponBehaviour.Plant:
                     if (!run.Radish.Grounded) return false;
-                    Leave(slot, stats, radish);
+                    Leave(slot, behaviour, stats, radish);
                     return true;
 
                 case WeaponBehaviour.Orbit:
@@ -161,7 +158,7 @@ namespace RadishRampage
                     bool struck = false;
                     for (int i = 0; i < stats.Count && run.TryPickTarget(stats.Range, ref _random, out float2 unlucky); i++)
                     {
-                        Leave(slot, stats, unlucky);
+                        Leave(slot, behaviour, stats, unlucky);
                         _pops.Add(unlucky);
                         run.AddHit(new HitCircle { Centre = unlucky, Radius = stats.Radius, Damage = stats.Damage, Push = stats.Push, Source = slot, Serial = run.NextSerial() });
                         struck = true;
@@ -170,15 +167,15 @@ namespace RadishRampage
 
                 default:
                     if (!run.TryFindTarget(radish, stats.Range * AimBeyondRange, out float2 target)) return false;
-                    Throw(run, slot, stats, radish, target, false);
+                    Throw(run, slot, behaviour, stats, radish, target, false);
                     return true;
             }
         }
 
-        private void Leave(int slot, in WeaponStats stats, float2 place) =>
-            _projectiles.Add(new Projectile { Slot = slot, Stats = stats, Position = place, Radius = stats.Radius, HitIndex = -1 });
+        private void Leave(int slot, WeaponBehaviour behaviour, in WeaponStats stats, float2 place) =>
+            _projectiles.Add(new Projectile { Slot = slot, Behaviour = behaviour, Stats = stats, Position = place, Radius = stats.Radius, HitIndex = -1 });
 
-        private void Throw(Run run, int slot, in WeaponStats stats, float2 from, float2 target, bool isShot)
+        private void Throw(Run run, int slot, WeaponBehaviour behaviour, in WeaponStats stats, float2 from, float2 target, bool isShot)
         {
             float2 aim = target - from;
             float centre = math.atan2(aim.x, aim.y);
@@ -190,6 +187,7 @@ namespace RadishRampage
                 _projectiles.Add(new Projectile
                 {
                     Slot = slot,
+                    Behaviour = behaviour,
                     Throw = serial,
                     Stats = stats,
                     Position = from,
@@ -208,7 +206,7 @@ namespace RadishRampage
         private bool Move(Run run, ref Projectile projectile, float dt)
         {
             projectile.Age += dt;
-            WeaponBehaviour behaviour = _weapons[run.Loadout.Weapons[projectile.Slot].Id].Behaviour;
+            WeaponBehaviour behaviour = projectile.Behaviour;
             if (projectile.IsShot || behaviour == WeaponBehaviour.Throw) return Fly(run, ref projectile, dt);
             // Circle puts these out afresh each step.
             if (behaviour == WeaponBehaviour.Orbit) return false;
@@ -235,7 +233,7 @@ namespace RadishRampage
                 float2 place = run.Radish.Position.xz + new float2(s, c) * stats.Range;
                 _projectiles.Add(new Projectile
                 {
-                    Slot = slot, Stats = stats, Position = place, Velocity = new float2(c, -s) * stats.Speed, Radius = stats.Radius, HitIndex = -1
+                    Slot = slot, Behaviour = WeaponBehaviour.Orbit, Stats = stats, Position = place, Velocity = new float2(c, -s) * stats.Speed, Radius = stats.Radius, HitIndex = -1
                 });
                 run.AddHit(new HitCircle
                 {
@@ -255,7 +253,7 @@ namespace RadishRampage
             plant.NextTick = plant.Stats.Tick;
             // Turns to face whoever it is throwing at.
             plant.Velocity = target - plant.Position;
-            Throw(run, plant.Slot, plant.Stats, plant.Position, target, true);
+            Throw(run, plant.Slot, plant.Behaviour, plant.Stats, plant.Position, target, true);
         }
 
         private static void Roll(Run run, ref Projectile projectile, float dt)

@@ -271,7 +271,7 @@ namespace RadishRampage
         private void TapShelf(ShelfItem item)
         {
             string hint;
-            if (_driver.Burrow.Has(item)) hint = item.Blurb;
+            if (_driver.Burrow.Has(item)) hint = _driver.Burrow.Rumour(_driver.Content, item) is string rumour ? $"{item.Blurb}. {rumour}" : item.Blurb;
             else if (_driver.Burrow.TryBuy(item)) hint = $"{item.Title} is yours! Look out for it in your next run";
             else hint = $"{item.Blurb}. {item.Price - _driver.Burrow.Clover} more Clover needed";
             MarkShelf(hint);
@@ -320,6 +320,9 @@ namespace RadishRampage
                 tag = Tag(offer);
             }
 
+            RecipeData recipe = _driver.Run.RecipeFrom(offer);
+            if (recipe != null) (tag, blurb) = ("Recipe!", $"Turns {recipe.From.Title} into {recipe.Title}");
+
             var icon = new VisualElement { pickingMode = PickingMode.Ignore };
             icon.AddToClassList("card-icon");
             icon.style.backgroundImage = picture;
@@ -328,6 +331,7 @@ namespace RadishRampage
             card.Add(Text(name, "card-title"));
             Label tagLabel = Text(tag, "card-tag");
             tagLabel.EnableInClassList("card-new", offer.Treat == Treat.None && offer.NextLevel == 1);
+            tagLabel.EnableInClassList("card-recipe", recipe != null);
             card.Add(tagLabel);
             card.Add(Text(blurb, "card-blurb"));
         }
@@ -368,7 +372,7 @@ namespace RadishRampage
             float most = math.max(1f, run.DroppingDamage);
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++) most = math.max(most, run.DamageBy(slot));
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
-                AddDamageRow(_driver.Content.Weapons[run.Loadout.Weapons[slot].Id].Title, run.DamageBy(slot));
+                AddDamageRow(run.Weapon(slot).Title, run.DamageBy(slot));
             if (run.DroppingDamage > 0f) AddDamageRow("Bunny poo", run.DroppingDamage);
 
             void AddDamageRow(string name, float damage)
@@ -430,16 +434,17 @@ namespace RadishRampage
             if (state == _itemsShown) return;
             _itemsShown = state;
             _items.Clear();
-            foreach (HeldItem item in run.Loadout.Weapons) AddItem(_driver.Content.Weapons[item.Id].Icon, item.Level);
+            for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++) AddItem(run.Weapon(slot).Icon, run.Loadout.Weapons[slot].Level, run.Weapon(slot) is RecipeData);
             foreach (HeldItem item in run.Loadout.Charms) AddItem(_driver.Content.Charms[item.Id].Icon, item.Level);
         }
 
-        private void AddItem(Texture2D icon, int level)
+        private void AddItem(Texture2D icon, int level, bool recipe = false)
         {
             var item = new VisualElement { pickingMode = PickingMode.Ignore };
             item.AddToClassList("item");
             item.style.backgroundImage = icon;
-            item.Add(Text(level.ToString(), "item-level"));
+            item.EnableInClassList("item-recipe", recipe);
+            if (!recipe) item.Add(Text(level.ToString(), "item-level"));
             _items.Add(item);
         }
 
@@ -447,6 +452,7 @@ namespace RadishRampage
         {
             RunEvents events = run.Events;
             if ((events & RunEvents.Snooze) != 0) Banner("Five more minutes! Up she gets");
+            else if ((events & RunEvents.Combined) != 0) Banner($"You made {run.LastRecipe.Title}!");
             else if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
             else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
             else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");

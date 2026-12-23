@@ -20,6 +20,7 @@ namespace RadishRampage.EditorTools
         {
             Directory.CreateDirectory(Folder + "/Allotment");
             Directory.CreateDirectory(Folder + "/Bunnies");
+            Directory.CreateDirectory(Folder + "/Recipes");
             Directory.CreateDirectory(GardenArt.Folder);
             Material garden = GardenArt.GardenMaterial();
 
@@ -138,6 +139,51 @@ namespace RadishRampage.EditorTools
                 Charm("Snooze Button", garden, CharmStat.Snooze, 1f, "Get back up, once a run", 100, true)
             };
 
+            WeaponData Weapons(string title) => weapons.First(w => w.Title == title);
+            CharmData Charms(string title) => charms.First(c => c.Title == title);
+            RecipeData[] recipes =
+            {
+                Recipe("The Whole Bunch", Weapons("Carrot Boomerang"), Charms("Big Ears"), garden, GardenArt.Carrot, r =>
+                {
+                    r.Blurb = "Carrots in every direction, out and back";
+                    r.Spin = 900f;
+                    r.LevelOne = new WeaponStats { Damage = 24f, Cooldown = 0.95f, Count = 8, Spread = 45f, Radius = 0.8f, Speed = 17f, Range = 10f, Returns = true };
+                }),
+                Recipe("Soup of the Day", Weapons("Watering Can"), Charms("Second Breakfast"), garden, GardenArt.Soup, r =>
+                {
+                    r.Blurb = "Great big dollops, and nobody asked for seconds";
+                    r.Spin = 200f;
+                    r.LevelOne = new WeaponStats { Damage = 26f, Cooldown = 1.2f, Count = 4, Spread = 34f, Radius = 0.9f, Widening = 2.6f, Speed = 13f, Range = 9f, Push = 11f };
+                }),
+                Recipe("Muddy Puddles", Weapons("Muddy Paws"), Charms("Spring Boots"), garden, GardenArt.Puddle, r =>
+                {
+                    r.Blurb = "Splash! Deep puddles that last";
+                    r.DrawHeight = 0.06f;
+                    r.Behaviour = WeaponBehaviour.Trail;
+                    r.LevelOne = new WeaponStats { Damage = 27f, Cooldown = 0.26f, Count = 1, Radius = 2.3f, Lifetime = 5f, Tick = 0.45f };
+                }),
+                Recipe("Lucky Conker", Weapons("Acorn Sling"), Charms("Lucky Foot"), garden, GardenArt.Conker, r =>
+                {
+                    r.Blurb = "The champion. It bursts when it lands";
+                    r.Spin = 700f;
+                    r.LevelOne = new WeaponStats { Damage = 55f, Cooldown = 1.05f, Count = 3, Spread = 10f, Radius = 0.55f, Speed = 28f, Range = 21f, Push = 6f, MaxHits = 1, Blast = 2.2f };
+                }),
+                Recipe("Dandelion Clock", Weapons("Dandelion Puff"), Charms("Alarm Clock"), garden, GardenArt.DandelionSeed, r =>
+                {
+                    r.Blurb = "One puff and the seeds go everywhere";
+                    r.DrawHeight = 0.8f;
+                    r.Spin = 120f;
+                    r.LevelOne = new WeaponStats { Damage = 13f, Cooldown = 1.25f, Count = 10, Spread = 36f, Radius = 0.5f, Speed = 5.5f, Range = 12f, Push = 2f, MaxHits = 1, Blast = 2.2f };
+                }),
+                Recipe("Angry Hive", Weapons("Bee Escort"), Charms("Angry Compost"), garden, GardenArt.Bee, r =>
+                {
+                    r.Blurb = "The bees have moved out. Their new house is furious";
+                    r.DrawHeight = 0.9f;
+                    r.Behaviour = WeaponBehaviour.Plant;
+                    r.LevelOne = new WeaponStats { Damage = 24f, Cooldown = 3.6f, Count = 3, Spread = 30f, Radius = 0.55f, Speed = 12f, Range = 12f, Push = 2f, MaxHits = 2, Lifetime = 11f, Tick = 0.7f };
+                }, GardenArt.Hive)
+            };
+
             EnemyData[] enemies =
             {
                 Load<EnemyData>("Pea", e =>
@@ -177,7 +223,7 @@ namespace RadishRampage.EditorTools
                 b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
                 b.Stats = new BossStats
                 {
-                    Health = 2000f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
+                    Health = 2600f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
                     SlamJumpSeconds = 0.7f, SlamReach = 9f, RingSpeed = 9f, RingReach = 15f,
                     RollSpeed = 15f, RollSeconds = 1.3f, DizzySeconds = 1.8f, Crumbs = 60
                 };
@@ -192,6 +238,7 @@ namespace RadishRampage.EditorTools
             var content = Load<RunContent>("Run content", _ => { });
             content.Weapons = weapons;
             content.Charms = charms;
+            content.Recipes = recipes;
             content.Enemies = enemies;
             content.Boss = boss;
             content.Bunnies = bunnies;
@@ -237,10 +284,28 @@ namespace RadishRampage.EditorTools
                 w.Title = title;
                 first(w);
             });
+            Draw(weapon, garden, mesh, planted);
+            return weapon;
+        }
+
+        private static RecipeData Recipe(string title, WeaponData from, CharmData with, Material garden, Func<Mesh> mesh, Action<RecipeData> first, Func<Mesh> planted = null)
+        {
+            var recipe = Load<RecipeData>($"Recipes/{title}", r =>
+            {
+                r.Title = title;
+                r.From = from;
+                r.With = with;
+                first(r);
+            });
+            Draw(recipe, garden, mesh, planted);
+            return recipe;
+        }
+
+        private static void Draw(WeaponData weapon, Material garden, Func<Mesh> mesh, Func<Mesh> planted)
+        {
             Fill(weapon, () => weapon.Mesh, m => weapon.Mesh = m, mesh);
             if (planted != null) Fill(weapon, () => weapon.Planted, m => weapon.Planted = m, planted);
-            Fill(weapon, () => weapon.Icon, i => weapon.Icon = i, () => GardenArt.Icon(title, garden));
-            return weapon;
+            Fill(weapon, () => weapon.Icon, i => weapon.Icon = i, () => GardenArt.Icon(weapon.name, garden));
         }
 
         private static CharmData Charm(string title, Material garden, CharmStat stat, float amount, string blurb, int price = 0, bool fullGame = false)

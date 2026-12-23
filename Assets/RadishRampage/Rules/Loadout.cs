@@ -41,6 +41,9 @@ namespace RadishRampage.Rules
             return level == 0 ? Held(kind).Count < SlotsPerKind : level < MaxLevel;
         }
 
+        /// <summary>A weapon at its best joins up with the charm that goes with it, whichever came last.</summary>
+        public bool Combines(int weapon, int charm) => LevelOf(ItemKind.Weapon, weapon) == MaxLevel && LevelOf(ItemKind.Charm, charm) > 0;
+
         /// <summary>Adds a new item, or raises one Radish already has.</summary>
         public void Take(ItemKind kind, int id)
         {

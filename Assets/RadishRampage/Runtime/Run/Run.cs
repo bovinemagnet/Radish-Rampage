@@ -43,7 +43,9 @@ namespace RadishRampage
         DroppingBurst = 1024,
         /// <summary>Radish flopped, and got back up.</summary>
         Snooze = 2048,
-        Binky = 4096
+        Binky = 4096,
+        /// <summary>A weapon and a charm made something new: see <see cref="Run.LastRecipe"/>.</summary>
+        Combined = 8192
     }
 
     public struct Splat
@@ -121,6 +123,9 @@ namespace RadishRampage
         private float _spareCrumbs;
         private readonly bool[] _chestsOpened;
         private readonly float[] _shrineCharge;
+        private readonly (int weapon, int charm)[] _recipes;
+        // Cards are picked between steps, so what comes of them is told in the next one.
+        private RunEvents _news;
         private float _spawnDebt;
         private int _nextToCheck;
 
@@ -143,7 +148,8 @@ namespace RadishRampage
             for (int i = 0; i < kinds.Length; i++) kinds[i] = content.Enemies[i].Stats;
             _swarm = new Swarm(_ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies);
             _swarm.Aim(Map.Start);
-            _rack = new WeaponRack(content.Weapons, new SeededRandom(seed, StrikeStream));
+            _rack = new WeaponRack(new SeededRandom(seed, StrikeStream));
+            _recipes = Array.ConvertAll(content.Recipes, recipe => (Array.IndexOf(content.Weapons, recipe.From), Array.IndexOf(content.Charms, recipe.With)));
             Loadout.Take(ItemKind.Weapon, 0);
             Hearts = MaxHearts;
         }
@@ -235,11 +241,37 @@ namespace RadishRampage
         /// <summary>True when the open cards came from a shrine and not a level.</summary>
         public bool ShrineCards => _cardsToOpen.Count > 0 && _cardsToOpen.Peek() >= LevelUps.FirstShrine;
 
+        /// <summary>What a slot holds: a weapon, or the recipe that it has become part of.</summary>
+        public WeaponData Weapon(int slot)
+        {
+            int id = Loadout.Weapons[slot].Id;
+            for (int i = 0; i < _recipes.Length; i++)
+                if (_recipes[i].weapon == id && Loadout.Combines(id, _recipes[i].charm)) return _content.Recipes[i];
+            return _content.Weapons[id];
+        }
+
+        /// <summary>What taking this would make, or null.</summary>
+        public RecipeData RecipeFrom(in Offer offer)
+        {
+            if (offer.Treat != Treat.None) return null;
+            for (int i = 0; i < _recipes.Length; i++)
+            {
+                (int weapon, int charm) = _recipes[i];
+                bool finishes = offer.Kind == ItemKind.Weapon
+                    ? offer.Id == weapon && offer.NextLevel == Loadout.MaxLevel && Loadout.LevelOf(ItemKind.Charm, charm) > 0
+                    : offer.Id == charm && offer.NextLevel == 1 && Loadout.LevelOf(ItemKind.Weapon, weapon) == Loadout.MaxLevel;
+                if (finishes) return _content.Recipes[i];
+            }
+            return null;
+        }
+
+        /// <summary>The last recipe that was made.</summary>
+        public RecipeData LastRecipe { get; private set; }
+
         /// <summary>A held weapon's numbers, at its level and with every charm counted.</summary>
         public WeaponStats WeaponStats(int slot)
         {
-            HeldItem held = Loadout.Weapons[slot];
-            WeaponStats stats = _content.Weapons[held.Id].AtLevel(held.Level);
+            WeaponStats stats = Weapon(slot).AtLevel(Loadout.Weapons[slot].Level);
             float size = 1f + CharmTotal(CharmStat.Size);
             stats.Radius *= size;
             stats.Widening *= size;
@@ -271,7 +303,8 @@ namespace RadishRampage
             if (Phase != RunPhase.Playing) return;
             _running = true;
             _dt = dt;
-            Events = RunEvents.None;
+            Events = _news;
+            _news = RunEvents.None;
             _splats.Clear();
             _bursts.Clear();
             _swarm.Hits.Clear();
@@ -335,6 +368,12 @@ namespace RadishRampage
         private void Take(in Offer offer)
         {
             int before = MaxHearts;
+            RecipeData made = RecipeFrom(offer);
+            if (made != null)
+            {
+                LastRecipe = made;
+                _news |= RunEvents.Combined;
+            }
             Loadout.Take(offer.Kind, offer.Id);
             Heal(MaxHearts - before);
         }

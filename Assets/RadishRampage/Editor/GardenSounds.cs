@@ -47,6 +47,13 @@ namespace RadishRampage.EditorTools
             ["Wheelie Bin"] = new[] { Hiss(0f, 0.45f, 500f, 250f, 0.7f), Buzz(0f, 0.4f, 50f, 42f, 0.3f, 14f) },
             ["Grumpy Cloud"] = new[] { Hiss(0f, 0.06f, 7000f, 3000f, 0.6f), Hiss(0.03f, 0.8f, 600f, 90f, 0.9f) },
 
+            ["The Whole Bunch"] = new[] { Hiss(0f, 0.4f, 500f, 3000f), Tone(0f, 0.12f, 300f, 520f, 0.25f), Tone(0.08f, 0.12f, 380f, 640f, 0.25f), Tone(0.16f, 0.14f, 480f, 800f, 0.25f) },
+            ["Soup of the Day"] = new[] { Hiss(0f, 0.3f, 900f, 250f, 0.7f), Tone(0f, 0.25f, 260f, 90f, 0.6f, 12f) },
+            ["Muddy Puddles"] = new[] { Hiss(0f, 0.2f, 1800f, 200f), Tone(0f, 0.16f, 200f, 70f) },
+            ["Lucky Conker"] = new[] { Tone(0f, 0.1f, 700f, 330f, 0.6f), Tone(0.06f, 0.14f, 1320f, 1320f, 0.25f) },
+            ["Dandelion Clock"] = new[] { Hiss(0f, 0.45f, 2600f, 400f), Tone(0f, 0.05f, 1500f, 1500f, 0.25f), Tone(0.16f, 0.05f, 1200f, 1200f, 0.25f) },
+            ["Angry Hive"] = new[] { Buzz(0f, 0.55f, 170f, 290f, 0.5f, 34f) },
+
             ["Pea"] = new[] { Hiss(0f, 0.08f, 2500f, 700f, 0.4f), Tone(0f, 0.09f, 620f, 260f) },
             ["Leek"] = new[] { Hiss(0f, 0.16f, 1800f, 300f), Tone(0f, 0.14f, 340f, 130f) },
             ["Sprout"] = new[] { Hiss(0f, 0.1f, 1200f, 300f), Tone(0f, 0.12f, 450f, 170f, 0.5f, 25f) },
@@ -66,6 +73,7 @@ namespace RadishRampage.EditorTools
             [Noises.Stampede] = new[] { Buzz(0f, 0.45f, 147f, 147f), Buzz(0.4f, 0.9f, 220f, 215f, 0.5f, 5f), Hiss(0f, 1.2f, 200f, 300f, 0.4f) },
             [Noises.BossBeaten] = new[] { Tone(0f, 0.16f, 523f, 523f), Tone(0.15f, 0.16f, 523f, 523f), Tone(0.3f, 0.2f, 659f, 659f), Tone(0.48f, 0.7f, 784f, 784f), Tone(0.48f, 0.7f, 1047f, 1047f, 0.3f) },
             [Noises.Snooze] = new[] { Buzz(0f, 0.09f, 880f, 880f, 0.3f), Buzz(0.14f, 0.09f, 880f, 880f, 0.3f), Buzz(0.28f, 0.09f, 880f, 880f, 0.3f), Tone(0.45f, 0.3f, 300f, 900f) },
+            [Noises.Recipe] = new[] { Tone(0f, 0.12f, 392f, 392f), Tone(0.1f, 0.12f, 523f, 523f), Tone(0.2f, 0.12f, 659f, 659f), Tone(0.3f, 0.6f, 1047f, 1047f), Tone(0.3f, 0.6f, 1319f, 1319f, 0.3f), Hiss(0.3f, 0.5f, 5000f, 9000f, 0.15f) },
             [Noises.Button] = new[] { Tone(0f, 0.06f, 720f, 600f) }
         };
 

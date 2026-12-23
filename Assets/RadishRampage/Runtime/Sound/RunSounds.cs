@@ -98,6 +98,7 @@ namespace RadishRampage
             On(RunEvents.ShrineWoke, Noises.Scarecrow);
             On(RunEvents.Stampede, Noises.Stampede);
             On(RunEvents.Snooze, Noises.Snooze);
+            On(RunEvents.Combined, Noises.Recipe);
             On(RunEvents.BossWoke, content.Boss.Title);
             On(RunEvents.BossBeaten, Noises.BossBeaten);
 
@@ -107,7 +108,7 @@ namespace RadishRampage
 
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
             {
-                WeaponData weapon = content.Weapons[run.Loadout.Weapons[slot].Id];
+                WeaponData weapon = run.Weapon(slot);
                 // What circles Radish never stops, so it is only heard when it stings.
                 bool stings = weapon.Behaviour == WeaponBehaviour.Orbit;
                 if (stings ? run.DamageBy(slot) > _damage[slot] : run.HasFired(slot))

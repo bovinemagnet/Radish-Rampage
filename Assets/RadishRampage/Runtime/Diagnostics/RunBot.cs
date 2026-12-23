@@ -74,12 +74,12 @@ namespace RadishRampage
 
         public int PickCard()
         {
-            // New things first, then upgrades to weapons, then charms.
+            // Anything that makes a recipe, then new things, then upgrades to weapons, then charms.
             int best = 0, bestScore = -1;
             for (int i = 0; i < _run.Offers.Length; i++)
             {
                 Offer offer = _run.Offers[i];
-                int score = offer.Treat != Treat.None ? 0 : offer.Kind == ItemKind.Weapon ? (offer.NextLevel == 1 ? 3 : 2) : 1;
+                int score = offer.Treat != Treat.None ? 0 : _run.RecipeFrom(offer) != null ? 4 : offer.Kind == ItemKind.Weapon ? (offer.NextLevel == 1 ? 3 : 2) : 1;
                 if (score <= bestScore) continue;
                 best = i;
                 bestScore = score;

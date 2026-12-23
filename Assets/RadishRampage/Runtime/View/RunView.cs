@@ -99,7 +99,7 @@ namespace RadishRampage
         {
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
             {
-                WeaponData weapon = _driver.Content.Weapons[run.Loadout.Weapons[slot].Id];
+                WeaponData weapon = run.Weapon(slot);
                 bool plants = weapon.Planted != null;
                 if (plants) DrawProjectiles(run, draw, slot, weapon, weapon.Planted, false);
                 DrawProjectiles(run, draw, slot, weapon, weapon.Mesh, plants);
@@ -121,6 +121,8 @@ namespace RadishRampage
             bool print = weapon.Behaviour == WeaponBehaviour.Trail;
             float height = _world.Ground.Height(p) + (planted ? 0f : weapon.DrawHeight);
             float size = planted ? 1f : projectile.Radius;
+            // A bin rolls away from Radish's feet, so with Giant Seeds it hits wider than it is drawn. Any bigger hides her.
+            if (weapon.Behaviour == WeaponBehaviour.Roll) size = math.min(size, 1.05f);
             float heading = print ? p.x * 97f + p.y * 53f : math.degrees(math.atan2(projectile.Velocity.x, projectile.Velocity.y));
             Quaternion turn = Quaternion.Euler(0f, heading + (planted ? 0f : projectile.Age * weapon.Spin), 0f);
 

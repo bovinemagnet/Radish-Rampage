@@ -42,7 +42,7 @@ namespace RadishRampage
 
     /// <summary>A weapon, as numbers. Adding one that reuses a behaviour needs no code.</summary>
     [CreateAssetMenu(menuName = "Radish Rampage/Weapon")]
-    public sealed class WeaponData : ScriptableObject
+    public class WeaponData : ScriptableObject
     {
         public string Title;
         [TextArea] public string Blurb;
@@ -60,7 +60,7 @@ namespace RadishRampage
         [Tooltip("Extra radius at level 3 and again at level 5, as a share.")] public float BonusRadius;
 
         /// <summary>The numbers at a level from 1 to 5. Every level hits harder and faster.</summary>
-        public WeaponStats AtLevel(int level)
+        public virtual WeaponStats AtLevel(int level)
         {
             int bonuses = level >= 5 ? 2 : level >= 3 ? 1 : 0;
             WeaponStats stats = LevelOne;

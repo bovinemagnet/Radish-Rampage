@@ -438,6 +438,10 @@
     background-color: rgba(20, 30, 20, 0.5);
 }
 
+.item-recipe {
+    background-color: rgb(255, 201, 60);
+}
+
 .item-level {
     position: absolute;
     right: 0;
@@ -586,6 +590,11 @@
 
 .card-new {
     background-color: rgb(214, 66, 112);
+}
+
+.card-recipe {
+    color: rgb(74, 52, 36);
+    background-color: rgb(255, 201, 60);
 }
 
 .card-blurb {
