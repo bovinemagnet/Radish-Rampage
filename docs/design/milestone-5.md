@@ -215,6 +215,16 @@ On the Canyon, with everything on offer:
 
 So the Canyon is about as hard as the Allotment. With only Spuds there it was easier, and the Fox was beaten in 40 of 48.
 
+In the Greenhouse, with everything on offer:
+
+| | The Cat | The Ride-On Mower |
+| --- | --- | --- |
+| Gate opened at 5:00 | Beaten in 33 of 48 gardens | 30 of 48 |
+| Alone with him, 4 minutes in all, with only a stick | Hit 22 times dodging, 152 standing still | Hit 23 times dodging, 61 standing still |
+| Stick only, slow to react, with all the help | 8 of 8 | 8 of 8 |
+
+So all three maps are about as hard as each other. At first the Greenhouse was much harder, and each of its bosses was beaten in only 2 of 12. A hit that the saucepan lid stopped did not push the Knight back either, so a crowd of them walked straight through everything Radish threw.
+
 In a few gardens the bot stands about on the way to the gate for a minute or more, so a person may do better. That is no hiding place: the crowd comes for her there, and overruns her about two minutes into the Stampede.
 
 **The Ride-On Mower turns no more than 130 degrees in a second.** When it follows Radish it goes the way it is facing, in a bend. Between passes it stops and turns right round on the spot, which takes 1.4 s, so the safe place is behind it. Everybody else turns at once.
