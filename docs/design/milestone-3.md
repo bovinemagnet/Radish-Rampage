@@ -37,3 +37,41 @@ Requirements covered: G1, G2, G3, G6, and the walk-in boss gate of G5 on this on
 | Hits | One list, one job, using the grid the crowd already has | Physics triggers: enemies have no GameObjects |
 | Menus and HUD | UI Toolkit | uGUI: fine for the stick, slower to lay out cards and lists |
 | Splats | One particle system, emitted by code | A pool of effect objects |
+
+## Result
+
+**Built and playable on the Android phone.** The gate, both kids starting a second run without being asked, is **pending: it needs the kids**.
+
+| Check | Result |
+| --- | --- |
+| G1: a stick-only player clears the first wave | Passes with a bot on 3 seeds |
+| G2: nothing moves while a card is open | Passes |
+| G3: with every slot full, only upgrades are offered | Passes with stand-in content, since there are only 3 weapons and 3 charms so far |
+| G5: the gate can be reached | Passes on 1,000 seeds, but on this one map. Generated maps come later |
+| G6: nothing survives the Stampede past 15:00 | Passes for the bot: 6 whole runs, and 3 with the fullest build from the start |
+| Controls on the phone | Stick, Thump, cards, menus, Android back, and a controller's A button on Play all respond to synthetic input |
+| Frame rate on the phone | 60 fps with up to 300 enemies, 36 projectiles and 400 crumbs. 23 of 5,409 frames were late, and none took longer than 33.6 ms |
+
+Of the six whole runs the bot plays, every one lasts beyond 6 minutes and some beat the boss. That shows the numbers are not broken, not that the game is fun or fair for a child.
+
+**The frame-rate run was 90 seconds, not a soak**, and it includes the second or so that each card stays open. Heat has not been measured with the full game.
+
+## Things a person should judge
+
+- **Pausing** uses Android back, a controller's Start button, or leaving the app. There is no pause button on screen, because the PRD allows only two buttons. iPhones have no back button, so this needs a decision.
+- **How often cards appear.** The bot reaches level 8 in the first minute.
+- **The art is all placeholder**, built from simple shapes by `GardenArt.cs`.
+
+## How to change it
+
+- **Numbers:** edit the files in `Assets/RadishRampage/Content`. The menu item *Radish Rampage > Create missing content* never overwrites them.
+- **A new enemy that reuses a trick:** add an enemy file, give it a mesh, and list it in `Run content`. No code is needed.
+- **A missing mesh, picture, name or number** fails the build and names the file.
+- **Font:** Liberation Sans, under the open font licence beside it. If the game needs a letter outside plain English, add it in `SceneBuilder.BuildFont` and choose *Rebuild font*.
+
+## To do
+
+- [x] Run logic, content files and the playing bot
+- [x] Meshes, icons, menus, HUD and arrows
+- [x] Phone build, input checks and a short frame-rate run
+- [ ] Play it with the kids

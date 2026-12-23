@@ -14,6 +14,7 @@ A gate is only marked passed with evidence. Gates that need people or devices we
 | 2 Swarm | Oldest-phone class: 30 fps with 150 enemies | **Measured: met on Android** | 60 fps on a Galaxy S9+ (2018, Android 10, 6 GB). The floor is 4 GB, so a weaker phone is still worth a try |
 | 2 Swarm | Mid-range phone: 60 fps with 300 enemies | Pending: no mid-range phone | Encouraging: the S9+ already holds 60 fps with 300 |
 | 2 Swarm | iPhone 11 class: 30 fps with 150 enemies | Pending: no signing identity or iPhone | |
+| 3 First real run | Both kids start a second run without being asked | Pending: needs the kids | Playable on the phone, see [milestone-3.md](milestone-3.md) |
 
 ### Measurements, 23 December 2026
 
@@ -57,7 +58,7 @@ Galaxy S9+, Vulkan, release build, 80 seconds each, half running and half surrou
 - [x] Milestone 1: build and run on the Android phone
 - [x] Milestone 2: flow field, swarm jobs, instanced drawing
 - [x] Milestone 2: benchmark at 150 and 300, and a 20-minute soak
-- [ ] Milestone 3: see [milestone-3.md](milestone-3.md)
+- [x] Milestone 3 built, gate pending: see [milestone-3.md](milestone-3.md)
 
 ## Placeholders for the family to settle
 
