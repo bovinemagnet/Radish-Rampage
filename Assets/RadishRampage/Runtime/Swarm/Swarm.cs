@@ -53,6 +53,7 @@ namespace RadishRampage
         private NativeArray<int> _cellStarts;
         private NativeArray<int> _byCell;
         private NativeArray<bool> _touches;
+        private NativeArray<bool> _clanged;
         private int _aimedAt = NoCell;
         private float _time;
 
@@ -79,6 +80,7 @@ namespace RadishRampage
             _byCell = new NativeArray<int>(capacity, keep);
             _cellStarts = new NativeArray<int>(_flow.CellCount + 1, keep);
             _touches = new NativeArray<bool>(1, keep);
+            _clanged = new NativeArray<bool>(1, keep);
             Hits = new NativeList<HitCircle>(64, keep);
             HitCounts = new NativeList<int>(64, keep);
             Defeated = new NativeList<Defeat>(64, keep);
@@ -104,6 +106,8 @@ namespace RadishRampage
         /// <summary>Total damage dealt by each source since the start.</summary>
         public NativeArray<float> DamageBySource { get; }
         public bool TouchesRadish => _touches[0];
+        /// <summary>True when a shield stopped something in the last step.</summary>
+        public bool Clanged => _clanged[0];
 
         public (int start, int count) RangeOf(int kind) => (_kindStarts[kind], _kindStarts[kind + 1] - _kindStarts[kind]);
 
@@ -232,7 +236,8 @@ namespace RadishRampage
                 LastSerials = _lastSerials,
                 DamageBySource = DamageBySource,
                 Defeated = Defeated,
-                Touches = _touches
+                Touches = _touches,
+                Clanged = _clanged
             }.Schedule(sorted);
 
             JobHandle moved = new MoveJob
@@ -284,11 +289,15 @@ namespace RadishRampage
             _cellStarts.Dispose();
             _byCell.Dispose();
             _touches.Dispose();
+            _clanged.Dispose();
             Hits.Dispose();
             HitCounts.Dispose();
             Defeated.Dispose();
             DamageBySource.Dispose();
         }
+
+        /// <summary>An enemy looks where it is going, or at Radish if it is standing still.</summary>
+        private static float2 Facing(float2 velocity, float2 toRadish) => math.lengthsq(velocity) > 0.25f ? velocity : toRadish;
 
         private struct HighestIndexFirst : System.Collections.Generic.IComparer<Defeat>
         {
@@ -354,9 +363,11 @@ namespace RadishRampage
             public NativeArray<float> DamageBySource;
             public NativeList<Defeat> Defeated;
             public NativeArray<bool> Touches;
+            public NativeArray<bool> Clanged;
 
             public void Execute()
             {
+                Clanged[0] = false;
                 for (int i = 0; i < Hits.Length; i++) Strike(i);
                 Touches[0] = RadishAir < JumpClearance && AnyoneTouching();
             }
@@ -381,22 +392,28 @@ namespace RadishRampage
                 float2 away = Positions[enemy] - hit.Centre;
                 float distance = math.length(away);
                 int memory = enemy * Sources + hit.Source;
-                if (Health[enemy] <= 0f || LastSerials[memory] >= hit.Serial
-                    || distance > hit.Radius + BodyRadius * Stats[Kinds[enemy]].Size) return;
+                EnemyStats stats = Stats[Kinds[enemy]];
+                if (Health[enemy] <= 0f || LastSerials[memory] >= hit.Serial || distance > hit.Radius + BodyRadius * stats.Size) return;
 
                 LastSerials[memory] = hit.Serial;
                 HitCounts[hitIndex]++;
-                DamageBySource[hit.Source] += math.min(hit.Damage, Health[enemy]);
-                Health[enemy] -= hit.Damage;
-                Hurt[enemy] = HurtSeconds;
-                Stun[enemy] = math.max(Stun[enemy], math.max(hit.Stun, hit.Push > 0f ? HurtSeconds : 0f));
-                if (hit.Push > 0f)
-                {
-                    float2 direction = math.lengthsq(hit.PushDirection) > 0f ? hit.PushDirection : math.normalizesafe(away, new float2(0f, 1f));
-                    Velocities[enemy] = direction * hit.Push;
-                }
+                bool clang = hit.FromWeapon && stats.Shield > 0f && Stun[enemy] <= 0f && math.dot(-away, Facing(Velocities[enemy], Radish - Positions[enemy])) > 0f;
+                float damage = clang ? hit.Damage * (1f - stats.Shield) : hit.Damage;
+                DamageBySource[hit.Source] += math.min(damage, Health[enemy]);
+                Health[enemy] -= damage;
+                if (clang) Clanged[0] = true;
+                else Reel(hit, enemy, away);
                 if (Health[enemy] <= 0f)
                     Defeated.Add(new Defeat { Index = enemy, Kind = Kinds[enemy], Position = Positions[enemy] });
+            }
+
+            private void Reel(in HitCircle hit, int enemy, float2 away)
+            {
+                Hurt[enemy] = HurtSeconds;
+                Stun[enemy] = math.max(Stun[enemy], math.max(hit.Stun, hit.Push > 0f ? HurtSeconds : 0f));
+                if (hit.Push <= 0f) return;
+                float2 direction = math.lengthsq(hit.PushDirection) > 0f ? hit.PushDirection : math.normalizesafe(away, new float2(0f, 1f));
+                Velocities[enemy] = direction * hit.Push;
             }
 
             private bool AnyoneTouching()
@@ -564,7 +581,7 @@ namespace RadishRampage
                 float hop = math.abs(math.sin(Time * 9f + index * 1.7f));
                 float lean = 0f;
                 float roll = 0f;
-                float2 facing = math.lengthsq(velocity) > 0.25f ? velocity : Target - position;
+                float2 facing = Facing(velocity, Target - position);
 
                 if (Stun[index] > 0f)
                 {

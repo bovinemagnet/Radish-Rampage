@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b73b3cbe8c3b483b944447077334011, type: 3}
+  m_Name: Aubergine Knight
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.EnemyData
+  Title: Aubergine Knight
+  Mesh: {fileID: 4300000, guid: 7dd2255bc58c64899aad80bc6a261d84, type: 2}
+  Salad: {r: 0.41568628, g: 0.2627451, b: 0.5686275, a: 1}
+  Stats:
+    Trick: 0
+    Speed: 3.8
+    Health: 18
+    Size: 1.25
+    Crumbs: 3
+    Shield: 0.8
+    ChargeRange: 0
+    WindUpSeconds: 0
+    ChargeSpeed: 0
+    ChargeSeconds: 0
+    RestSeconds: 0
+    RollGain: 0
+  SplitsInto: {fileID: 0}
+  Leaves:
+    Radius: 0
+    Seconds: 0
+    Every: 0
+    Slows: 0
+    Hurts: 0
+    Mesh: {fileID: 0}
+    Throws: 0
+    Flight: 0
+    Thrown: {fileID: 0}
+    Mark: {fileID: 0}
+  Weight: 4
+  FirstSeen: 0.18

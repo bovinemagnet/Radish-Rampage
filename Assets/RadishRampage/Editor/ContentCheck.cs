@@ -100,6 +100,7 @@ namespace RadishRampage.EditorTools
                 Named(e, e.Title, "-");
                 Need(e.Mesh != null, e, "has no mesh");
                 Need(e.Stats.Speed > 0f && e.Stats.Health > 0f && e.Stats.Size > 0f && e.Stats.Crumbs > 0, e, "needs speed, health, size and crumbs above 0");
+                Need(e.Stats.Shield >= 0f && e.Stats.Shield <= 0.9f, e, "needs a shield between 0 and 0.9, or nothing would ever get through it");
                 if (e.SplitsInto != null) Need(e.SplitsInto.SplitsInto == null && content.Enemies.Any(half => half != null && half.Title == e.SplitsInto.Title), e, "splits into something that splits again, or that is not in the run content");
                 Need(content.Maps.Where(map => map != null).SelectMany(map => map.Enemies).Any(grown => grown != null && (grown.Title == e.Title || grown.SplitsInto != null && grown.SplitsInto.Title == e.Title)), e, "grows on no map, so it would never be met");
                 if (e.Leaves.Radius > 0f)

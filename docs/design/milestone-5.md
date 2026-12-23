@@ -130,7 +130,7 @@ With the full game, a button on the title screen changes the map, and the garden
 | --- | --- | --- |
 | The Allotment (free) | Peas, Leeks, Sprouts | The Marrow's Big Brother, or the Dog with the full game |
 | Compost Canyon (full game) | Spuds, then Onions, then Chillies | The Fox, or the Ferret |
-| The Midnight Greenhouse (full game) | Runner Beans, then Tomatoes | The Cat |
+| The Midnight Greenhouse (full game) | Runner Beans, then Tomatoes, then Aubergine Knights | The Cat |
 
 - The choice is kept on the device. *Again!* stays on the map of the run that just ended.
 - A family seed is always the Allotment, so phones with and without the full game still match.
@@ -151,6 +151,12 @@ With the full game, a button on the title screen changes the map, and the garden
 
 - A red ring shows where it will land. A second ring grows inside it, and fills it as the splat comes down.
 - There are never more than 3 in the air, however many Tomatoes there are. Keeping on the move is always enough.
+
+**Aubergine Knights** carry a saucepan lid. It stops 80% of the damage from weapons, and all of their push, on the side the Knight is facing. There are three ways round it:
+
+- Hit him from behind. Planted things and carrots on their way back do it by themselves.
+- Radish's own moves are not stopped at all: the twist, the thump, the droppings and the slide.
+- Those moves make him dizzy. While he is, the lid is down and weapons work on him as on anybody else.
 
 About everything they leave on the ground:
 

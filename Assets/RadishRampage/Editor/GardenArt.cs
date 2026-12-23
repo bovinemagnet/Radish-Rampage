@@ -184,6 +184,27 @@ namespace RadishRampage.EditorTools
             return ring.Save($"{Folder}/Landing mark.asset");
         }
 
+        /// <summary>A colander for a helmet, a saucepan lid for a shield, and a wooden spoon.</summary>
+        public static Mesh AubergineKnight()
+        {
+            var knight = new Sculptor()
+                .Ball(new Vector3(0f, 0.46f, 0f), new Vector3(0.46f, 0.46f, 0.42f), Swatch.Aubergine, 2)
+                .Ball(new Vector3(0f, 0.92f, 0f), new Vector3(0.33f, 0.36f, 0.31f), Swatch.Aubergine)
+                .Ball(new Vector3(-0.19f, 0.05f, 0.08f), new Vector3(0.14f, 0.08f, 0.19f), Swatch.Black, 0)
+                .Ball(new Vector3(0.19f, 0.05f, 0.08f), new Vector3(0.14f, 0.08f, 0.19f), Swatch.Black, 0)
+                .Cone(new Vector3(0f, 1.1f, 0f), 0.38f, 0.22f, 0.22f, Swatch.Grey, 8)
+                .Cone(new Vector3(0f, 1.07f, 0f), 0.43f, 0.43f, 0.06f, Swatch.Grey, 8)
+                .Cone(new Vector3(0f, 1.3f, 0f), 0.07f, 0.05f, 0.18f, Swatch.LeekGreen, 5)
+                .At(new Vector3(-0.08f, 0.41f, 0.44f), new Vector3(84f, 0f, 0f)).Cone(Vector3.zero, 0.42f, 0.38f, 0.08f, Swatch.Gold, 12)
+                .At(new Vector3(0.52f, 0.36f, 0.12f), new Vector3(12f, 0f, -14f)).Cone(Vector3.zero, 0.05f, 0.05f, 0.72f, Swatch.Wood, 5).Ball(new Vector3(0f, 0.8f, 0f), new Vector3(0.13f, 0.18f, 0.06f), Swatch.Wood, 1);
+            for (int i = 0; i < 4; i++) knight.At(new Vector3(0f, 1.3f, 0f), new Vector3(118f, i * 90f + 45f, 0f)).Cone(Vector3.zero, 0.1f, 0f, 0.3f, Swatch.LeekGreen, 3);
+            return knight.At(Vector3.zero).Outline(CrowdOutline)
+                // The lid has a bar for a handle. A round knob made it look like one enormous eye.
+                .At(new Vector3(-0.08f, 0.41f, 0.51f), new Vector3(84f, 0f, 0f)).Cone(Vector3.zero, 0.33f, 0.26f, 0.06f, Swatch.Grey, 12).Box(new Vector3(0f, 0.1f, 0f), new Vector3(0.34f, 0.07f, 0.08f), Swatch.Black)
+                .At(Vector3.zero).AngryFace(new Vector3(0f, 0.93f, 0.27f), 0.38f)
+                .Save($"{Folder}/Aubergine Knight.asset");
+        }
+
         /// <summary>All legs and headband, and leaning into it.</summary>
         public static Mesh RunnerBean()
         {

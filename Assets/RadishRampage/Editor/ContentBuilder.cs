@@ -305,6 +305,14 @@ namespace RadishRampage.EditorTools
                     e.FirstSeen = 0.08f;
                     e.Stats = new EnemyStats { Speed = 3.2f, Health = 26f, Size = 1.25f, Crumbs = 2 };
                     e.Leaves = new PatchStats { Radius = 1.7f, Seconds = 0.9f, Every = 4.5f, Hurts = true, Throws = 15f, Flight = 1.3f };
+                }),
+                Load<EnemyData>("Aubergine Knight", e =>
+                {
+                    e.Title = "Aubergine Knight";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Aubergine];
+                    e.Weight = 4;
+                    e.FirstSeen = 0.18f;
+                    e.Stats = new EnemyStats { Speed = 3.8f, Health = 18f, Size = 1.25f, Crumbs = 3, Shield = 0.8f };
                 })
             };
             EnemyData[] allotment = { enemies[0], enemies[1], enemies[2] };
@@ -324,6 +332,7 @@ namespace RadishRampage.EditorTools
             Fill(enemies[8], () => enemies[8].Leaves.Mesh, m => enemies[8].Leaves.Mesh = m, GardenArt.TomatoSplat);
             Fill(enemies[8], () => enemies[8].Leaves.Thrown, m => enemies[8].Leaves.Thrown = m, GardenArt.TomatoThrown);
             Fill(enemies[8], () => enemies[8].Leaves.Mark, m => enemies[8].Leaves.Mark = m, GardenArt.LandingMark);
+            Fill(enemies[9], () => enemies[9].Mesh, m => enemies[9].Mesh = m, GardenArt.AubergineKnight);
 
             BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() }, greenhouseBosses = { Cat() };
 
@@ -357,7 +366,7 @@ namespace RadishRampage.EditorTools
                 content.Map.Look = LandArt.Allotment();
                 EditorUtility.SetDirty(content.Map);
             }
-            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses), Greenhouse(new[] { enemies[7], enemies[8] }, greenhouseBosses) });
+            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses), Greenhouse(new[] { enemies[7], enemies[8], enemies[9] }, greenhouseBosses) });
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;

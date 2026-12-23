@@ -30,6 +30,7 @@ namespace RadishRampage
         public float Health;
         public float Size;
         public int Crumbs;
+        [Tooltip("Share of a weapon's damage stopped from the side it is facing. What Radish does herself gets past, and nobody holds a shield up while dizzy. 0 for no shield.")] [Range(0f, 0.9f)] public float Shield;
 
         // Used by the Charge trick only.
         public float ChargeRange;

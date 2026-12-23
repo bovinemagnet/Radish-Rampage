@@ -136,6 +136,52 @@ namespace RadishRampage.Tests
             Assert.IsFalse(swarm.TouchesRadish);
         }
 
+        /// <summary>What is left of a Knight with 100 health who stands to the east of Radish, looking at her, after a hit of 10 from one side of him.</summary>
+        private static float AfterAHit(bool fromBehind, bool fromWeapon, bool dizzy, out bool clanged)
+        {
+            using HeightField ground = TestGround.Plane(float2.zero);
+            using Swarm swarm = OneAt(ground, new float2(20f, 0f), new EnemyStats { Speed = 0f, Health = 100f, Size = 1f, Shield = 0.8f });
+            if (dizzy) swarm.Hits.Add(new HitCircle { Centre = new float2(20f, 0f), Radius = 3f, Stun = 1f, Source = 5, Serial = 1 });
+            Step(swarm, ground);
+            swarm.Hits.Clear();
+            swarm.Hits.Add(new HitCircle { Centre = new float2(fromBehind ? 20.8f : 19.2f, 0f), Radius = 0.5f, Damage = 10f, Push = 6f, Source = 0, Serial = 2, FromWeapon = fromWeapon });
+            Step(swarm, ground);
+            clanged = swarm.Clanged;
+            float left = swarm.Health[0];
+            swarm.Hits.Clear();
+            Step(swarm, ground);
+            Assert.IsFalse(swarm.Clanged, "once for each time");
+            if (clanged) Assert.AreEqual(20f, swarm.Positions[0].x, 1e-2f, "he stands his ground");
+            else Assert.Greater(math.abs(swarm.Positions[0].x - 20f), 0.1f);
+            return left;
+        }
+
+        [Test]
+        public void AShieldStopsMostOfAWeaponFromInFrontAndNothingElse()
+        {
+            Assert.AreEqual(98f, AfterAHit(false, true, false, out bool clanged), 1e-3f);
+            Assert.IsTrue(clanged);
+            Assert.AreEqual(90f, AfterAHit(true, true, false, out clanged), 1e-3f, "from behind");
+            Assert.IsFalse(clanged);
+            Assert.AreEqual(90f, AfterAHit(false, false, false, out clanged), 1e-3f, "Radish herself");
+            Assert.IsFalse(clanged);
+            Assert.AreEqual(90f, AfterAHit(false, true, true, out clanged), 1e-3f, "while he is dizzy");
+            Assert.IsFalse(clanged);
+        }
+
+        [Test]
+        public void AShieldPointsWhereItsOwnerIsGoing()
+        {
+            using HeightField ground = TestGround.Plane(float2.zero);
+            using var swarm = new Swarm(ground, SwarmTuning.Default, new[] { new EnemyStats { Speed = 0f, Health = 100f, Size = 1f, Shield = 0.8f } }, 8);
+            swarm.Aim(float2.zero);
+            // On his way past her, so he shows her his side and the east his shield.
+            swarm.Add(0, new float2(20f, 0f), 1f, new float2(3f, 0f));
+            swarm.Hits.Add(new HitCircle { Centre = new float2(19.2f, 0f), Radius = 0.5f, Damage = 10f, Serial = 1, FromWeapon = true });
+            Step(swarm, ground);
+            Assert.AreEqual(90f, swarm.Health[0], 1e-3f);
+        }
+
         [Test]
         public void ALeekStandsStillFirstThenChargesInAStraightLine()
         {

@@ -110,6 +110,7 @@ namespace RadishRampage
             foreach (Splat splat in run.Splats)
                 if (splat.Kind != Run.BossSplat) Play(content.Enemies[splat.Kind].Title, SplatLoudness);
             if (run.Pops.Count > 0) Play(Noises.Burst, WeaponLoudness);
+            if ((events & RunEvents.Clang) != 0) Play(Noises.Clang, WeaponLoudness, LongGap);
 
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
             {

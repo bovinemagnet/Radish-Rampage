@@ -22,6 +22,8 @@ namespace RadishRampage
         /// last one that hit it, so a circle that lingers for many frames still hits once.
         /// </summary>
         public int Serial;
+        /// <summary>Thrown, planted or carried, and not something Radish does herself. Only these stop at a shield.</summary>
+        public bool FromWeapon;
         /// <summary>Stop after this many enemies. 0 means no limit.</summary>
         public int MaxHits;
     }

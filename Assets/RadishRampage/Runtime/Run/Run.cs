@@ -56,7 +56,9 @@ namespace RadishRampage
         /// <summary>Radish ran into something that makes her eyes water.</summary>
         Sniff = 131072,
         /// <summary>Something thrown landed near Radish.</summary>
-        Splat = 262144
+        Splat = 262144,
+        /// <summary>A shield stopped something.</summary>
+        Clang = 524288
     }
 
     public struct Splat
@@ -399,6 +401,7 @@ namespace RadishRampage
             StepBoss();
             _rack.CountHits(this);
             if (_swarm.TouchesRadish) Hurt();
+            if (_swarm.Clanged) Events |= RunEvents.Clang;
             StepPatches();
             CollectDefeats();
             Eat();
@@ -467,7 +470,8 @@ namespace RadishRampage
 
         internal int AddHit(HitCircle hit)
         {
-            if (hit.Source < Loadout.SlotsPerKind) hit.Push *= Difficulty.PushLeft(Clock, Length);
+            hit.FromWeapon = hit.Source < Loadout.SlotsPerKind;
+            if (hit.FromWeapon) hit.Push *= Difficulty.PushLeft(Clock, Length);
             _swarm.Hits.Add(hit);
             return _swarm.Hits.Length - 1;
         }

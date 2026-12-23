@@ -34,11 +34,13 @@ namespace RadishRampage
         public const string Sniff = "Sniff";
         /// <summary>Something thrown landing near her.</summary>
         public const string Splat = "Splat";
+        /// <summary>A weapon stopped by a shield.</summary>
+        public const string Clang = "Clang";
         public const string Button = "Button";
 
         public static readonly string[] Moments =
         {
-            Binky, Twist, Thump, Dig, PopUp, CaveIn, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Recipe, Sniff, Splat, Button
+            Binky, Twist, Thump, Dig, PopUp, CaveIn, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Recipe, Sniff, Splat, Clang, Button
         };
 
         /// <summary>Every noise that this content needs.</summary>
