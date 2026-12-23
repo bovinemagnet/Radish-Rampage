@@ -234,6 +234,7 @@ namespace RadishRampage.EditorTools
             sun.shadows = LightShadows.Hard;
             RenderSettings.sun = sun;
             LandArt.Canyon();
+            LandArt.Greenhouse();
             LandArt.Allotment().Light();
 
             var hill = new GameObject("Hill", typeof(MeshFilter), typeof(MeshRenderer));

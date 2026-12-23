@@ -36,6 +36,7 @@ namespace RadishRampage.EditorTools
         {
             Directory.CreateDirectory(Folder + "/Allotment");
             Directory.CreateDirectory(Folder + "/Canyon");
+            Directory.CreateDirectory(Folder + "/Greenhouse");
             Directory.CreateDirectory(Folder + "/Bunnies");
             Directory.CreateDirectory(Folder + "/Recipes");
             Directory.CreateDirectory(GardenArt.Folder);
@@ -287,6 +288,14 @@ namespace RadishRampage.EditorTools
                     e.FirstSeen = 0.22f;
                     e.Stats = new EnemyStats { Speed = 5.6f, Health = 11f, Size = 1f, Crumbs = 2 };
                     e.Leaves = new PatchStats { Radius = 0.8f, Seconds = 2.5f, Every = 0.3f, Hurts = true };
+                }),
+                Load<EnemyData>("Runner Bean", e =>
+                {
+                    e.Title = "Runner Bean";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Pea];
+                    e.Weight = 8;
+                    // Faster than Radish can walk, and it bursts at a touch.
+                    e.Stats = new EnemyStats { Speed = 7.2f, Health = 5f, Size = 0.95f, Crumbs = 1 };
                 })
             };
             EnemyData[] allotment = { enemies[0], enemies[1], enemies[2] };
@@ -301,8 +310,9 @@ namespace RadishRampage.EditorTools
             Fill(enemies[5], () => enemies[5].Leaves.Mesh, m => enemies[5].Leaves.Mesh = m, GardenArt.OnionCloud);
             Fill(enemies[6], () => enemies[6].Mesh, m => enemies[6].Mesh = m, GardenArt.Chilli);
             Fill(enemies[6], () => enemies[6].Leaves.Mesh, m => enemies[6].Leaves.Mesh = m, GardenArt.Fire);
+            Fill(enemies[7], () => enemies[7].Mesh, m => enemies[7].Mesh = m, GardenArt.RunnerBean);
 
-            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() };
+            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() }, greenhouseBosses = { Cat() };
 
             BunnyData[] bunnies =
             {
@@ -334,7 +344,7 @@ namespace RadishRampage.EditorTools
                 content.Map.Look = LandArt.Allotment();
                 EditorUtility.SetDirty(content.Map);
             }
-            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses) });
+            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses), Greenhouse(new[] { enemies[7] }, greenhouseBosses) });
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;
@@ -451,6 +461,60 @@ namespace RadishRampage.EditorTools
             Fill(boss, () => moves[0].Ready, m => moves[0].Ready = m, AnimalArt.FerretDiving);
             Fill(boss, () => moves[1].Ready, m => moves[1].Ready = m, AnimalArt.FerretBristling);
             Fill(boss, () => moves[1].Doing, m => moves[1].Doing = m, AnimalArt.FerretDancing);
+            return boss;
+        }
+
+        private static MapData Greenhouse(EnemyData[] enemies, BossData[] bosses) => Load<MapData>("The Midnight Greenhouse", map =>
+        {
+            map.Title = "The Midnight Greenhouse";
+            map.Start = Piece("The doormat", "........\n.1....1.\n........\n........\n....r...\n........\n.1....1.\n........", "Greenhouse");
+            map.Pieces = new[]
+            {
+                Piece("Potting benches", "........\n.######.\n........\n..c..s..\n........\n.######.\n...g....\n........", "Greenhouse"),
+                Piece("Long beds", "........\n.22..22.\n.22..22.\n.2c..s2.\n.22..22.\n.22..22.\n...g....\n........", "Greenhouse"),
+                Piece("Water butts", "........\n.#..#...\n......#.\n..#.c...\n.....#..\n.#.s....\n...g..#.\n........", "Greenhouse"),
+                Piece("The big pot", "........\n..2222..\n.244442.\n.24c642.\n.246s42.\n.2444g2.\n..2222..\n........", "Greenhouse"),
+                Piece("Aisles", "........\n.#.#..#.\n.#.#..#.\n.#c#.s#.\n.#.#..#.\n...#..#.\n.#...g..\n........", "Greenhouse"),
+                Piece("Staging", "........\n.222222.\n.444444.\n.46c6s4.\n.444444.\n.222222.\n...g....\n........", "Greenhouse"),
+                Piece("Corner bench", "........\n.#####..\n.#......\n.#.c....\n.#...##.\n.....##.\n..s.g...\n........", "Greenhouse"),
+                Piece("Seed trays", "........\n.1.1.1..\n..c...1.\n.1.2.1..\n..1.s...\n.1.1.1..\n...g....\n........", "Greenhouse")
+            };
+            map.Enemies = enemies;
+            map.Bosses = bosses;
+            map.Look = LandArt.Greenhouse();
+        });
+
+        /// <summary>He follows, wiggles, and then jumps further than anybody else can.</summary>
+        private static BossData Cat()
+        {
+            var boss = Load<BossData>("The Cat", b =>
+            {
+                b.Title = "The Cat";
+                b.Hello = "When his bottom wiggles, run! Then jump!";
+                b.Ending = "The Cat has found the warmest pot";
+                b.Salad = Sculptor.Palette[(int)Swatch.White];
+                b.Steps = new Mesh[2];
+                b.Stats = new BossStats
+                {
+                    Health = 2300f, Radius = 1.4f, Speed = 4.4f, StalkSeconds = 1.6f, RingSpeed = 9f, RingReach = 9f, Crumbs = 60,
+                    Moves = new[]
+                    {
+                        new BossMove { Trick = BossTrick.Leap, WindUpSeconds = 1.6f, Seconds = 0.55f, Reach = 20f, Times = 1, DizzySeconds = 1.8f },
+                        new BossMove { Trick = BossTrick.Leap, WindUpSeconds = 0.9f, Seconds = 0.4f, Reach = 7f, Times = 3, AgainSeconds = 0.6f, DizzySeconds = 2f }
+                    }
+                };
+            });
+            BossMove[] moves = boss.Stats.Moves;
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, AnimalArt.CatSitting);
+            Fill(boss, () => boss.Steps[0], m => boss.Steps[0] = m, AnimalArt.CatReaching);
+            Fill(boss, () => boss.Steps[1], m => boss.Steps[1] = m, AnimalArt.CatGathered);
+            Fill(boss, () => boss.Nap, m => boss.Nap = m, AnimalArt.CatNapping);
+            for (int i = 0; i < moves.Length; i++)
+            {
+                int move = i;
+                Fill(boss, () => moves[move].Ready, m => moves[move].Ready = m, AnimalArt.CatWiggling);
+                Fill(boss, () => moves[move].Doing, m => moves[move].Doing = m, AnimalArt.CatPouncing);
+            }
             return boss;
         }
 

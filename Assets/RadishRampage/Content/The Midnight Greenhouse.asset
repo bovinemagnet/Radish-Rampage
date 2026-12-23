@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb9099751dd3b4226b3903291d9691d4, type: 3}
+  m_Name: The Midnight Greenhouse
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.MapData
+  Title: The Midnight Greenhouse
+  Start: {fileID: 11400000, guid: bf2b18ffab4534ac488fc5d37a9c0d99, type: 2}
+  Pieces:
+  - {fileID: 11400000, guid: a6a3caac5959143b8ac92745a35b09cf, type: 2}
+  - {fileID: 11400000, guid: 67756dbd9ee954574bf163bef17c2347, type: 2}
+  - {fileID: 11400000, guid: 99d49d997c20846c8b9bdab14a360fd0, type: 2}
+  - {fileID: 11400000, guid: 342b943c2e8914427b5adcf2ee5821fb, type: 2}
+  - {fileID: 11400000, guid: 830e4827c7dac46dcbfaebf44653184d, type: 2}
+  - {fileID: 11400000, guid: e1c2ac63237d543cf98d2402a9b4f9ad, type: 2}
+  - {fileID: 11400000, guid: 0cd837e66e46e486fb0681e74523a020, type: 2}
+  - {fileID: 11400000, guid: 23dde4ab1f7a24727af35b1f66c42907, type: 2}
+  Enemies:
+  - {fileID: 11400000, guid: 20f44e1da836948e8a3b388d350e7342, type: 2}
+  Bosses:
+  - {fileID: 11400000, guid: 38e89f5eac2994c5fb8801490286d933, type: 2}
+  Look:
+    Ground: {fileID: 2100000, guid: 5e98ce77e8046459f9c21a52603aa018, type: 2}
+    Walls: {fileID: 2100000, guid: e1e9e4332412d4dbd847008b60b53bf7, type: 2}
+    Sky: {fileID: 2100000, guid: e28e271304ff04b0fa22a7026957eb80, type: 2}
+    Haze: {r: 0.49411765, g: 0.6117647, b: 0.7764706, a: 1}
+    Sun: {r: 0.8, g: 0.9, b: 1, a: 1}
+    SunStrength: 1.3
+    SunPlace: {x: 50, y: 28}
+    ShadeAbove: {r: 0.52, g: 0.6, b: 0.92, a: 1}
+    ShadeAround: {r: 0.52, g: 0.54, b: 0.78, a: 1}
+    ShadeBelow: {r: 0.34, g: 0.36, b: 0.5, a: 1}
+    Tuft: {fileID: 4300000, guid: d10d6c8872523490ebae931000555882, type: 2}
+    Flowers:
+    - {fileID: 4300000, guid: ebe7f9114dcd448c8bf45a5067311545, type: 2}
+    - {fileID: 4300000, guid: 20fe9b5e3c99941c3a55c1bee0437e7a, type: 2}
+    - {fileID: 4300000, guid: fbd4a1036ece94144852fea3f6c52556, type: 2}
+    Tree: {fileID: 4300000, guid: eb9d9ae242d784215b616f238909aa83, type: 2}
+    OtherTree: {fileID: 4300000, guid: 3c8214b0b0f8c400eb4e065cd69ccedd, type: 2}
+    Fence: {fileID: 4300000, guid: 4cd5923c5f407405e9013a4931369e14, type: 2}

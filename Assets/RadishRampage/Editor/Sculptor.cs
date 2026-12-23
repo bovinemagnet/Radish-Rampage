@@ -9,7 +9,7 @@ namespace RadishRampage.EditorTools
     {
         Pea, White, Black, Leaf, LeekWhite, LeekGreen, Marrow, MarrowStripe,
         Carrot, Water, Mud, Gold, Wood, Red, Grey, Cream,
-        Pink, Blossom, Lilac, Radish, Spud
+        Pink, Blossom, Lilac, Radish, Spud, Terracotta, Aubergine
     }
 
     /// <summary>Builds chunky flat-shaded meshes from balls, cones and boxes.</summary>
@@ -19,7 +19,7 @@ namespace RadishRampage.EditorTools
         {
             Hex(0x5CAE40), Hex(0xF7F7EE), Hex(0x1A1F1A), Hex(0x38732E), Hex(0xEDF2D8), Hex(0x4C9A4A), Hex(0x3F7F3A), Hex(0xA9CC5B),
             Hex(0xF2832B), Hex(0x5BB9EE), Hex(0x7A5233), Hex(0xFFC93C), Hex(0xA9743F), Hex(0xE0443E), Hex(0x9AA3A8), Hex(0xF3E3C0),
-            Hex(0xF2738C), Hex(0xF9C9D2), Hex(0xB59BE8), Hex(0xE23D68), Hex(0xE9BE74)
+            Hex(0xF2738C), Hex(0xF9C9D2), Hex(0xB59BE8), Hex(0xE23D68), Hex(0xE9BE74), Hex(0xCB7350), Hex(0x6A4391)
         };
 
         /// <summary>Room for new colours. Changing this moves every colour, so every mesh must be made again.</summary>

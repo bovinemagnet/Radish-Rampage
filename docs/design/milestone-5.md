@@ -130,17 +130,24 @@ With the full game, a button on the title screen changes the map, and the garden
 | --- | --- | --- |
 | The Allotment (free) | Peas, Leeks, Sprouts | The Marrow's Big Brother, or the Dog with the full game |
 | Compost Canyon (full game) | Spuds, then Onions, then Chillies | The Fox, or the Ferret |
+| The Midnight Greenhouse (full game) | Runner Beans | The Cat |
 
 - The choice is kept on the device. *Again!* stays on the map of the run that just ended.
 - A family seed is always the Allotment, so phones with and without the full game still match.
 - A run that is waiting keeps its own map, whatever the button says.
 - The Canyon has tall walls, narrow ways and a steaming heap to climb. It is dug out of the bottom of a compost bin, so slats stand where the fence was, and giant forks and spades where the trees were.
 
+- The Greenhouse has brick beds, long aisles and a giant flowerpot to climb. It is night, but not dark: the paving is pale and the moon is as bright as the sun is elsewhere, so that the crowd stands out.
+
 **Spuds** split. One splat leaves two halves, which spring apart and sit stunned for 0.45 s. Each half counts as a splat. With 300 vegetables about, a Spud does not split, because that is as many as a phone has to draw.
 
 **Onions** leave a cloud where they burst. It reaches 2.4 m from its middle, lasts 4 s, and takes 45% off Radish's speed while tears fly off her. Sliding or jumping in from outside carries her straight through.
 
 **Chillies** leave a trail of little fires, each lasting 2.5 s. A fire costs a heart, like being touched, and a small hop clears it.
+
+**Runner Beans** are faster than Radish can walk, so she cannot leave them behind. They burst at almost anything.
+
+About Onions and Chillies:
 
 - Both grow for 0.4 s before they do anything, so there is time to move.
 - They do nothing to her while she is in the air or in a tunnel, and nothing to the crowd at any time.
@@ -167,10 +174,11 @@ A boss goes round and round a list of moves. It follows Radish, warns, does its 
 | The Dog | Fetches: 3 rushes in a row, overshooting and skidding each time. Then 3 barks, each with a ring |
 | The Fox | Plays tag: 4 quick dashes, to one side of Radish, then the other, then straight at her. Then he swishes his tail round twice, each with a ring |
 | The Ferret | Digs after Radish and comes up under her with a ring, twice. Then a war dance: 5 short hops from side to side |
+| The Cat | Sits, wiggles his bottom for 1.6 s, and jumps up to 20 m. Then 3 short pounces, each with a ring |
 
-- The seed decides who is behind the gate. With the full game, each map has two and either is as likely.
+- The seed decides who is behind the gate. With the full game, where a map has two, either is as likely.
 - A family seed always has the Marrow, so phones with and without the full game still match.
-- An animal is never salad. A beaten Dog, Fox or Ferret lies down where he is and snores, and he is still there in the Stampede. He does not count as a splat.
+- An animal is never salad. A beaten animal lies down where he is and snores, and he is still there in the Stampede. He does not count as a splat.
 
 From the bot:
 

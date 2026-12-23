@@ -23,6 +23,12 @@ namespace RadishRampage.EditorTools
             public bool Asleep, Barking;
             /// <summary>Tail like a bottle brush.</summary>
             public bool Bristling;
+            /// <summary>Bottom on the ground and front legs straight.</summary>
+            public bool Sitting;
+            /// <summary>Eyes all pupil: about to pounce.</summary>
+            public bool Staring;
+            /// <summary>Degrees the end of the tail bends.</summary>
+            public float Curl;
         }
 
         private static readonly Vector3 HeadPlace = new Vector3(0f, 1.8f, 0.85f);
@@ -134,6 +140,40 @@ namespace RadishRampage.EditorTools
         public static Mesh FerretNapping() => Ferret("FerretNapping", 0.05f, new Pose
         {
             Drop = 0.36f, FrontLegs = 86f, BackLegs = 86f, Head = new Vector3(0.12f, 0.38f, 1f), HeadTurn = new Vector3(8f, 28f, 8f), Tail = new Vector3(-92f, 120f, 0f), Asleep = true
+        });
+
+        private static readonly Vector3 CatHead = new Vector3(0f, 1.42f, 0.86f);
+
+        /// <summary>Sitting very upright, as if nothing had happened.</summary>
+        public static Mesh CatSitting() => Cat("Cat", new Pose
+        {
+            Sitting = true, Tip = -40f, Drop = 0.3f, BackLegs = 74f, Head = new Vector3(0f, 2.02f, 0.5f), Tail = new Vector3(-94f, 60f, 0f), Curl = 60f
+        });
+
+        public static Mesh CatReaching() => Cat("CatReaching", new Pose
+        {
+            Drop = 0.14f, FrontLegs = 44f, BackLegs = -40f, Head = CatHead + new Vector3(0f, -0.2f, 0.16f), Tail = new Vector3(-58f, 0f, 0f), Curl = 40f
+        });
+
+        public static Mesh CatGathered() => Cat("CatGathered", new Pose
+        {
+            Drop = 0.06f, FrontLegs = -30f, BackLegs = 32f, Head = CatHead + new Vector3(0f, -0.14f, 0f), Tail = new Vector3(-50f, 0f, 8f), Curl = 55f
+        });
+
+        /// <summary>Flat in front, bottom in the air, and nothing in the world but Radish.</summary>
+        public static Mesh CatWiggling() => Cat("CatWiggling", new Pose
+        {
+            Tip = 20f, FrontLegs = 78f, BackLegs = 18f, Head = new Vector3(0f, 0.72f, 1.1f), HeadTurn = new Vector3(-6f, 0f, 0f), Tail = new Vector3(-22f, 0f, 16f), Curl = 50f, Staring = true
+        });
+
+        public static Mesh CatPouncing() => Cat("CatPouncing", new Pose
+        {
+            Tip = -16f, FrontLegs = 84f, BackLegs = -70f, Head = CatHead + new Vector3(0f, 0.18f, 0.14f), HeadTurn = new Vector3(8f, 0f, 0f), Tail = new Vector3(-104f, 0f, 0f), Curl = 10f, Staring = true
+        });
+
+        public static Mesh CatNapping() => Cat("CatNapping", new Pose
+        {
+            Drop = 0.5f, FrontLegs = 84f, BackLegs = 84f, Head = new Vector3(0.14f, 0.52f, 0.86f), HeadTurn = new Vector3(8f, 26f, 8f), Tail = new Vector3(-92f, 112f, 0f), Curl = 40f, Asleep = true
         });
 
         /// <summary>One of the letters that float up from somebody fast asleep. It looks along -Z.</summary>
@@ -304,6 +344,62 @@ namespace RadishRampage.EditorTools
                 ferret.At(hip, new Vector3(-forwards, 0f, 0f))
                     .Cone(new Vector3(0f, -0.42f, 0f), 0.12f, 0.19f, 0.42f, Swatch.Mud, 6)
                     .Ball(new Vector3(0f, -0.42f, 0.07f), new Vector3(0.15f, 0.09f, 0.2f), Swatch.Mud, 1);
+        }
+
+        /// <summary>White with ginger and black patches, so that nobody takes him for the Fox, and gold eyes for the dark.</summary>
+        private static Mesh Cat(string file, Pose pose)
+        {
+            var hips = new Vector3(0f, 0.72f, -0.55f);
+            Quaternion tip = Quaternion.Euler(pose.Tip, 0f, 0f), look = Quaternion.Euler(pose.HeadTurn);
+            Vector3 Body(float x, float y, float z) => hips + tip * (new Vector3(x, y, z) - hips) + Vector3.down * pose.Drop;
+            Vector3 Head(float x, float y, float z) => pose.Head + look * new Vector3(x, y, z);
+
+            Sculptor cat = new Sculptor()
+                .At(Body(0f, 0.94f, -0.15f), tip.eulerAngles).Ball(Vector3.zero, new Vector3(0.42f, 0.42f, 0.86f), Swatch.White, 2)
+                .At(Body(0f, 0.92f, 0.46f), tip.eulerAngles).Ball(Vector3.zero, new Vector3(0.37f, 0.4f, 0.37f), Swatch.White, 2)
+                .At(Body(0.13f, 1.09f, -0.45f), tip.eulerAngles).Ball(Vector3.zero, new Vector3(0.33f, 0.29f, 0.42f), Swatch.Carrot, 2)
+                .At(Body(-0.13f, 1.08f, 0.14f), tip.eulerAngles).Ball(Vector3.zero, new Vector3(0.32f, 0.29f, 0.32f), Swatch.Black, 2);
+
+            Vector3 shoulders = Body(0f, 1.02f, 0.46f), neck = pose.Head - shoulders;
+            cat.At(shoulders, Quaternion.FromToRotation(Vector3.up, neck).eulerAngles).Cone(Vector3.zero, 0.33f, 0.28f, neck.magnitude, Swatch.White, 8);
+
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 shoulder = Body(side * 0.25f, 0.76f, 0.48f);
+                Leg(shoulder, pose.FrontLegs, pose.Sitting ? shoulder.y : 0.7f);
+                Leg(Body(side * 0.28f, 0.76f, -0.68f), pose.BackLegs, 0.7f);
+                cat.At(Head(side * 0.27f, 0.24f, -0.02f), (look * Quaternion.Euler(0f, 0f, -side * 14f)).eulerAngles).Cone(Vector3.zero, 0.2f, 0f, 0.42f, side < 0f ? Swatch.Black : Swatch.Carrot, 4);
+            }
+
+            Vector3 root = Body(0f, 1f, -0.92f), bend = root + Quaternion.Euler(pose.Tail) * Vector3.up * 0.68f;
+            cat.At(root, pose.Tail).Cone(Vector3.zero, 0.12f, 0.1f, 0.7f, Swatch.White, 6)
+                .At(bend, (Quaternion.Euler(pose.Tail) * Quaternion.Euler(pose.Curl, 0f, 0f)).eulerAngles).Cone(Vector3.zero, 0.1f, 0.1f, 0.42f, Swatch.Carrot, 6).Ball(new Vector3(0f, 0.5f, 0f), new Vector3(0.11f, 0.2f, 0.11f), Swatch.Black, 1)
+                .At(pose.Head, pose.HeadTurn)
+                .Ball(Vector3.zero, new Vector3(0.48f, 0.41f, 0.41f), Swatch.White, 2)
+                .Ball(new Vector3(0.21f, 0.15f, 0.06f), new Vector3(0.28f, 0.27f, 0.34f), Swatch.Carrot, 2)
+                .Ball(new Vector3(0f, -0.14f, 0.3f), new Vector3(0.25f, 0.17f, 0.18f), Swatch.White, 1)
+                .Outline(Edge);
+
+            // The face goes on after the edge, so that it stays clean.
+            cat.At(pose.Head, pose.HeadTurn).Ball(new Vector3(0f, -0.07f, 0.47f), new Vector3(0.07f, 0.05f, 0.05f), Swatch.Pink, 1);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                for (int i = 0; i < 2; i++) cat.At(Head(side * 0.2f, -0.12f - i * 0.06f, 0.42f), (look * Quaternion.Euler(0f, 0f, side * (8f - i * 18f))).eulerAngles).Box(new Vector3(side * 0.2f, 0f, 0f), new Vector3(0.42f, 0.025f, 0.02f), Swatch.Black);
+                cat.At(pose.Head, pose.HeadTurn);
+                if (pose.Asleep)
+                {
+                    cat.Box(new Vector3(side * 0.2f, 0.08f, 0.4f), new Vector3(0.2f, 0.05f, 0.08f), Swatch.Black);
+                    continue;
+                }
+                cat.Ball(new Vector3(side * 0.2f, 0.1f, 0.35f), new Vector3(0.15f, 0.16f, 0.09f), Swatch.Gold, 1)
+                    .Ball(new Vector3(side * 0.19f, 0.1f, 0.42f), new Vector3(pose.Staring ? 0.11f : 0.035f, 0.13f, 0.04f), Swatch.Black, 1);
+            }
+            return cat.Save($"{GardenArt.Folder}/{file}.asset");
+
+            void Leg(Vector3 hip, float forwards, float length) =>
+                cat.At(hip, new Vector3(-forwards, 0f, 0f))
+                    .Cone(new Vector3(0f, -length, 0f), 0.13f, 0.19f, length + 0.04f, Swatch.White, 6)
+                    .Ball(new Vector3(0f, 0.06f - length, 0.07f), new Vector3(0.17f, 0.1f, 0.21f), Swatch.White, 1);
         }
     }
 }

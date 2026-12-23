@@ -138,6 +138,26 @@ namespace RadishRampage.EditorTools
                 .Save($"{Folder}/Fire.asset");
         }
 
+        /// <summary>All legs and headband, and leaning into it.</summary>
+        public static Mesh RunnerBean()
+        {
+            Vector3 body = new Vector3(0f, 0.34f, -0.06f), lean = new Vector3(13f, 0f, 0f);
+            var bean = new Sculptor().At(body, lean)
+                .Ball(new Vector3(0f, 0.2f, 0f), new Vector3(0.24f, 0.28f, 0.22f), Swatch.Pea)
+                .Ball(new Vector3(0f, 0.54f, 0.02f), new Vector3(0.27f, 0.31f, 0.25f), Swatch.Pea, 2)
+                .Ball(new Vector3(0f, 0.92f, 0f), new Vector3(0.22f, 0.27f, 0.2f), Swatch.Pea)
+                .Cone(new Vector3(0f, 1.1f, -0.02f), 0.08f, 0f, 0.26f, Swatch.Leaf, 5);
+            Leg(-0.12f, -42f);
+            Leg(0.12f, 46f);
+            return bean.At(Vector3.zero).Outline(CrowdOutline)
+                .At(body, lean).Cone(new Vector3(0f, 0.75f, 0.01f), 0.275f, 0.255f, 0.1f, Swatch.Red, 8)
+                .AngryFace(new Vector3(0f, 0.52f, 0.22f), 0.4f)
+                .Save($"{Folder}/Runner Bean.asset");
+
+            void Leg(float side, float swing) => bean.At(new Vector3(side, 0.4f, 0f), new Vector3(swing, 0f, 0f))
+                .Cone(new Vector3(0f, -0.38f, 0f), 0.06f, 0.08f, 0.4f, Swatch.Leaf, 5).Ball(new Vector3(0f, -0.38f, 0.06f), new Vector3(0.1f, 0.07f, 0.16f), Swatch.White, 0);
+        }
+
         /// <summary>One metre in radius, so the boss's radius scales it.</summary>
         public static Mesh Marrow()
         {
@@ -582,6 +602,68 @@ namespace RadishRampage.EditorTools
             .Box(new Vector3(0f, 1.95f, 0f), new Vector3(3f, 0.52f, 0.1f), Swatch.Wood)
             .Box(new Vector3(0f, 1.1f, 0.12f), new Vector3(0.3f, 2.5f, 0.14f), Swatch.Mud)
             .Save($"{Folder}/BinSlats.asset");
+
+        /// <summary>Two leaves in a pot that is much too big for them.</summary>
+        public static Mesh SeedlingPot() => Pot(new Sculptor(), 0.24f)
+            .Cone(new Vector3(0f, 0.2f, 0f), 0.025f, 0.02f, 0.2f, Swatch.Leaf, 3)
+            .Ball(new Vector3(-0.09f, 0.42f, 0f), new Vector3(0.1f, 0.03f, 0.06f), Swatch.Pea, 0)
+            .Ball(new Vector3(0.09f, 0.4f, 0.02f), new Vector3(0.1f, 0.03f, 0.06f), Swatch.Pea, 0)
+            .Save($"{Folder}/SeedlingPot.asset");
+
+        /// <summary>The white sort that says what is meant to be growing there.</summary>
+        public static Mesh PlantLabel() => new Sculptor()
+            .At(Vector3.zero, new Vector3(-10f, 0f, 7f))
+            .Box(new Vector3(0f, 0.2f, 0f), new Vector3(0.05f, 0.5f, 0.03f), Swatch.White)
+            .Box(new Vector3(0f, 0.46f, 0f), new Vector3(0.34f, 0.2f, 0.03f), Swatch.White)
+            .Box(new Vector3(0f, 0.49f, 0.02f), new Vector3(0.24f, 0.03f, 0.01f), Swatch.Mud)
+            .Box(new Vector3(-0.03f, 0.43f, 0.02f), new Vector3(0.18f, 0.03f, 0.01f), Swatch.Mud)
+            .Save($"{Folder}/PlantLabel.asset");
+
+        public static Mesh Snail() => new Sculptor()
+            .Ball(new Vector3(0f, 0.05f, 0.03f), new Vector3(0.09f, 0.06f, 0.26f), Swatch.Cream, 1)
+            .Ball(new Vector3(0f, 0.17f, -0.03f), new Vector3(0.09f, 0.16f, 0.16f), Swatch.Lilac, 1)
+            .Cone(new Vector3(-0.04f, 0.08f, 0.24f), 0.012f, 0.02f, 0.14f, Swatch.Cream, 3)
+            .Cone(new Vector3(0.04f, 0.08f, 0.24f), 0.012f, 0.02f, 0.14f, Swatch.Cream, 3)
+            .Save($"{Folder}/Snail.asset");
+
+        public static Mesh Fern() => new Sculptor()
+            .At(Vector3.zero, new Vector3(38f, 0f, 0f)).Cone(Vector3.zero, 0.1f, 0f, 0.46f, Swatch.LeekGreen, 3)
+            .At(Vector3.zero, new Vector3(34f, 120f, 0f)).Cone(Vector3.zero, 0.1f, 0f, 0.42f, Swatch.Leaf, 3)
+            .At(Vector3.zero, new Vector3(42f, 240f, 0f)).Cone(Vector3.zero, 0.1f, 0f, 0.44f, Swatch.LeekGreen, 3)
+            .Save($"{Folder}/Fern.asset");
+
+        /// <summary>A flowerpot as tall as a tree, with something spiky in it.</summary>
+        public static Mesh GiantPot()
+        {
+            Sculptor pot = Pot(new Sculptor(), 1.5f);
+            for (int i = 0; i < 6; i++) pot.At(new Vector3(0f, 1.7f, 0f), new Vector3(24f + i % 2 * 16f, i * 60f, 0f)).Cone(Vector3.zero, 0.34f, 0f, 2.9f - i % 2 * 0.7f, i % 2 == 0 ? Swatch.LeekGreen : Swatch.Pea, 4);
+            return pot.Save($"{Folder}/GiantPot.asset");
+        }
+
+        public static Mesh GiantWateringCan() => new Sculptor()
+            .Cone(new Vector3(0f, -0.1f, 0f), 1.25f, 1.1f, 2.3f, Swatch.Water, 9)
+            .Cone(new Vector3(0f, 2.2f, 0f), 1.16f, 1.16f, 0.16f, Swatch.White, 9)
+            .At(new Vector3(0f, 0.6f, 1f), new Vector3(46f, 0f, 0f)).Cone(Vector3.zero, 0.3f, 0.2f, 2.4f, Swatch.Water, 6).Cone(new Vector3(0f, 2.3f, 0f), 0.22f, 0.6f, 0.36f, Swatch.White, 8)
+            .At(Vector3.zero).Box(new Vector3(0f, 1.9f, -1.6f), new Vector3(0.24f, 0.24f, 1.2f), Swatch.White)
+            .Box(new Vector3(0f, 1.2f, -2.1f), new Vector3(0.24f, 1.6f, 0.24f), Swatch.White)
+            .Box(new Vector3(0f, 0.5f, -1.6f), new Vector3(0.24f, 0.24f, 1.2f), Swatch.White)
+            .Save($"{Folder}/GiantWateringCan.asset");
+
+        private static Sculptor Pot(Sculptor into, float size) => into
+            .Cone(Vector3.zero, size * 0.62f, size * 0.86f, size * 0.95f, Swatch.Terracotta, 9)
+            .Cone(new Vector3(0f, size * 0.85f, 0f), size, size, size * 0.26f, Swatch.Terracotta, 9);
+
+        /// <summary>The side of the greenhouse. The glass is so clean that nobody can see it.</summary>
+        public static Mesh GlassFrame()
+        {
+            var frame = new Sculptor()
+                .Box(new Vector3(0f, 0.5f, 0f), new Vector3(3f, 1.3f, 0.3f), Swatch.Terracotta)
+                .Box(new Vector3(0f, 1.2f, 0f), new Vector3(3f, 0.14f, 0.42f), Swatch.White)
+                .Box(new Vector3(0f, 3.1f, 0f), new Vector3(3f, 0.1f, 0.12f), Swatch.White)
+                .Box(new Vector3(0f, 5f, 0f), new Vector3(3f, 0.18f, 0.2f), Swatch.White);
+            for (int i = 0; i < 3; i++) frame.Box(new Vector3(-1.4f + i, 3.1f, 0f), new Vector3(i == 0 ? 0.2f : 0.09f, 3.8f, i == 0 ? 0.2f : 0.1f), Swatch.White);
+            return frame.Save($"{Folder}/GlassFrame.asset");
+        }
 
         private static Mesh AlarmClock() => new Sculptor()
             .At(new Vector3(0f, 0f, -0.2f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.8f, 0.8f, 0.4f, Swatch.Red, 16)

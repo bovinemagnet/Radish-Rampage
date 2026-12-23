@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f250030187e7241bdab21036f70a7f97, type: 3}
+  m_Name: The Cat
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BossData
+  Title: The Cat
+  Hello: When his bottom wiggles, run! Then jump!
+  Ending: The Cat has found the warmest pot
+  FullGame: 0
+  Mesh: {fileID: 4300000, guid: 0624d07cbe764481d97ebd915e2ff394, type: 2}
+  Steps:
+  - {fileID: 4300000, guid: 86b8b27574f9b492d88820988725a446, type: 2}
+  - {fileID: 4300000, guid: f9f01d4651a1d492d95a2dfc43af1fc9, type: 2}
+  Nap: {fileID: 4300000, guid: 5de4c3b19fbdc4228b3b8bb5c6532930, type: 2}
+  Salad: {r: 0.96862745, g: 0.96862745, b: 0.93333334, a: 1}
+  Stats:
+    Health: 2300
+    Radius: 1.4
+    Speed: 4.4
+    StalkSeconds: 1.6
+    RingSpeed: 9
+    RingReach: 9
+    Crumbs: 60
+    Moves:
+    - Trick: 0
+      WindUpSeconds: 1.6
+      Seconds: 0.55
+      Speed: 0
+      Zigzag: 0
+      Reach: 20
+      Times: 1
+      AgainSeconds: 0
+      SkidSeconds: 0
+      DizzySeconds: 1.8
+      Ready: {fileID: 4300000, guid: f1f26a6193f9841bf9c46b380b92b96f, type: 2}
+      Doing: {fileID: 4300000, guid: 69c259cd2b1174d508dd4eec0b8fcde5, type: 2}
+    - Trick: 0
+      WindUpSeconds: 0.9
+      Seconds: 0.4
+      Speed: 0
+      Zigzag: 0
+      Reach: 7
+      Times: 3
+      AgainSeconds: 0.6
+      SkidSeconds: 0
+      DizzySeconds: 2
+      Ready: {fileID: 4300000, guid: f1f26a6193f9841bf9c46b380b92b96f, type: 2}
+      Doing: {fileID: 4300000, guid: 69c259cd2b1174d508dd4eec0b8fcde5, type: 2}

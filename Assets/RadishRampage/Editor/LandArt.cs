@@ -38,6 +38,24 @@ namespace RadishRampage.EditorTools
             };
         }
 
+        /// <summary>
+        /// Moonlight through glass. It is a night with no darkness in it: the slabs are pale and cool, because the crowd
+        /// here is red, purple and green, and the moon lights it as brightly as the sun does elsewhere.
+        /// </summary>
+        public static MapLook Greenhouse()
+        {
+            Color horizon = Hex(0x7E9CC6);
+            return new MapLook
+            {
+                Ground = Slabs(), Walls = Bricks(), Haze = horizon,
+                Sky = Sky("Night", horizon, Hex(0x3F5C9E), Hex(0x18224F), Hex(0x5876A6), Hex(0x3D5789), Hex(0x9DB3DA), Hex(0x6E87B8), 260),
+                Sun = new Color(0.80f, 0.90f, 1f), SunStrength = 1.3f, SunPlace = new Vector2(50f, 28f),
+                ShadeAbove = new Color(0.52f, 0.60f, 0.92f), ShadeAround = new Color(0.52f, 0.54f, 0.78f), ShadeBelow = new Color(0.34f, 0.36f, 0.50f),
+                Tuft = GardenArt.Fern(), Flowers = new[] { GardenArt.SeedlingPot(), GardenArt.PlantLabel(), GardenArt.Snail() },
+                Tree = GardenArt.GiantPot(), OtherTree = GardenArt.GiantWateringCan(), Fence = GardenArt.GlassFrame()
+            };
+        }
+
         private static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         /// <summary>Damp and dry patches with a dusting of peelings and shells. One picture covers 32 metres.</summary>
@@ -80,6 +98,47 @@ namespace RadishRampage.EditorTools
 
             Texture2D compost = GardenArt.Draw("Compost", size, size, (x, y) => paint[y * size + x], false, TextureWrapMode.Repeat);
             return GardenArt.SaveMaterial("Compost", m => m.SetTexture("_BaseMap", compost));
+        }
+
+        /// <summary>Paving, two metres a slab, with moss in the cracks. One picture covers 32 metres.</summary>
+        private static Material Slabs()
+        {
+            const int size = 1024, slab = 64, crack = 2;
+            Color[] stone = { Hex(0x8FB0C4), Hex(0x9ABACB), Hex(0x86A7BD), Hex(0x93B4C2) };
+            Color gap = Hex(0x5F7F98), moss = Hex(0x6FA08E);
+            var random = new System.Random(31);
+            var tones = new int[size / slab * (size / slab)];
+            for (int i = 0; i < tones.Length; i++) tones[i] = random.Next(stone.Length);
+            Texture2D paving = GardenArt.Draw("Slabs", size, size, (x, y) =>
+            {
+                int row = y / slab, across = (x + row % 2 * slab / 2) & (size - 1);
+                float u = x / (float)size, v = y / (float)size, mossy = Noise(u, v, 9, 32);
+                int edge = Mathf.Min(Mathf.Min(across % slab, slab - 1 - across % slab), Mathf.Min(y % slab, slab - 1 - y % slab));
+                if (edge < crack + (mossy > 0.6f ? 2 : 0)) return mossy > 0.55f ? moss : gap;
+                return Color.Lerp(stone[tones[row * (size / slab) + across / slab]], gap, Edge(Noise(u, v, 40, 33) - 0.2f, 0.02f) * 0.35f);
+            }, false, TextureWrapMode.Repeat);
+            return GardenArt.SaveMaterial("Slabs", m => m.SetTexture("_BaseMap", paving));
+        }
+
+        /// <summary>The sides of the raised beds, 8 metres high and wide.</summary>
+        private static Material Bricks()
+        {
+            const int size = 256, tall = 32, wide = 64;
+            Color[] bricks = { Hex(0xB8705C), Hex(0xC98068), Hex(0xA96456), Hex(0xBF7862) };
+            Color mortar = Hex(0xDCC4BC);
+            var random = new System.Random(41);
+            var tones = new int[size / tall * (size / wide)];
+            for (int i = 0; i < tones.Length; i++) tones[i] = random.Next(bricks.Length);
+            Texture2D wall = GardenArt.Draw("Bricks", size, size, (x, y) =>
+            {
+                int row = y / tall, across = (x + row % 2 * wide / 2) & (size - 1);
+                return y % tall < 3 || across % wide < 3 ? mortar : bricks[tones[row * (size / wide) + across / wide]];
+            }, false, TextureWrapMode.Repeat);
+            return GardenArt.SaveMaterial("Bricks", m =>
+            {
+                m.SetTexture("_BaseMap", wall);
+                m.SetColor("_BaseColor", Color.white);
+            });
         }
 
         /// <summary>
@@ -147,12 +206,19 @@ namespace RadishRampage.EditorTools
         }
 
         /// <summary>One colour above, hazy below, with far hills and flat-bottomed clouds.</summary>
-        private static Material Sky(string name, Color horizon, Color middle, Color top, Color farHills, Color nearHills, Color cloud, Color cloudShade)
+        private static Material Sky(string name, Color horizon, Color middle, Color top, Color farHills, Color nearHills, Color cloud, Color cloudShade, int stars = 0)
         {
             const int width = 2048, height = 512;
             const float perDegree = width / 180f;
             var paint = new Color[width * height];
             for (int i = 0; i < paint.Length; i++) paint[i] = new Color(1f, 1f, 1f, 0f);
+
+            var twinkles = new System.Random(23);
+            for (int i = 0; i < stars; i++)
+            {
+                int x = twinkles.Next(width - 3), y = height / 5 + twinkles.Next(height * 4 / 5 - 3), big = i % 5 == 0 ? 3 : 2;
+                for (int at = 0; at < big * big; at++) paint[(y + at / big) * width + x + at % big] = new Color(1f, 0.98f, 0.9f, 0.9f);
+            }
 
             var random = new System.Random(11);
             for (int i = 0; i < 11; i++)

@@ -66,6 +66,8 @@ namespace RadishRampage.EditorTools
             ["Chilli"] = new[] { Hiss(0f, 0.07f, 6000f, 2500f, 0.6f), Tone(0f, 0.1f, 880f, 300f, 0.4f) },
             ["Half a Spud"] = new[] { Hiss(0f, 0.08f, 1300f, 400f), Tone(0f, 0.09f, 420f, 190f) },
             ["The Marrow's Big Brother"] = new[] { Buzz(0f, 1.1f, 95f, 52f, 0.6f, 9f), Hiss(0f, 0.9f, 500f, 150f, 0.4f) },
+            ["Runner Bean"] = new[] { Hiss(0f, 0.05f, 3000f, 1200f, 0.4f), Tone(0f, 0.05f, 700f, 900f), Tone(0.06f, 0.07f, 900f, 380f) },
+            ["The Cat"] = new[] { Buzz(0f, 0.16f, 520f, 880f, 0.4f, 6f), Buzz(0.16f, 0.3f, 880f, 430f, 0.4f, 6f) },
             ["The Ferret"] = new[] { Tone(0f, 0.06f, 420f, 640f, 0.6f), Tone(0.09f, 0.06f, 480f, 720f, 0.6f), Tone(0.18f, 0.06f, 440f, 680f, 0.6f), Tone(0.27f, 0.09f, 560f, 860f, 0.6f) },
             ["The Fox"] = new[] { Tone(0f, 0.12f, 620f, 980f, 0.6f), Tone(0.16f, 0.12f, 700f, 1100f, 0.6f), Buzz(0.34f, 0.25f, 900f, 420f, 0.45f, 14f) },
             ["The Dog"] = new[] { Buzz(0f, 0.16f, 240f, 130f, 0.7f, 6f), Hiss(0f, 0.1f, 1400f, 300f, 0.35f), Buzz(0.24f, 0.2f, 260f, 110f, 0.7f, 6f), Hiss(0.24f, 0.12f, 1400f, 300f, 0.35f) },
