@@ -89,6 +89,8 @@ Shader "Radish Rampage/Land"
             // Shader Stages
             #pragma vertex LitPassVertexSimple
             #pragma fragment FragmentWithHole
+            // Only while there is a hole. A phone draws ground that may have holes in it more slowly, all over.
+            #pragma multi_compile_fragment _ _SEE_THROUGH
 
             // -------------------------------------
             // Material Keywords
@@ -190,7 +192,9 @@ Shader "Radish Rampage/Land"
             )
             {
                 // Fine dots, because a see-through wall would have to be drawn after everything else.
+            #ifdef _SEE_THROUGH
                 clip(InterleavedGradientNoise(input.positionCS.xy, 0) - Gone(input.positionWS));
+            #endif
                 LitPassFragmentSimple(input, outColor
                 #ifdef _WRITE_RENDERING_LAYERS
                     , outRenderingLayers

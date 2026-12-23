@@ -31,9 +31,13 @@ namespace RadishRampage
         private float _distance = CameraOrbit.Usual;
         private float _zoomSpeed;
         private float _hole;
+        // Both kinds of ground are drawn on the title, so that neither is new to the phone in the middle of a run.
+        private int _framesToPractise = 3;
 
         /// <summary>How far from her middle a wall in front of Radish fades, in metres.</summary>
         public const float HoleRadius = 1.4f;
+
+        public const string SeeThroughKeyword = "_SEE_THROUGH";
 
         private static readonly int RadishId = Shader.PropertyToID("_Radish");
 
@@ -45,8 +49,12 @@ namespace RadishRampage
         private void Start() => _height = _rabbit.State.Position.y;
 
         /// <summary>Tells the ground's shader where to fade. A radius of 0 fades nothing.</summary>
-        public static void SeeThroughTo(Vector3 feet, float radius) =>
+        public static void SeeThroughTo(Vector3 feet, float radius)
+        {
             Shader.SetGlobalVector(RadishId, new Vector4(feet.x, feet.y, feet.z, radius));
+            if (radius > 0f) Shader.EnableKeyword(SeeThroughKeyword);
+            else Shader.DisableKeyword(SeeThroughKeyword);
+        }
 
         /// <summary>Goes back to the starting angle, for a new run, this far away.</summary>
         public void Restart(float distance = CameraOrbit.Usual)
@@ -86,7 +94,7 @@ namespace RadishRampage
             _lift = Mathf.SmoothDamp(_lift, lift, ref _liftSpeed, _liftSmoothing);
             eye.y = math.max(eye.y + _lift, _world.Ground.Height(eye.xz) + _groundClearance);
             _hole = Mathf.MoveTowards(_hole, CameraOrbit.Hides(_world.Ground, state.Position, eye) ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);
-            SeeThroughTo(state.Position, _hole);
+            SeeThroughTo(state.Position, _framesToPractise-- > 0 ? 0.01f : _hole);
             _shake = math.max(0f, _shake - Time.deltaTime * 2.5f);
             float rattle = _shake * _shake * 0.5f;
             var jolt = new float3(math.sin(Time.time * 71f), math.sin(Time.time * 83f), 0f) * rattle;

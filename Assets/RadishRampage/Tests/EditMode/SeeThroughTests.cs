@@ -65,6 +65,16 @@ namespace RadishRampage.Tests
             Assert.AreEqual(0, Clear(Draw(land, 4f, 0f)), "no hole at all");
         }
 
+        [TestCaseSource(nameof(Land))]
+        public void TheGroundIsOnlySlowToDrawWhileSomethingFades(Material land)
+        {
+            Assert.IsTrue(land.shader.keywordSpace.FindKeyword(FollowCamera.SeeThroughKeyword).isValid);
+            FollowCamera.SeeThroughTo(Radish, 0.1f);
+            Assert.IsTrue(Shader.IsKeywordEnabled(FollowCamera.SeeThroughKeyword));
+            FollowCamera.SeeThroughTo(Radish, 0f);
+            Assert.IsFalse(Shader.IsKeywordEnabled(FollowCamera.SeeThroughKeyword));
+        }
+
         [Test]
         public void ASolidWallIsNamedByTheContentCheck()
         {

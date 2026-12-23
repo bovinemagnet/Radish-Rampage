@@ -89,7 +89,8 @@ How it fades:
 - It only opens when the ground covers some of her. Otherwise it would nibble at the hillside she runs along.
 - While she digs, it shows the mound of earth above her. She is never below the ground's surface, so it never opens onto the sky.
 - **It opens when it should.** The bot played 12 gardens of each map for up to 5 minutes, digging 130 tunnels. The hole opened one to four times a minute. Even zoomed right out, all of her was hidden with the hole less than half open for under 0.1% of play.
-- **It costs nothing that can be measured.** Four runs on the Galaxy S9+, with solid and fading walls taking turns every 10 seconds, gave 55.9 fps solid and 56.8 fading. Two of the runs fell in a slow spell. The other two gave 59.5 to 59.9 for both.
+- **It costs nothing until it opens.** The Galaxy S9+ drew one frozen moment, with 232 enemies, in 14.1 ms with Unity's own ground and 14.1 ms with ours. With the hole open it took 15.6 ms, which still fits in 60 frames a second. Two other frozen moments wobbled by more than that difference, because the phone kept changing its speed.
+- That is why the shader has two versions. A phone draws ground that may have holes in it more slowly all over, hole or no hole.
 - After an update of Unity's render pipeline, compare the first pass with Simple Lit's again, because it is a copy.
 
 The climb came first, and still does most of the work. This is how much of a run Radish's head would be behind a wall without the fading. The bot played 12 gardens of each map for up to 5 minutes, and never turned the camera, which a player can.
