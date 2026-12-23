@@ -38,7 +38,7 @@ namespace RadishRampage
         /// <summary>Whether the ground covers any of Radish, seen from the camera.</summary>
         public static bool Hides(in HeightField ground, float3 feet, float3 eye)
         {
-            const int samples = 40;
+            const int samples = 120;
             const float halfWidth = 0.35f;
             float2 towards = math.normalizesafe(eye.xz - feet.xz);
             var side = new float3(-towards.y, 0f, towards.x) * halfWidth;

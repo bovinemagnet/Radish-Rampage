@@ -16,7 +16,7 @@ Compost Canyon is the same toy box at sunset: striped walls of rotted layers, du
 | Distant things fade to the colour of the horizon | It gives depth, and hides where the garden ends |
 | The lawn is drawn 25 m further than the garden goes | Beside the fence the camera is past it, and would see where the world stops |
 | Nothing else stands in front of Radish. Trees between her and the camera, and vegetables, chests, scarecrows and thrown things right by it, shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
-| [A wall that hides Radish fades](#walls), just round her | She can always be seen, and the rest of the wall still shows where she cannot go |
+| [A wall that hides Radish fades](#walls), just round her | She is hardly ever out of sight, and the rest of the wall still shows where she cannot go |
 | Gold means "pick this up" | So no flower is yellow |
 
 ## Light
@@ -87,6 +87,8 @@ How it fades:
 - The hole is made of fine dots. A wall that was really see-through would have to be drawn after everything else.
 - It is the same size on the screen however near the camera the wall is, and it stops at the ground just in front of her feet.
 - It only opens when the ground covers some of her. Otherwise it would nibble at the hillside she runs along.
+- While she digs, it shows the mound of earth above her. She is never below the ground's surface, so it never opens onto the sky.
+- **It opens when it should.** The bot played 12 gardens of each map for up to 5 minutes, digging 130 tunnels. The hole opened one to four times a minute. Even zoomed right out, all of her was hidden with the hole less than half open for under 0.1% of play.
 - **It costs nothing that can be measured.** Four runs on the Galaxy S9+, with solid and fading walls taking turns every 10 seconds, gave 55.9 fps solid and 56.8 fading. Two of the runs fell in a slow spell. The other two gave 59.5 to 59.9 for both.
 - After an update of Unity's render pipeline, compare the first pass with Simple Lit's again, because it is a copy.
 

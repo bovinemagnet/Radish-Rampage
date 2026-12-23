@@ -67,6 +67,7 @@ namespace RadishRampage.Tests
             Assert.IsTrue(Hidden(p => p.y > -5f && p.y < -2f ? 6f : 0f), "a wall between them");
             Assert.IsFalse(Hidden(p => p.y > 2f ? 6f : 0f), "a wall behind her");
             Assert.IsTrue(Hidden(p => p.x > 0f && p.y > -5f && p.y < -2f ? 14f : 0f), "a wall that covers half of her");
+            Assert.IsTrue(Hidden(p => math.distance(p, new float2(0f, -3f)) < 0.1f ? 2.7f : 0f), "the tip of a corner");
             Assert.IsFalse(Hidden(p => p.x), "a hillside that she runs along");
             Assert.IsFalse(Hidden(p => p.y * 0.4f), "running uphill");
             Assert.IsFalse(Hidden(p => p.y * -0.4f), "running downhill");
