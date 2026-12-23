@@ -171,7 +171,8 @@ namespace RadishRampage.EditorTools
                 {
                     Need(move.WindUpSeconds > 0f && move.Seconds > 0f && move.Times > 0 && move.DizzySeconds > 0f, boss, $"{move.Trick}: needs wind-up seconds, seconds, times and dizzy seconds above 0");
                     if (move.Times > 1) Need(move.AgainSeconds > 0f, boss, $"{move.Trick}: happens more than once, so it needs again seconds above 0");
-                    if (move.Trick == BossTrick.Rush) Need(move.Speed > 0f, boss, $"{move.Trick}: needs a speed above 0");
+                    if (move.Trick == BossTrick.Rush || move.Trick == BossTrick.Burrow) Need(move.Speed > 0f, boss, $"{move.Trick}: needs a speed above 0");
+                    if (move.Trick == BossTrick.Burrow) Need(move.Seconds > Boss.SurfaceWarning * 2f, boss, $"{move.Trick}: needs more than {Boss.SurfaceWarning * 2f} seconds, because it stands still at the end");
                     if (move.Trick == BossTrick.Rush) continue;
                     Need(s.RingSpeed > 0f && s.RingReach > s.Radius, boss, $"{move.Trick}: sends out a ring, so it needs a ring speed, and a ring reach beyond its radius");
                     if (move.Trick == BossTrick.Leap) Need(move.Reach > 0f, boss, $"{move.Trick}: needs a reach above 0");

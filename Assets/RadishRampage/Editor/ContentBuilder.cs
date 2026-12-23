@@ -302,7 +302,7 @@ namespace RadishRampage.EditorTools
             Fill(enemies[6], () => enemies[6].Mesh, m => enemies[6].Mesh = m, GardenArt.Chilli);
             Fill(enemies[6], () => enemies[6].Leaves.Mesh, m => enemies[6].Leaves.Mesh = m, GardenArt.Fire);
 
-            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox() };
+            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() };
 
             BunnyData[] bunnies =
             {
@@ -421,6 +421,36 @@ namespace RadishRampage.EditorTools
             Fill(boss, () => moves[0].Ready, m => moves[0].Ready = m, AnimalArt.FoxCrouching);
             Fill(boss, () => moves[1].Ready, m => moves[1].Ready = m, AnimalArt.FoxCoiled);
             Fill(boss, () => moves[1].Doing, m => moves[1].Doing = m, AnimalArt.FoxSwishing);
+            return boss;
+        }
+
+        private static BossData Ferret()
+        {
+            var boss = Load<BossData>("The Ferret", b =>
+            {
+                b.Title = "The Ferret";
+                b.Hello = "He digs too! Run from the wobbly molehill!";
+                b.Ending = "The Ferret has gone to sleep in his own hole";
+                b.Salad = Sculptor.Palette[(int)Swatch.Mud];
+                b.Steps = new Mesh[2];
+                b.Stats = new BossStats
+                {
+                    Health = 1900f, Radius = 1.3f, Speed = 5f, StalkSeconds = 1.3f, RingSpeed = 9f, RingReach = 9f, Crumbs = 60,
+                    Moves = new[]
+                    {
+                        new BossMove { Trick = BossTrick.Burrow, WindUpSeconds = 0.9f, Seconds = 2.2f, Speed = 11f, Times = 2, AgainSeconds = 0.9f, DizzySeconds = 2f },
+                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 0.8f, Seconds = 0.28f, Speed = 13f, Times = 5, Zigzag = 70f, AgainSeconds = 0.45f, SkidSeconds = 0.1f, DizzySeconds = 1.6f }
+                    }
+                };
+            });
+            BossMove[] moves = boss.Stats.Moves;
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, AnimalArt.FerretStanding);
+            Fill(boss, () => boss.Steps[0], m => boss.Steps[0] = m, AnimalArt.FerretStretched);
+            Fill(boss, () => boss.Steps[1], m => boss.Steps[1] = m, AnimalArt.FerretHunched);
+            Fill(boss, () => boss.Nap, m => boss.Nap = m, AnimalArt.FerretNapping);
+            Fill(boss, () => moves[0].Ready, m => moves[0].Ready = m, AnimalArt.FerretDiving);
+            Fill(boss, () => moves[1].Ready, m => moves[1].Ready = m, AnimalArt.FerretBristling);
+            Fill(boss, () => moves[1].Doing, m => moves[1].Doing = m, AnimalArt.FerretDancing);
             return boss;
         }
 

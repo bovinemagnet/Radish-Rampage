@@ -11,7 +11,9 @@ namespace RadishRampage
         /// <summary>Runs in a straight line, to be stepped out of.</summary>
         Rush,
         /// <summary>Sends out a ring from where it stands.</summary>
-        Bark
+        Bark,
+        /// <summary>Digs after Radish, even through a tunnel of hers, then stops and comes up with a ring to jump over.</summary>
+        Burrow
     }
 
     [Serializable]
@@ -19,8 +21,8 @@ namespace RadishRampage
     {
         public BossTrick Trick;
         [Tooltip("The warning before it. Every move must have one.")] public float WindUpSeconds;
-        [Tooltip("How long the leap, the rush or the bark takes.")] public float Seconds;
-        [Tooltip("How fast a rush is, in metres a second.")] public float Speed;
+        [Tooltip("How long the leap, the rush, the bark or the burrow takes. A burrow stands still for the last 0.6.")] public float Seconds;
+        [Tooltip("How fast a rush or a burrow is, in metres a second.")] public float Speed;
         [Tooltip("Degrees to one side of Radish that a rush goes, and then to the other. The last always goes straight at her. 0 to go straight every time.")] public float Zigzag;
         [Tooltip("The furthest it can leap, in metres.")] public float Reach;
         [Tooltip("How many times in a row.")] public int Times;

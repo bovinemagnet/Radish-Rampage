@@ -23,6 +23,8 @@ namespace RadishRampage
         private const float RingThickness = 0.7f;
         private const float RingClearance = 0.5f;
         private const float FarAway = 30f;
+        /// <summary>A burrower stops dead for this long before it comes up, so there is time to run from the spot.</summary>
+        public const float SurfaceWarning = 0.6f;
         // It stops turning this long before a rush, so a sidestep works.
         private const float RushAim = 0.2f;
 
@@ -58,6 +60,12 @@ namespace RadishRampage
         public int Done { get; private set; }
         /// <summary>About to rush, or rushing.</summary>
         public bool IsRushing => (Mood == BossMood.WindUp || Mood == BossMood.Act) && Move.Trick == BossTrick.Rush;
+        /// <summary>Burrowing. Nothing reaches it down there, and it touches nobody.</summary>
+        public bool IsUnder => Mood == BossMood.Act && Move.Trick == BossTrick.Burrow;
+        /// <summary>About to come up, right where it is.</summary>
+        public bool IsSurfacing => IsUnder && MoodLeft <= SurfaceWarning;
+        /// <summary>How near is too near when it comes up.</summary>
+        public float SurfaceReach => _stats.Radius + RingThickness + 0.3f;
         public float2 RingCentre { get; private set; }
         /// <summary>Radius of the shock ring, or 0 when there is none.</summary>
         public float RingRadius { get; private set; }
@@ -66,7 +74,7 @@ namespace RadishRampage
         /// <summary>Applies the frame's hits. Works like the swarm: one hit for each new serial.</summary>
         public void TakeHits(NativeArray<HitCircle> hits, NativeArray<int> hitCounts, float[] damageBySource)
         {
-            if (Mood == BossMood.Defeated) return;
+            if (Mood == BossMood.Defeated || IsUnder) return;
             for (int i = 0; i < hits.Length; i++)
             {
                 HitCircle hit = hits[i];
@@ -107,7 +115,7 @@ namespace RadishRampage
                     break;
 
                 case BossMood.Act:
-                    Act(ground, dt);
+                    Act(ground, radish, dt);
                     if (MoodLeft <= 0f) End();
                     break;
 
@@ -120,7 +128,7 @@ namespace RadishRampage
                     break;
             }
 
-            bool touched = Air < 1f && radishAir < _stats.Radius && math.distance(radish, Position) < _stats.Radius + 0.4f;
+            bool touched = !IsUnder && Air < 1f && radishAir < _stats.Radius && math.distance(radish, Position) < _stats.Radius + 0.4f;
             return SpreadRing(radish, radishAir, dt) || touched;
         }
 
@@ -154,8 +162,14 @@ namespace RadishRampage
             Enter(BossMood.Act, Move.Seconds);
         }
 
-        private void Act(in HeightField ground, float dt)
+        private void Act(in HeightField ground, float2 radish, float dt)
         {
+            if (Move.Trick == BossTrick.Burrow && !IsSurfacing)
+            {
+                float2 way = radish - Position;
+                Heading = math.normalizesafe(way, Heading);
+                Walk(ground, Heading * math.min(Move.Speed, math.length(way) / dt), dt);
+            }
             if (Move.Trick == BossTrick.Rush) Walk(ground, Heading * Move.Speed, dt);
             if (Move.Trick != BossTrick.Leap) return;
 
@@ -166,7 +180,7 @@ namespace RadishRampage
 
         private void End()
         {
-            if (Move.Trick == BossTrick.Leap)
+            if (Move.Trick == BossTrick.Leap || Move.Trick == BossTrick.Burrow)
             {
                 Air = 0f;
                 StartRing();

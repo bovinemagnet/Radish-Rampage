@@ -21,6 +21,8 @@ namespace RadishRampage.EditorTools
             public float Ears;
             public Vector3 Tail;
             public bool Asleep, Barking;
+            /// <summary>Tail like a bottle brush.</summary>
+            public bool Bristling;
         }
 
         private static readonly Vector3 HeadPlace = new Vector3(0f, 1.8f, 0.85f);
@@ -93,6 +95,45 @@ namespace RadishRampage.EditorTools
         public static Mesh FoxNapping() => Fox("FoxNapping", new Pose
         {
             Drop = 0.5f, FrontLegs = 84f, BackLegs = 84f, Head = new Vector3(0.1f, 0.5f, 1f), HeadTurn = new Vector3(8f, 25f, 6f), Tail = new Vector3(-94f, 128f, 0f), Asleep = true
+        });
+
+        private static readonly Vector3 FerretHead = new Vector3(0f, 1.12f, 1.12f);
+
+        public static Mesh FerretStanding() => Ferret("Ferret", 0.3f, new Pose { Head = FerretHead + new Vector3(0f, 0.12f, -0.05f), HeadTurn = new Vector3(-4f, 0f, 9f), Tail = new Vector3(-62f, 0f, -14f) });
+
+        /// <summary>He goes like a caterpillar in a hurry: long and flat, then all hunched up.</summary>
+        public static Mesh FerretStretched() => Ferret("FerretStretched", 0.02f, new Pose
+        {
+            FrontLegs = 62f, BackLegs = -58f, Head = FerretHead + new Vector3(0f, -0.2f, 0.25f), Tail = new Vector3(-88f, 0f, 0f)
+        });
+
+        public static Mesh FerretHunched() => Ferret("FerretHunched", 0.62f, new Pose
+        {
+            FrontLegs = -34f, BackLegs = 40f, Head = FerretHead + new Vector3(0f, 0.02f, -0.12f), Tail = new Vector3(-72f, 0f, 0f)
+        });
+
+        /// <summary>Nose down and bottom up: about to dig.</summary>
+        public static Mesh FerretDiving() => Ferret("FerretDiving", 0.3f, new Pose
+        {
+            Tip = 30f, FrontLegs = 74f, BackLegs = -26f, Head = new Vector3(0f, 0.42f, 1.02f), HeadTurn = new Vector3(48f, 0f, 0f), Tail = new Vector3(-18f, 0f, 0f)
+        });
+
+        /// <summary>Back up and tail like a bottle brush, which is how a real one says "come and play".</summary>
+        public static Mesh FerretBristling() => Ferret("FerretBristling", 0.78f, new Pose
+        {
+            FrontLegs = 14f, BackLegs = -14f, Head = FerretHead + new Vector3(0.1f, 0.1f, -0.15f), HeadTurn = new Vector3(0f, 0f, 24f), Tail = new Vector3(-14f, 0f, 0f), Bristling = true
+        });
+
+        /// <summary>The war dance: sideways, with every foot off the ground.</summary>
+        public static Mesh FerretDancing() => Ferret("FerretDancing", 0.7f, new Pose
+        {
+            Drop = -0.4f, Tip = -8f, FrontLegs = 48f, BackLegs = 44f, Head = FerretHead + new Vector3(-0.2f, 0.5f, -0.1f), HeadTurn = new Vector3(-16f, 0f, -26f), Tail = new Vector3(-24f, 40f, 0f), Bristling = true
+        });
+
+        /// <summary>Flat out, like a sock that somebody dropped.</summary>
+        public static Mesh FerretNapping() => Ferret("FerretNapping", 0.05f, new Pose
+        {
+            Drop = 0.36f, FrontLegs = 86f, BackLegs = 86f, Head = new Vector3(0.12f, 0.38f, 1f), HeadTurn = new Vector3(8f, 28f, 8f), Tail = new Vector3(-92f, 120f, 0f), Asleep = true
         });
 
         /// <summary>One of the letters that float up from somebody fast asleep. It looks along -Z.</summary>
@@ -214,6 +255,55 @@ namespace RadishRampage.EditorTools
                     .Cone(new Vector3(0f, -0.4f, 0f), 0.11f, 0.19f, 0.45f, Swatch.Carrot, 6)
                     .Cone(new Vector3(0f, -0.68f, 0f), 0.1f, 0.115f, 0.3f, Swatch.Black, 6)
                     .Ball(new Vector3(0f, -0.66f, 0.06f), new Vector3(0.14f, 0.1f, 0.2f), Swatch.Black, 1);
+        }
+
+        /// <summary>A sock with a face. The back bends up in the middle by as much as he is told to.</summary>
+        private static Mesh Ferret(string file, float hunch, Pose pose)
+        {
+            var hips = new Vector3(0f, 0.5f, -0.7f);
+            Quaternion tip = Quaternion.Euler(pose.Tip, 0f, 0f), look = Quaternion.Euler(pose.HeadTurn);
+            Vector3 Body(float x, float y, float z) => hips + tip * (new Vector3(x, y, z) - hips) + Vector3.down * pose.Drop;
+
+            var ferret = new Sculptor();
+            for (int i = 0; i <= 4; i++)
+            {
+                float along = i / 4f, up = Mathf.Sin(along * Mathf.PI) * hunch;
+                ferret.At(Body(0f, 0.62f + up, Mathf.Lerp(-0.78f, 0.66f, along)), tip.eulerAngles).Ball(Vector3.zero, new Vector3(0.38f, 0.38f, 0.4f), Swatch.Cream, 2);
+            }
+            Vector3 shoulders = Body(0f, 0.7f, 0.62f), neck = pose.Head - shoulders;
+            ferret.At(shoulders, Quaternion.FromToRotation(Vector3.up, neck).eulerAngles).Cone(Vector3.zero, 0.34f, 0.3f, neck.magnitude, Swatch.Cream, 8);
+
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Leg(Body(side * 0.25f, 0.5f, 0.58f), pose.FrontLegs);
+                Leg(Body(side * 0.27f, 0.5f, -0.72f), pose.BackLegs);
+                ferret.At(pose.Head, pose.HeadTurn).Ball(new Vector3(side * 0.3f, 0.27f, -0.08f), new Vector3(0.14f, 0.15f, 0.08f), Swatch.Mud, 1);
+            }
+
+            float fluff = pose.Bristling ? 2f : 1f;
+            ferret.At(Body(0f, 0.7f, -1.05f), pose.Tail)
+                .Ball(new Vector3(0f, 0.38f, 0f), new Vector3(0.14f * fluff, 0.5f, 0.14f * fluff), Swatch.Mud, 1)
+                .Ball(new Vector3(0f, 0.84f, 0f), new Vector3(0.1f * fluff, 0.24f, 0.1f * fluff), Swatch.Black, 1)
+                .At(pose.Head, pose.HeadTurn)
+                .Ball(Vector3.zero, new Vector3(0.38f, 0.34f, 0.4f), Swatch.Cream, 2)
+                .Ball(new Vector3(0f, -0.1f, 0.32f), new Vector3(0.2f, 0.17f, 0.26f), Swatch.White, 1)
+                .Outline(Edge);
+
+            // The face goes on after the edge, so that it stays clean.
+            ferret.At(pose.Head, pose.HeadTurn).Ball(new Vector3(0f, -0.04f, 0.56f), new Vector3(0.08f, 0.07f, 0.06f), Swatch.Pink, 1);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                // A burglar's mask.
+                ferret.Ball(new Vector3(side * 0.17f, 0.07f, 0.24f), new Vector3(0.2f, 0.17f, 0.17f), Swatch.Mud, 1);
+                if (pose.Asleep) ferret.Box(new Vector3(side * 0.17f, 0.07f, 0.42f), new Vector3(0.16f, 0.04f, 0.06f), Swatch.Black);
+                else ferret.Ball(new Vector3(side * 0.17f, 0.1f, 0.36f), new Vector3(0.1f, 0.11f, 0.08f), Swatch.White, 1).Ball(new Vector3(side * 0.15f, 0.1f, 0.43f), new Vector3(0.05f, 0.07f, 0.03f), Swatch.Black, 1);
+            }
+            return ferret.Save($"{GardenArt.Folder}/{file}.asset");
+
+            void Leg(Vector3 hip, float forwards) =>
+                ferret.At(hip, new Vector3(-forwards, 0f, 0f))
+                    .Cone(new Vector3(0f, -0.42f, 0f), 0.12f, 0.19f, 0.42f, Swatch.Mud, 6)
+                    .Ball(new Vector3(0f, -0.42f, 0.07f), new Vector3(0.15f, 0.09f, 0.2f), Swatch.Mud, 1);
         }
     }
 }

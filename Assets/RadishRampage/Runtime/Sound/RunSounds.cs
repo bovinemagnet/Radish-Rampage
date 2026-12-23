@@ -129,6 +129,8 @@ namespace RadishRampage
             {
                 bool warns = boss.Mood == BossMood.WindUp && boss.Done == 0, barks = boss.Mood == BossMood.Act && boss.Move.Trick == BossTrick.Bark;
                 if (warns || barks) Play(run.BossKind.Title, MomentLoudness);
+                if (boss.IsUnder) Play(Noises.Dig, MomentLoudness);
+                else if (_mood == BossMood.Act && boss.Move.Trick == BossTrick.Burrow) Play(Noises.PopUp, MomentLoudness);
                 _mood = boss.Mood;
             }
 

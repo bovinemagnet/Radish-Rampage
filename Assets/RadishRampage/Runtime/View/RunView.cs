@@ -62,6 +62,7 @@ namespace RadishRampage
         private float _ridgeLeft;
         private bool _cavedIn;
         private float _nextEarth;
+        private float _nextBossEarth;
         private float _nextTear;
         private bool _leftEye;
         private MeshFilter _bossShape;
@@ -218,7 +219,7 @@ namespace RadishRampage
                     if (patch.Kind != kind || !_sight.Sees(OnGround(patch.Place))) continue;
                     // Fire licks, and a cloud breathes.
                     float height = leaves.Hurts ? 1f + 0.3f * math.sin(patch.Age * 19f + patch.Place.x * 5f) : 1f + 0.15f * math.sin(patch.Age * 4f);
-                    float size = leaves.Radius * math.max(0.01f, run.Grown(patch));
+                    float size = leaves.Radius * math.max(0.01f, run.Grown(patch) * OutOfTheWay(OnGround(patch.Place), leaves.Radius));
                     _matrices[count++] = Lying(patch.Place, size) * Matrix4x4.Scale(new Vector3(1f, height, 1f));
                 }
                 if (count > 0) Graphics.RenderMeshInstanced(draw, leaves.Mesh, 0, _matrices, count);
@@ -346,8 +347,17 @@ namespace RadishRampage
             }
 
             BossMove move = boss.Move;
-            if (_lastMood == BossMood.Act && boss.Mood != BossMood.Act && move.Trick == BossTrick.Leap) _camera.Shake(1f);
+            if (_lastMood == BossMood.Act && boss.Mood != BossMood.Act && (move.Trick == BossTrick.Leap || move.Trick == BossTrick.Burrow))
+            {
+                _camera.Shake(1f);
+                if (move.Trick == BossTrick.Burrow) Burst(boss.Position, EarthColour, 40, 1.8f);
+            }
             _lastMood = boss.Mood;
+            if (boss.IsUnder)
+            {
+                ShowBurrow(boss);
+                return;
+            }
 
             _bossClock += _driver.DeltaTime;
             bool rolls = kind.Steps.Length == 0;
@@ -394,6 +404,22 @@ namespace RadishRampage
             if (boss.Mood == BossMood.Defeated) Snore(_boss.TransformPoint(new Vector3(0f, 1.3f, 0.9f)), boss.Radius);
 
             if (boss.RingRadius > 0f) _bossRing.Show(_world.Ground, boss.RingCentre, boss.RingRadius, new Color(1f, 0.35f, 0.2f, 0.95f));
+            else _bossRing.Hide();
+        }
+
+        /// <summary>A molehill going along. Once it stops and shakes, the circle is where not to be.</summary>
+        private void ShowBurrow(Boss boss)
+        {
+            _boss.gameObject.SetActive(false);
+            float wobble = boss.IsSurfacing ? 0.3f * math.sin(Time.time * 45f) : 0.1f * math.sin(Time.time * 30f);
+            Graphics.RenderMesh(new RenderParams(_material) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true }, _molehill, 0, Lying(boss.Position, boss.Radius * (1.4f + wobble)));
+            _nextBossEarth -= _driver.DeltaTime;
+            if (_nextBossEarth <= 0f && _driver.Moving)
+            {
+                _nextBossEarth = EarthSeconds;
+                Burst(boss.Position, EarthColour, 4, boss.IsSurfacing ? 1.3f : 0.9f);
+            }
+            if (boss.IsSurfacing) _bossRing.Show(_world.Ground, boss.Position, boss.SurfaceReach, new Color(1f, 0.35f, 0.2f, 0.95f));
             else _bossRing.Hide();
         }
 

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f250030187e7241bdab21036f70a7f97, type: 3}
+  m_Name: The Ferret
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BossData
+  Title: The Ferret
+  Hello: He digs too! Run from the wobbly molehill!
+  Ending: The Ferret has gone to sleep in his own hole
+  FullGame: 0
+  Mesh: {fileID: 4300000, guid: ef96f36b554664d008fe6876fb2b4a54, type: 2}
+  Steps:
+  - {fileID: 4300000, guid: 8b2cd362488e34c89893be512060b368, type: 2}
+  - {fileID: 4300000, guid: c9ce508b982b74d59a3eeadd3f428683, type: 2}
+  Nap: {fileID: 4300000, guid: 782755f360e0749f480a67ecc9b39f4a, type: 2}
+  Salad: {r: 0.47843137, g: 0.32156864, b: 0.2, a: 1}
+  Stats:
+    Health: 1900
+    Radius: 1.3
+    Speed: 5
+    StalkSeconds: 1.3
+    RingSpeed: 9
+    RingReach: 9
+    Crumbs: 60
+    Moves:
+    - Trick: 3
+      WindUpSeconds: 0.9
+      Seconds: 2.2
+      Speed: 11
+      Zigzag: 0
+      Reach: 0
+      Times: 2
+      AgainSeconds: 0.9
+      SkidSeconds: 0
+      DizzySeconds: 2
+      Ready: {fileID: 4300000, guid: e3a30c0e9b471476186ce1d23e9437c1, type: 2}
+      Doing: {fileID: 0}
+    - Trick: 1
+      WindUpSeconds: 0.8
+      Seconds: 0.28
+      Speed: 13
+      Zigzag: 70
+      Reach: 0
+      Times: 5
+      AgainSeconds: 0.45
+      SkidSeconds: 0.1
+      DizzySeconds: 1.6
+      Ready: {fileID: 4300000, guid: d462931da94b84f0681b30c144093386, type: 2}
+      Doing: {fileID: 4300000, guid: 144183f1fb6c646ba8825b78ec15b0f4, type: 2}

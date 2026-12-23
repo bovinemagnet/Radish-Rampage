@@ -510,7 +510,8 @@ namespace RadishRampage
             return false;
         }
 
-        private bool BossIsUp => Boss != null && Boss.Mood != BossMood.Defeated;
+        /// <summary>There to be aimed at.</summary>
+        private bool BossIsUp => Boss != null && Boss.Mood != BossMood.Defeated && !Boss.IsUnder;
 
         /// <summary>Percentage points added to the chance of finding something to keep in a crate.</summary>
         public int ChestLuck => (int)math.round(CharmTotal(CharmStat.ChestLuck));
@@ -712,7 +713,7 @@ namespace RadishRampage
         {
             for (int i = 0; i < _swarm.Count; i++)
                 if (math.distancesq(_swarm.Positions[i], place) < DroppingTouch * DroppingTouch) return true;
-            return Boss != null && !BossBeaten && Boss.Air < 1f && math.distance(Boss.Position, place) < Boss.Radius + DroppingTouch;
+            return BossIsUp && Boss.Air < 1f && math.distance(Boss.Position, place) < Boss.Radius + DroppingTouch;
         }
 
         private void Heal(int hearts)
@@ -782,7 +783,12 @@ namespace RadishRampage
                 _crumbs.PullAll();
                 return;
             }
-            if (Boss.Step(_ground, LastSeen.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace)) Hurt();
+            // Everybody else looks for her at the hole, but somebody who digs can hear where she really is.
+            bool dug = Boss.IsUnder;
+            if (!Boss.Step(_ground, dug ? _radish.Position.xz : LastSeen.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace)) return;
+            // Coming up under her tunnel sends her up too.
+            if (dug && IsUnder) PopUp();
+            Hurt();
         }
 
         private void CollectDefeats()

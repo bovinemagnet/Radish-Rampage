@@ -14,9 +14,9 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | Settings (G17) | One page for help, tunnels, buttons and sound, from the title and from a pause |
 | [A better look](look.md) | Lawn, sky, trees, dark edges, and a Radish cut from the same blocks as everyone else |
 | The Dog | A second boss for the Allotment, who comes with the full game |
-| Compost Canyon | A second map, with its own look, its own vegetables and the Fox. It comes with the full game |
+| Compost Canyon | A second map, with its own look, its own vegetables, the Fox and the Ferret. It comes with the full game |
 
-**Still to do in this milestone:** the Ferret for the Canyon, the Midnight Greenhouse with the Cat and the Ride-On Mower, a real shop, and hats if there is time.
+**Still to do in this milestone:** the Midnight Greenhouse with the Cat and the Ride-On Mower, a real shop, and hats if there is time.
 
 ## The page for grown-ups
 
@@ -129,7 +129,7 @@ With the full game, a button on the title screen changes the map, and the garden
 | Map | What grows there | Behind the gate |
 | --- | --- | --- |
 | The Allotment (free) | Peas, Leeks, Sprouts | The Marrow's Big Brother, or the Dog with the full game |
-| Compost Canyon (full game) | Spuds, then Onions, then Chillies | The Fox |
+| Compost Canyon (full game) | Spuds, then Onions, then Chillies | The Fox, or the Ferret |
 
 - The choice is kept on the device. *Again!* stays on the map of the run that just ended.
 - A family seed is always the Allotment, so phones with and without the full game still match.
@@ -166,31 +166,41 @@ A boss goes round and round a list of moves. It follows Radish, warns, does its 
 | The Marrow's Big Brother | Leaps and lands with a ring, then rolls |
 | The Dog | Fetches: 3 rushes in a row, overshooting and skidding each time. Then 3 barks, each with a ring |
 | The Fox | Plays tag: 4 quick dashes, to one side of Radish, then the other, then straight at her. Then he swishes his tail round twice, each with a ring |
+| The Ferret | Digs after Radish and comes up under her with a ring, twice. Then a war dance: 5 short hops from side to side |
 
-- The seed decides who is behind the gate. In the full game that is the Dog about half the time.
+- The seed decides who is behind the gate. With the full game, each map has two and either is as likely.
 - A family seed always has the Marrow, so phones with and without the full game still match.
-- An animal is never salad. A beaten Dog or Fox lies down where he is and snores, and he is still there in the Stampede. He does not count as a splat.
+- An animal is never salad. A beaten Dog, Fox or Ferret lies down where he is and snores, and he is still there in the Stampede. He does not count as a splat.
 
 From the bot:
 
 | | The Marrow | The Dog |
 | --- | --- | --- |
 | Gate opened at 5:00, the free game's things on offer | Beaten in 39 of 48 gardens | 41 of 48 |
-| The same, with the full game's things as well | 32 of 48 | 31 of 48 |
+| The same, with the full game's things as well | 30 of 48 | 31 of 48 |
 | Alone with him, 4 minutes in all, with only a stick | Hit 22 times dodging, 93 standing still | Hit 24 times dodging, 87 standing still |
 | Stick only, slow to react, with all the help | 8 of 8 | 8 of 8 |
 
 So he is no harder than the Marrow.
 
-The Fox was measured on his own map, with everything on offer:
+On the Canyon, with everything on offer:
 
-| | The Fox |
-| --- | --- |
-| Gate opened at 5:00 | Beaten in 9 of 12 gardens, most often in 15 to 40 s |
-| Alone with him, 4 minutes in all, with only a stick | Hit 7 times dodging, 126 standing still |
-| Stick only, slow to react, with all the help | 8 of 8 |
+| | The Fox | The Ferret |
+| --- | --- | --- |
+| Gate opened at 5:00 | Beaten in 31 of 48 gardens | 31 of 48 |
+| Alone with him, 4 minutes in all, with only a stick | Hit 7 times dodging, 126 standing still | Hit 7 times dodging, 100 standing still |
+| Stick only, slow to react, with all the help | 8 of 8 | 8 of 8 |
 
-In 3 of those 12 gardens the bot stands about on the way to the gate for a minute or more. In two of them it is at the foot of a wall. That is no hiding place: the crowd comes for her there, and overruns her about two minutes into the Stampede. So 9 of 12 is probably on the low side, and it is from only a few gardens.
+So the Canyon is about as hard as the Allotment. With only Spuds there it was easier, and the Fox was beaten in 40 of 48.
+
+In a few gardens the bot stands about on the way to the gate for a minute or more, so a person may do better. That is no hiding place: the crowd comes for her there, and overruns her about two minutes into the Stampede.
+
+**A tunnel does not hide Radish from the Ferret.** Everybody else looks for her at the hole, but he hears where she really is.
+
+- While he is under, nothing can hit him and he touches nobody. A molehill shows where he is.
+- He stops for the last 0.6 s. The molehill shakes, and a red circle shows where not to be.
+- The circle counts below ground too. If she is in it when he comes up, he sends her up as well, and it costs a heart.
+- Digging at every chance and doing nothing else gets her hit 16 times in two minutes, against 50 for standing still.
 
 ### The full game and the free one
 
@@ -199,7 +209,7 @@ The full game used to beat only 22 of 48 bosses, where the free game beat 40. Tw
 - **Four of the five paid weapons had no recipe.** Each took one of Radish's four slots and could never come to anything. Now every weapon has one. Recipes matter: the free game with none at all beats 15 of 24, not 20.
 - **The paid charms crowded out everything else.** With twice as much on the shelf, upgrades and the other half of a recipe came up less often. They now keep the share they have in the free game, however much is on offer. The free game deals the same cards as before.
 
-**The full game still wins less often: 63 of 96 fights against 80 of 96.** It now makes as many recipes, 143 against 151. No paid weapon is behind the rest. The charms that win least are Spring Boots (free), Slippery Soap and Angry Compost. The bot jumps only to clear a boss's rings and never sets out to slide, so it gets little from the first two, and Angry Compost is meant to bring a bigger crowd. Changing numbers to suit the bot could spoil them for people, so this needs players.
+**The full game still wins less often: 61 of 96 fights against 80 of 96, on the Allotment.** It now makes nearly as many recipes, 284 against 301. No paid weapon is behind the rest. The charms that win least are Spring Boots (free), Slippery Soap and Angry Compost. The bot jumps only to clear a boss's rings and never sets out to slide, so it gets little from the first two, and Angry Compost is meant to bring a bigger crowd. Changing numbers to suit the bot could spoil them for people, so this needs players.
 
 A Radish who never moves does a little better. Over 200 gardens the middle run went from 39 to 41 s, and those longer than 300 s from 12 to 15. The luckiest few last longer because of the new recipes: with the new way of dealing cards, 4 runs passed 480 s with the old six recipes and 12 with all ten. She always loses in the end, after 671 s at most.
 
@@ -207,12 +217,12 @@ Three of the new recipes fit in one run, because the carrots always have a slot.
 
 Three guesses were wrong, and are here to save somebody trying them again. It is not the length of the list alone, one weak paid weapon (adding any one of them to the free game wins 22 or 23 of 24), or the strong Acorn Sling (without it, the free game still wins 18 of 24).
 
-The bot has only just learnt to step out of a rush, so the figures in [milestone 4](milestone-4.md) are lower than it would manage now. It has since learnt not to shy away from a narrow way to the gate too. The figures out of 48 and 96 here are from before that.
+The bot has only just learnt to step out of a rush, so the figures in [milestone 4](milestone-4.md) are lower than it would manage now.
 
 ### How to change a boss, or add one
 
 1. In `Assets/RadishRampage/Content`, open a boss, or copy one.
-2. Its *Moves* are under *Stats*. Each is a *Leap*, a *Rush* or a *Bark*, with its own warning, length and rest. A new mix needs no code.
+2. Its *Moves* are under *Stats*. Each is a *Leap*, a *Rush*, a *Bark* or a *Burrow*, with its own warning, length and rest. A new mix needs no code.
 3. Give it a *Hello* that hints at how to dodge, an *Ending*, and a noise with its name.
 4. On a *Rush* that goes more than once, *Zigzag* is how many degrees to the side each one points. The last goes straight at her.
 5. For an animal, add two *Steps* and a *Nap*. Leave them empty for something that rolls and bursts.
