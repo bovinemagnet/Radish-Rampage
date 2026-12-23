@@ -13,6 +13,7 @@ namespace RadishRampage
         public const float Dt = 1f / 30f;
         private const int Directions = 16;
         private const float Speed = 7f;
+        private const float GrazingRoom = 4f;
 
         private readonly Run _run;
         private readonly HeightField _ground;
@@ -25,6 +26,8 @@ namespace RadishRampage
         /// <summary>When to walk into the boss gate, in seconds.</summary>
         public float SeekGateAt = float.MaxValue;
         public bool UsesButtons = true;
+        /// <summary>Stops to graze whenever nobody is near.</summary>
+        public bool Grazes;
 
         /// <summary>What hurt Radish, in order: a letter for the nearest enemy's name, or B for the boss.</summary>
         public string Hurts { get; private set; } = "";
@@ -99,8 +102,14 @@ namespace RadishRampage
             _heading = best;
 
             int close = 0;
+            float nearest = float.MaxValue;
             for (int i = 0; i < _run.Swarm.Count; i++)
-                if (math.distance(_run.Swarm.Positions[i], radish) < 5f) close++;
+            {
+                float distance = math.distance(_run.Swarm.Positions[i], radish);
+                nearest = math.min(nearest, distance);
+                if (distance < 5f) close++;
+            }
+            if (Grazes && nearest > GrazingRoom) return default;
 
             bool jump = _run.Boss != null && _run.Boss.RingRadius > 0f
                         && math.abs(math.distance(radish, _run.Boss.RingCentre) - _run.Boss.RingRadius - 2.2f) < 0.6f;

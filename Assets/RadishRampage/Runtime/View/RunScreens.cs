@@ -214,18 +214,22 @@ namespace RadishRampage
             _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
 
             _damage.Clear();
-            float most = 1f;
+            float most = math.max(1f, run.DroppingDamage);
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++) most = math.max(most, run.DamageBy(slot));
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
+                AddDamageRow(_driver.Content.Weapons[run.Loadout.Weapons[slot].Id].Title, run.DamageBy(slot));
+            if (run.DroppingDamage > 0f) AddDamageRow("Bunny poo", run.DroppingDamage);
+
+            void AddDamageRow(string name, float damage)
             {
                 var row = new VisualElement();
                 row.AddToClassList("damage-row");
-                row.Add(Text(_driver.Content.Weapons[run.Loadout.Weapons[slot].Id].Title, "damage-name"));
+                row.Add(Text(name, "damage-name"));
                 var track = new VisualElement();
                 track.AddToClassList("damage-track");
                 var bar = new VisualElement();
                 bar.AddToClassList("damage-bar");
-                bar.style.width = Length.Percent(100f * run.DamageBy(slot) / most);
+                bar.style.width = Length.Percent(100f * damage / most);
                 track.Add(bar);
                 row.Add(track);
                 _damage.Add(row);
@@ -295,6 +299,7 @@ namespace RadishRampage
             else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
             else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");
             else if ((events & RunEvents.ChestOpened) != 0) Banner(Describe(run.LastFind));
+            else if ((events & RunEvents.Plop) != 0 && run.DroppingsMade == 1) Banner("Plop! Someone will tread in that");
         }
 
         private string Describe(in Find find)

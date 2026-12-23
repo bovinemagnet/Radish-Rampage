@@ -58,3 +58,9 @@ MonoBehaviour:
     LoafSecondsPerHeart: 3
     ShrineRadius: 3
     ShrineSeconds: 2
+    GrazeDelay: 0.25
+    GrazeSeconds: 0.5
+    MostDroppings: 12
+    DroppingBlast: 2.6
+    DroppingDamage: 14
+    DroppingPush: 9

@@ -102,6 +102,13 @@ namespace RadishRampage.EditorTools
             .Box(new Vector3(0.85f, 1.2f, 0f), new Vector3(0.35f, 2.2f, 0.12f), Swatch.Cream)
             .Save($"{Folder}/Gate.asset");
 
+        public static Mesh Dropping() => new Sculptor()
+            .Ball(new Vector3(-0.15f, 0.13f, 0.02f), 0.16f, Swatch.Mud, 1)
+            .Ball(new Vector3(0.15f, 0.12f, 0.06f), 0.15f, Swatch.Mud, 1)
+            .Ball(new Vector3(0.01f, 0.13f, -0.16f), 0.15f, Swatch.Mud, 1)
+            .Ball(new Vector3(0f, 0.32f, 0f), 0.14f, Swatch.Mud, 1)
+            .Save($"{Folder}/Dropping.asset");
+
         public static Mesh Crate() => Box(new Sculptor())
             .Box(new Vector3(0f, 0.95f, 0f), new Vector3(1.5f, 0.2f, 1.1f), Swatch.Gold)
             .Box(new Vector3(0f, 0.6f, 0.56f), new Vector3(0.3f, 0.3f, 0.1f), Swatch.Gold)

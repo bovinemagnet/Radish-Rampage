@@ -10,7 +10,7 @@ namespace RadishRampage
     public sealed partial class Run
     {
         // Raise this whenever the order or meaning of anything below changes.
-        private const int SaveVersion = 1;
+        private const int SaveVersion = 2;
 
         /// <summary>
         /// Everything needed to carry on. Things in mid-air, such as thrown carrots, are left out: they are
@@ -28,6 +28,7 @@ namespace RadishRampage
             WriteItems(to, Loadout.Weapons, _content.Weapons);
             WriteItems(to, Loadout.Charms, _content.Charms);
             for (int slot = 0; slot < Loadout.SlotsPerKind; slot++) to.Write(DamageBy(slot));
+            to.Write(DroppingDamage);
 
             to.Write(Clock);
             to.Write((byte)Phase);
@@ -57,6 +58,10 @@ namespace RadishRampage
                 Write(to, crumb.Position);
                 to.Write(crumb.Worth);
             }
+
+            to.Write(DroppingsMade);
+            to.Write(_droppings.Count);
+            foreach (float2 dropping in _droppings) Write(to, dropping);
 
             to.Write(_content.Enemies.Length);
             foreach (EnemyData enemy in _content.Enemies) to.Write(enemy.name);
@@ -94,6 +99,7 @@ namespace RadishRampage
             Loadout = loadout;
             NativeArray<float> damage = _swarm.DamageBySource;
             for (int slot = 0; slot < Loadout.SlotsPerKind; slot++) damage[slot] = from.ReadSingle();
+            damage[DroppingSource] = from.ReadSingle();
 
             Clock = from.ReadSingle();
             Phase = (RunPhase)from.ReadByte();
@@ -117,6 +123,9 @@ namespace RadishRampage
             }
 
             for (int count = from.ReadInt32(); count > 0; count--) _crumbs.Drop(_ground, ReadFloat2(from), from.ReadInt32());
+
+            DroppingsMade = from.ReadInt32();
+            for (int count = from.ReadInt32(); count > 0; count--) _droppings.Add(ReadFloat2(from));
 
             var kinds = new byte[from.ReadInt32()];
             for (int i = 0; i < kinds.Length; i++)

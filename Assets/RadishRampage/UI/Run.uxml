@@ -39,7 +39,7 @@
             <ui:Button name="play" class="big-button" text="Play" />
             <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
         </ui:VisualElement>
-        <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide" />
+        <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Stop to graze" />
     </ui:VisualElement>
 
     <ui:VisualElement name="paused" class="layer overlay hidden">

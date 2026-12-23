@@ -61,7 +61,7 @@ namespace RadishRampage.Tests
             RunContent sturdy = Object.Instantiate(_content);
             sturdy.Tuning.Hearts = 60;
             using var run = new Run(sturdy, 6, Run.FullLength);
-            using (var bot = new RunBot(run) { SeekGateAt = 330f })
+            using (var bot = new RunBot(run) { SeekGateAt = 330f, Grazes = true })
                 bot.PlayUntil(() =>
                 {
                     run.StayForStampede();
@@ -93,6 +93,8 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(run.Swarm.Health[i], back.Swarm.Health[i], 0.1f);
             }
             Assert.AreEqual(run.Crumbs.Sum(c => c.Worth), back.Crumbs.Sum(c => c.Worth));
+            CollectionAssert.AreEqual(run.Droppings, back.Droppings);
+            Assert.AreEqual(run.DroppingDamage, back.DroppingDamage);
             Assert.AreEqual(run.GateOpen, back.GateOpen);
             Assert.AreEqual(run.BossBeaten, back.BossBeaten);
             if (run.GateOpen) Assert.AreEqual(run.Boss.Health, back.Boss.Health);

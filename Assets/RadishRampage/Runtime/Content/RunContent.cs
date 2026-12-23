@@ -21,6 +21,12 @@ namespace RadishRampage
         [Tooltip("Seconds of Loaf for each heart.")] public float LoafSecondsPerHeart;
         public float ShrineRadius;
         [Tooltip("Seconds inside a shrine's ring before it wakes.")] public float ShrineSeconds;
+        [Tooltip("Seconds of stillness before Radish starts to graze.")] public float GrazeDelay;
+        [Tooltip("Seconds of grazing for each dropping.")] public float GrazeSeconds;
+        [Tooltip("Droppings that can lie about at once. After that the oldest goes.")] public int MostDroppings;
+        [Tooltip("How far a bursting dropping reaches.")] public float DroppingBlast;
+        public float DroppingDamage;
+        public float DroppingPush;
 
         public static RunTuning Default => new RunTuning
         {
@@ -38,7 +44,13 @@ namespace RadishRampage
             LoafDelay = 2f,
             LoafSecondsPerHeart = 3f,
             ShrineRadius = 3f,
-            ShrineSeconds = 2f
+            ShrineSeconds = 2f,
+            GrazeDelay = 0.25f,
+            GrazeSeconds = 0.5f,
+            MostDroppings = 12,
+            DroppingBlast = 2.6f,
+            DroppingDamage = 14f,
+            DroppingPush = 9f
         };
     }
 

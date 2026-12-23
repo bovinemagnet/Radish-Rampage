@@ -1,0 +1,101 @@
+using NUnit.Framework;
+using RadishRampage.EditorTools;
+using Unity.Mathematics;
+using UnityEditor;
+using Object = UnityEngine.Object;
+
+namespace RadishRampage.Tests
+{
+    public class GrazingTests
+    {
+        private RunContent _content;
+
+        /// <summary>Everything as shipped, but the enemies are far too slow to arrive.</summary>
+        private RunContent _quiet;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            _quiet = Object.Instantiate(_content);
+            _quiet.Enemies = System.Array.ConvertAll(_content.Enemies, Object.Instantiate);
+            foreach (EnemyData enemy in _quiet.Enemies) enemy.Stats.Speed = 0.01f;
+        }
+
+        [Test]
+        public void G14_StoppingToGrazeLeavesDroppings()
+        {
+            using var run = new Run(_quiet, 1, Run.FullLength);
+            PlayTo(run, 0.2f, float2.zero);
+            Assert.IsFalse(run.IsGrazing);
+            Assert.AreEqual(0, run.Droppings.Count);
+
+            PlayTo(run, 2f, float2.zero);
+            Assert.IsTrue(run.IsGrazing);
+            int left = run.Droppings.Count;
+            Assert.That(left, Is.InRange(2, 5));
+
+            PlayTo(run, 4f, new float2(0f, 1f));
+            Assert.IsFalse(run.IsGrazing, "she only grazes while she stands still");
+            Assert.AreEqual(left, run.Droppings.Count);
+
+            PlayTo(run, 40f, float2.zero);
+            Assert.AreEqual(_content.Tuning.MostDroppings, run.Droppings.Count);
+        }
+
+        [Test]
+        public void G14_ADroppingBurstsUnderAnEnemyAndNeverHurtsRadish()
+        {
+            using var run = new Run(_quiet, 1, Run.FullLength);
+            while (run.Droppings.Count == 0) run.Step(default, RunBot.Dt);
+            float2 dropping = run.Droppings[0];
+            Assert.Less(math.distance(dropping, run.Radish.Position.xz), _content.Tuning.DroppingBlast, "close enough to hurt her, if it could");
+            int hearts = run.Hearts, defeats = run.Defeats;
+
+            run.Swarm.Add(0, dropping, 1f);
+            run.Step(default, RunBot.Dt);
+            Assert.AreEqual(RunEvents.DroppingBurst, run.Events & RunEvents.DroppingBurst);
+            Assert.AreEqual(1, run.Bursts.Count);
+            Assert.AreEqual(0, run.Droppings.Count);
+            Assert.AreEqual(defeats + 1, run.Defeats, "a fresh pea does not survive one");
+            Assert.AreEqual(hearts, run.Hearts);
+            Assert.Greater(run.DroppingDamage, 0f);
+        }
+
+        [Test]
+        public void G14_GrazingAllDayStillLoses([Values(1, 2, 3)] int seed)
+        {
+            using var run = new Run(_content, (ulong)seed, Run.FullLength);
+            while (run.Phase != RunPhase.Over && run.Clock < Run.FullLength)
+            {
+                if (run.Phase == RunPhase.Choosing) run.Choose(0);
+                run.Step(default, RunBot.Dt);
+            }
+            TestContext.WriteLine($"seed {seed}: stood still for {run.Clock:0} s, {run.Defeats} splats");
+            Assert.AreEqual(RunPhase.Over, run.Phase);
+        }
+
+        [Test]
+        public void G6_AGrazerCannotOutlastTheStampede([Values(1, 2)] int seed)
+        {
+            using var run = new Run(_content, (ulong)seed, Run.FullLength);
+            using var bot = new RunBot(run) { SeekGateAt = 300f, Grazes = true };
+            bot.PlayUntil(() =>
+            {
+                run.StayForStampede();
+                return run.Phase == RunPhase.Over;
+            }, 900f);
+            TestContext.WriteLine($"seed {seed}: grazed and ran for {run.Clock:0} s, {run.Defeats} splats, {run.DroppingsMade} droppings, damage {run.DroppingDamage:0} against {run.DamageBy(0):0} from the first weapon");
+            Assert.AreEqual(RunPhase.Over, run.Phase);
+        }
+
+        private static void PlayTo(Run run, float clock, float2 move)
+        {
+            while (run.Clock < clock)
+            {
+                if (run.Phase == RunPhase.Choosing) run.Choose(0);
+                run.Step(new RunInput { Move = move }, RunBot.Dt);
+            }
+        }
+    }
+}

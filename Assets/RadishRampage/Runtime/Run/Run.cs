@@ -37,7 +37,10 @@ namespace RadishRampage
         Stampede = 32,
         Healed = 64,
         ChestOpened = 128,
-        ShrineWoke = 256
+        ShrineWoke = 256,
+        /// <summary>Radish left a dropping behind.</summary>
+        Plop = 512,
+        DroppingBurst = 1024
     }
 
     public struct Splat
@@ -62,6 +65,7 @@ namespace RadishRampage
         private const int TwistSource = 4;
         private const int ThumpSource = 5;
         private const int ShoveSource = 6;
+        private const int DroppingSource = 7;
 
         private const ulong SpawnStream = 2;
         private const float LongestMotorStep = 1f / 60f;
@@ -70,6 +74,8 @@ namespace RadishRampage
         private const float LostDistance = 45f;
         private const float GateReach = 3f;
 
+        // Close enough for a vegetable to have trodden in it.
+        private const float DroppingTouch = 0.85f;
         private const float ChestReach = 2f;
         private const int ShrineCrowd = 14;
         private const float ShrineCrowdDistance = 11f;
@@ -83,6 +89,8 @@ namespace RadishRampage
         private readonly CrumbField _crumbs = new CrumbField();
         private Experience _experience = new Experience();
         private readonly List<Splat> _splats = new List<Splat>();
+        private readonly List<float2> _droppings = new List<float2>();
+        private readonly List<float2> _bursts = new List<float2>();
         private readonly float[] _bossDamage = new float[Swarm.Sources];
         private SeededRandom _spawns;
         private RabbitState _radish;
@@ -94,6 +102,8 @@ namespace RadishRampage
         private float _safe;
         private float _stillFor;
         private float _loafed;
+        private float _grazed;
+        private float2 _facing = new float2(0f, 1f);
         private float _thumpCharge = 1f;
         private bool _thumpFalling;
         private bool _shove;
@@ -169,6 +179,13 @@ namespace RadishRampage
         public float ThumpCharge => _thumpCharge;
         public bool IsSafe => _safe > 0f;
         public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
+        public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay;
+        /// <summary>Where Radish's droppings lie, oldest first.</summary>
+        public IReadOnlyList<float2> Droppings => _droppings;
+        /// <summary>Where droppings burst in the last step.</summary>
+        public IReadOnlyList<float2> Bursts => _bursts;
+        public int DroppingsMade { get; private set; }
+        public float DroppingDamage => _swarm.DamageBySource[DroppingSource] + _bossDamage[DroppingSource];
         public bool IsStampede => Difficulty.IsStampede(Clock, Length);
 
         public bool IsChestOpen(int chest) => _chestsOpened[chest];
@@ -195,6 +212,7 @@ namespace RadishRampage
             _dt = dt;
             Events = RunEvents.None;
             _splats.Clear();
+            _bursts.Clear();
             _swarm.Hits.Clear();
 
             bool wasStampede = IsStampede;
@@ -204,6 +222,8 @@ namespace RadishRampage
             MoveRadish(input, dt);
             Thump(input.Thump, dt);
             Loaf(input, dt);
+            Graze(dt);
+            BurstDroppings();
             if (_shove) Shove();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
@@ -378,6 +398,57 @@ namespace RadishRampage
             if (_loafed < _content.Tuning.LoafSecondsPerHeart) return;
             _loafed = 0f;
             Heal(1);
+        }
+
+        /// <summary>Standing still, she chews some grass. What goes in must come out.</summary>
+        private void Graze(float dt)
+        {
+            if (math.lengthsq(_radish.Velocity.xz) > 0.1f) _facing = math.normalize(_radish.Velocity.xz);
+            if (!IsGrazing)
+            {
+                _grazed = 0f;
+                return;
+            }
+
+            RunTuning rules = _content.Tuning;
+            _grazed += dt;
+            if (_grazed < rules.GrazeSeconds) return;
+            _grazed = 0f;
+
+            // Fanned out behind her, so a long graze leaves a scattering and not a single pile.
+            float angle = math.radians((DroppingsMade % 5 - 2) * 35f);
+            float distance = 0.9f + DroppingsMade % 3 * 0.75f;
+            math.sincos(angle, out float s, out float c);
+            float2 behind = -new float2(_facing.x * c - _facing.y * s, _facing.x * s + _facing.y * c);
+            if (_droppings.Count >= rules.MostDroppings) _droppings.RemoveAt(0);
+            _droppings.Add(_radish.Position.xz + behind * distance);
+            DroppingsMade++;
+            Events |= RunEvents.Plop;
+        }
+
+        private void BurstDroppings()
+        {
+            RunTuning rules = _content.Tuning;
+            for (int i = _droppings.Count - 1; i >= 0; i--)
+            {
+                float2 place = _droppings[i];
+                if (!IsTroddenIn(place)) continue;
+                _droppings.RemoveAt(i);
+                _bursts.Add(place);
+                Events |= RunEvents.DroppingBurst;
+                AddHit(new HitCircle
+                {
+                    Centre = place, Radius = rules.DroppingBlast, Damage = rules.DroppingDamage * Difficulty.HealthScale(Clock, Length),
+                    Push = rules.DroppingPush, Stun = 0.4f, Source = DroppingSource, Serial = NextSerial()
+                });
+            }
+        }
+
+        private bool IsTroddenIn(float2 place)
+        {
+            for (int i = 0; i < _swarm.Count; i++)
+                if (math.distancesq(_swarm.Positions[i], place) < DroppingTouch * DroppingTouch) return true;
+            return Boss != null && !BossBeaten && Boss.Air < 1f && math.distance(Boss.Position, place) < Boss.Radius + DroppingTouch;
         }
 
         private void Heal(int hearts)

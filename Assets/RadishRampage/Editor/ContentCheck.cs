@@ -78,6 +78,9 @@ namespace RadishRampage.EditorTools
                 foreach (MapPieceData piece in content.Map.Pieces) CheckPiece(piece, false);
             }
 
+            RunTuning rules = content.Tuning;
+            Need(rules.GrazeSeconds > 0f && rules.MostDroppings > 0 && rules.DroppingBlast > 0f && rules.DroppingDamage > 0f, content, "needs graze seconds, most droppings, blast and damage above 0");
+
             Need(content.Boss != null, content, "has no boss");
             if (content.Boss != null)
             {

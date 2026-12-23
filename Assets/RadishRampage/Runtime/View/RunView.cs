@@ -12,12 +12,16 @@ namespace RadishRampage
         private const int BitsPerSplat = 9;
         private const float MoveRingSeconds = 0.35f;
 
+        private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
+        private static readonly Color PooColour = new Color(0.42f, 0.27f, 0.15f);
+
         [SerializeField] private RunDriver _driver;
         [SerializeField] private HillWorld _world;
         [SerializeField] private FollowCamera _camera;
         [SerializeField] private TouchOverlay _overlay;
         [SerializeField] private Material _material;
         [SerializeField] private Mesh _crumbMesh;
+        [SerializeField] private Mesh _dropping;
         [SerializeField] private Mesh _chest;
         [SerializeField] private Mesh _openChest;
         [SerializeField] private Mesh _shrine;
@@ -58,6 +62,7 @@ namespace RadishRampage
             DrawCrowd(run, draw);
             DrawProjectiles(run, draw);
             DrawCrumbs(run, draw);
+            DrawDroppings(run, draw);
             DrawChests(run, draw);
             DrawShrines(run, draw);
             ShowGate(run);
@@ -121,6 +126,19 @@ namespace RadishRampage
                 _matrices[i] = Matrix4x4.TRS(new Vector3(crumb.Position.x, crumb.Height + bob, crumb.Position.y), Quaternion.Euler(0f, Time.time * 120f + i * 40f, 0f), Vector3.one * size);
             }
             if (count > 0) Graphics.RenderMeshInstanced(draw, _crumbMesh, 0, _matrices, count);
+        }
+
+        private void DrawDroppings(Run run, in RenderParams draw)
+        {
+            int count = run.Droppings.Count;
+            for (int i = 0; i < count; i++)
+            {
+                float2 p = run.Droppings[i];
+                // A little throb, to say that these are not just for show.
+                float size = 1f + 0.12f * math.sin(Time.time * 7f + i * 1.3f);
+                _matrices[i] = Matrix4x4.TRS(new Vector3(p.x, _world.Ground.Height(p), p.y), Quaternion.Euler(0f, p.x * 97f + p.y * 53f, 0f), Vector3.one * size);
+            }
+            if (count > 0) Graphics.RenderMeshInstanced(draw, _dropping, 0, _matrices, count);
         }
 
         private void DrawChests(Run run, in RenderParams draw)
@@ -219,6 +237,12 @@ namespace RadishRampage
             if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke)) != 0) _camera.Shake(1f);
             if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
             if ((events & RunEvents.Twist) != 0) StartMoveRing(_driver.Content.Tuning.TwistRadius, 0f);
+            if ((events & RunEvents.Plop) != 0) Burst(run.Radish.Position.xz, GrassColour, 5, 0.6f);
+            foreach (float2 burst in run.Bursts)
+            {
+                _camera.Shake(0.25f);
+                Burst(burst, PooColour, 26, 1.5f);
+            }
 
             int shown = 0;
             foreach (Splat splat in run.Splats)

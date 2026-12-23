@@ -11,6 +11,7 @@ namespace RadishRampage
         /// <summary>Seconds that passed for Radish this frame: 0 while a card or menu is open.</summary>
         public virtual float DeltaTime => Time.deltaTime;
         public virtual bool IsLoafing => false;
+        public virtual bool IsGrazing => false;
         public virtual bool IsFlopped => false;
         /// <summary>True just after a hit, while nothing can hurt her.</summary>
         public virtual bool IsWobbling => false;

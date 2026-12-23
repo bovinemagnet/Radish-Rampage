@@ -33,6 +33,7 @@ namespace RadishRampage
         public override float WalkSpeed => _content.Rabbit.WalkSpeed;
         public override float DeltaTime => Moving || OnTitle || _run.Phase == RunPhase.Over ? Time.deltaTime : 0f;
         public override bool IsLoafing => _run.IsLoafing;
+        public override bool IsGrazing => _run.IsGrazing;
         public override bool IsFlopped => _run.Phase == RunPhase.Over && _run.Hearts <= 0;
         public override bool IsWobbling => _run.IsSafe && _run.Hearts > 0;
         public override RabbitEvents TakeEvents() => _run.TakeRadishEvents();

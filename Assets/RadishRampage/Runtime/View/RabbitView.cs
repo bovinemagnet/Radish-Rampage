@@ -62,6 +62,8 @@ namespace RadishRampage
             _body.localPosition = new Vector3(0f, lift, 0f);
             _body.localScale = new Vector3(wide, tall, wide);
             float lean = state.Sliding ? -18f : math.min(speed * 1.6f, 16f);
+            // Head down, munching.
+            if (_rabbit.IsGrazing) lean += 16f + math.sin(Time.time * 17f) * 5f;
             // A dramatic flop: a spin, then flat on her back.
             _flop = _rabbit.IsFlopped ? math.min(1f, _flop + dt * 1.6f) : 0f;
             float fall = math.smoothstep(0f, 1f, _flop);
