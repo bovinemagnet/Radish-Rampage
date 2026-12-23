@@ -263,6 +263,8 @@ namespace RadishRampage
                 Burst(burst, PooColour, 26, 1.5f);
             }
 
+            foreach (float2 pop in run.Pops) Burst(pop, Color.white, 6, 0.6f);
+
             int shown = 0;
             foreach (Splat splat in run.Splats)
             {

@@ -8,7 +8,8 @@ namespace RadishRampage.EditorTools
     internal enum Swatch
     {
         Pea, White, Black, Leaf, LeekWhite, LeekGreen, Marrow, MarrowStripe,
-        Carrot, Water, Mud, Gold, Wood, Red, Grey, Cream
+        Carrot, Water, Mud, Gold, Wood, Red, Grey, Cream,
+        Pink
     }
 
     /// <summary>Builds chunky flat-shaded meshes from balls, cones and boxes.</summary>
@@ -17,8 +18,12 @@ namespace RadishRampage.EditorTools
         public static readonly Color[] Palette =
         {
             Hex(0x5CAE40), Hex(0xF7F7EE), Hex(0x1A1F1A), Hex(0x38732E), Hex(0xEDF2D8), Hex(0x4C9A4A), Hex(0x3F7F3A), Hex(0xA9CC5B),
-            Hex(0xF2832B), Hex(0x5BB9EE), Hex(0x7A5233), Hex(0xFFC93C), Hex(0xA9743F), Hex(0xE0443E), Hex(0x9AA3A8), Hex(0xF3E3C0)
+            Hex(0xF2832B), Hex(0x5BB9EE), Hex(0x7A5233), Hex(0xFFC93C), Hex(0xA9743F), Hex(0xE0443E), Hex(0x9AA3A8), Hex(0xF3E3C0),
+            Hex(0xF2738C)
         };
+
+        /// <summary>Room for new colours. Changing this moves every colour, so every mesh must be made again.</summary>
+        public const int PaletteSlots = 32;
 
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Vector2> _uvs = new List<Vector2>();
@@ -112,7 +117,7 @@ namespace RadishRampage.EditorTools
         private void Add(Vector3 position, Swatch colour)
         {
             _vertices.Add(_place.MultiplyPoint3x4(position));
-            _uvs.Add(new Vector2(((int)colour + 0.5f) / Palette.Length, 0.5f));
+            _uvs.Add(new Vector2(((int)colour + 0.5f) / PaletteSlots, 0.5f));
         }
 
         private static Vector3 Ring(int i, int sides)

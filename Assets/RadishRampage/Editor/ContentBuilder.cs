@@ -48,6 +48,23 @@ namespace RadishRampage.EditorTools
                     w.Behaviour = WeaponBehaviour.Trail;
                     w.BonusRadius = 0.3f;
                     w.LevelOne = new WeaponStats { Damage = 8f, Cooldown = 0.3f, Count = 1, Radius = 1.1f, Lifetime = 3.2f, Tick = 0.5f };
+                }),
+                Weapon("Acorn Sling", garden, GardenArt.Acorn, w =>
+                {
+                    w.Blurb = "One hard hit from far away";
+                    w.BonusBlurb = "One more acorn!";
+                    w.Spin = 700f;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 26f, Cooldown = 1.5f, Count = 1, Spread = 10f, Radius = 0.45f, Speed = 28f, Range = 21f, Push = 6f, MaxHits = 1 };
+                }),
+                Weapon("Dandelion Puff", garden, GardenArt.DandelionSeed, w =>
+                {
+                    w.Blurb = "Drifting seeds that pop on whoever they touch";
+                    w.BonusBlurb = "One more seed!";
+                    w.DrawHeight = 0.8f;
+                    w.Spin = 120f;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 5f, Cooldown = 1.6f, Count = 3, Spread = 35f, Radius = 0.45f, Speed = 5f, Range = 12f, Push = 2f, MaxHits = 1, Blast = 1.9f };
                 })
             };
 
@@ -55,7 +72,9 @@ namespace RadishRampage.EditorTools
             {
                 Charm("Alarm Clock", garden, CharmStat.FireRate, 0.14f, "Weapons fire faster"),
                 Charm("Spring Boots", garden, CharmStat.Binky, 0.1f, "Higher binkies"),
-                Charm("Second Breakfast", garden, CharmStat.Hearts, 1f, "One more heart")
+                Charm("Second Breakfast", garden, CharmStat.Hearts, 1f, "One more heart"),
+                Charm("Lucky Foot", garden, CharmStat.ChestLuck, 8f, "Still attached. Better things in crates"),
+                Charm("Big Ears", garden, CharmStat.PickUp, 0.35f, "Collects crumbs from further away")
             };
 
             EnemyData[] enemies =
@@ -97,7 +116,7 @@ namespace RadishRampage.EditorTools
                 b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
                 b.Stats = new BossStats
                 {
-                    Health = 1600f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
+                    Health = 2400f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
                     SlamJumpSeconds = 0.7f, SlamReach = 9f, RingSpeed = 9f, RingReach = 15f,
                     RollSpeed = 15f, RollSeconds = 1.3f, DizzySeconds = 1.8f, Crumbs = 60
                 };

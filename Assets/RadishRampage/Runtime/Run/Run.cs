@@ -188,6 +188,8 @@ namespace RadishRampage
         public Experience Experience => _experience;
         public Swarm Swarm => _swarm;
         public IReadOnlyList<Projectile> Projectiles => _rack.Projectiles;
+        /// <summary>Where thrown things popped in the last step.</summary>
+        public IReadOnlyList<float2> Pops => _rack.Pops;
         public IReadOnlyList<Crumb> Crumbs => _crumbs.Crumbs;
         public IReadOnlyList<Splat> Splats => _splats;
         public float ThumpCharge => _thumpCharge;
@@ -212,6 +214,9 @@ namespace RadishRampage
 
         /// <summary>Total damage dealt by a weapon slot.</summary>
         public float DamageBy(int weaponSlot) => _swarm.DamageBySource[weaponSlot] + _bossDamage[weaponSlot];
+
+        /// <summary>The part of <see cref="DamageBy"/> that the boss took.</summary>
+        public float BossDamageBy(int weaponSlot) => _bossDamage[weaponSlot];
 
         public void Step(in RunInput input, float dt)
         {
@@ -343,6 +348,9 @@ namespace RadishRampage
             target = Boss.Position;
             return true;
         }
+
+        /// <summary>Percentage points added to the chance of finding something to keep in a crate.</summary>
+        public int ChestLuck => (int)math.round(CharmTotal(CharmStat.ChestLuck));
 
         private bool Has(Assists assist) => (_assists & assist) != 0;
 
@@ -498,7 +506,7 @@ namespace RadishRampage
         private void StepBoss()
         {
             if (Boss == null || BossBeaten) return;
-            Boss.TakeHits(_swarm.Hits.AsArray(), _bossDamage);
+            Boss.TakeHits(_swarm.Hits.AsArray(), _swarm.HitCounts.AsArray(), _bossDamage);
             if (Boss.Mood == BossMood.Defeated)
             {
                 BossBeaten = true;
@@ -514,10 +522,12 @@ namespace RadishRampage
 
         private void CollectDefeats()
         {
+            // What a Thump splats must not charge the next one, or in a big enough crowd she could Thump for ever.
+            float charge = (Events & RunEvents.Thump) != 0 ? 0f : 1f / _content.Tuning.ThumpDefeats;
             foreach (Defeat defeat in _swarm.Defeated)
             {
                 Defeats++;
-                _thumpCharge = math.min(1f, _thumpCharge + 1f / _content.Tuning.ThumpDefeats);
+                _thumpCharge = math.min(1f, _thumpCharge + charge);
                 _splats.Add(new Splat { Position = defeat.Position, Kind = defeat.Kind });
                 _crumbs.Drop(_ground, defeat.Position, _content.Enemies[defeat.Kind].Stats.Crumbs);
             }
@@ -526,7 +536,7 @@ namespace RadishRampage
 
         private void Eat()
         {
-            int levels = _experience.Add(_crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius, _dt));
+            int levels = _experience.Add(_crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius * (1f + CharmTotal(CharmStat.PickUp)), _dt));
             if (levels == 0) return;
             for (int level = _experience.Level - levels + 1; level <= _experience.Level; level++) _cardsToOpen.Enqueue(level);
             // Not for a Radish who has just flopped: that hit already landed.
@@ -562,7 +572,7 @@ namespace RadishRampage
                 if (_chestsOpened[i] || math.distance(_radish.Position.xz, Map.Chests[i]) > ChestReach) continue;
                 _chestsOpened[i] = true;
                 Events |= RunEvents.ChestOpened;
-                LastFind = Chests.Open(_seed, i, 0, Loadout, _content.Weapons.Length, _content.Charms.Length);
+                LastFind = Chests.Open(_seed, i, ChestLuck, Loadout, _content.Weapons.Length, _content.Charms.Length);
                 switch (LastFind.Kind)
                 {
                     case FindKind.Item:

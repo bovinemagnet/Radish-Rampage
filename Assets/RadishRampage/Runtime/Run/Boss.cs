@@ -56,13 +56,16 @@ namespace RadishRampage
         public float Radius => _stats.Radius;
 
         /// <summary>Applies the frame's hits. Works like the swarm: one hit for each new serial.</summary>
-        public void TakeHits(NativeArray<HitCircle> hits, float[] damageBySource)
+        public void TakeHits(NativeArray<HitCircle> hits, NativeArray<int> hitCounts, float[] damageBySource)
         {
             if (Mood == BossMood.Defeated) return;
-            foreach (HitCircle hit in hits)
+            for (int i = 0; i < hits.Length; i++)
             {
+                HitCircle hit = hits[i];
+                if (hit.MaxHits > 0 && hitCounts[i] >= hit.MaxHits) continue;
                 if (_lastSerials[hit.Source] >= hit.Serial || math.distance(hit.Centre, Position) > hit.Radius + _stats.Radius) continue;
                 _lastSerials[hit.Source] = hit.Serial;
+                hitCounts[i]++;
                 damageBySource[hit.Source] += math.min(hit.Damage, Health);
                 Health -= hit.Damage;
                 if (Health > 0f) continue;

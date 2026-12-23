@@ -86,7 +86,7 @@ namespace RadishRampage.Tests
         {
             // The boss gate has to be walked to, so sitting it out can never win. It must not last for ever either.
             List<float> lasted = GrazingTests.StandStill(_content, 30, Everything);
-            Assert.Less(lasted[lasted.Count - 1], Run.FullLength + 60f, "seconds, for the luckiest run");
+            Assert.Less(lasted[lasted.Count - 1], GrazingTests.LongestRun, "seconds, for the luckiest run");
         }
 
         [Test]

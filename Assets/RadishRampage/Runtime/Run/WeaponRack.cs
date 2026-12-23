@@ -29,14 +29,19 @@ namespace RadishRampage
         private readonly float[] _cooldowns = new float[Loadout.SlotsPerKind];
         private readonly float[] _ticks = new float[Loadout.SlotsPerKind];
         private readonly List<Projectile> _projectiles = new List<Projectile>(128);
+        private readonly List<Projectile> _toPop = new List<Projectile>();
+        private readonly List<float2> _pops = new List<float2>();
 
         public WeaponRack(WeaponData[] weapons) => _weapons = weapons;
 
         public IReadOnlyList<Projectile> Projectiles => _projectiles;
+        /// <summary>Where things popped in the last step.</summary>
+        public IReadOnlyList<float2> Pops => _pops;
 
         /// <summary>Adds this frame's hits to the swarm's list.</summary>
         public void Step(Run run, float fireRate, float dt)
         {
+            Pop(run);
             IReadOnlyList<HeldItem> held = run.Loadout.Weapons;
             for (int slot = 0; slot < held.Count; slot++)
             {
@@ -67,9 +72,29 @@ namespace RadishRampage
                 if (projectile.Stats.MaxHits == 0 || projectile.HitIndex < 0) continue;
                 projectile.HitsLeft -= run.HitsBy(projectile.HitIndex);
                 projectile.HitIndex = -1;
-                if (projectile.HitsLeft > 0) _projectiles[i] = projectile;
-                else _projectiles.RemoveAt(i);
+                if (projectile.HitsLeft > 0)
+                {
+                    _projectiles[i] = projectile;
+                    continue;
+                }
+                if (projectile.Stats.Blast > 0f) _toPop.Add(projectile);
+                _projectiles.RemoveAt(i);
             }
+        }
+
+        private void Pop(Run run)
+        {
+            _pops.Clear();
+            foreach (Projectile spent in _toPop)
+            {
+                _pops.Add(spent.Position);
+                run.AddHit(new HitCircle
+                {
+                    Centre = spent.Position, Radius = spent.Stats.Blast, Damage = spent.Stats.Damage, Push = spent.Stats.Push,
+                    Source = spent.Slot, Serial = run.NextSerial()
+                });
+            }
+            _toPop.Clear();
         }
 
         private bool Fire(Run run, int slot, WeaponBehaviour behaviour, in WeaponStats stats)
@@ -133,6 +158,9 @@ namespace RadishRampage
                 projectile.Returning = true;
                 projectile.Serial = run.NextSerial();
             }
+
+            // A pop is newer than the seeds still in the air, and would shield whoever it hit from them.
+            if (stats.MaxHits == 1) projectile.Serial = run.NextSerial();
 
             projectile.Position += projectile.Velocity * dt;
             projectile.Travelled += stats.Speed * dt;

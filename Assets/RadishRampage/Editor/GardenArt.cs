@@ -84,6 +84,22 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0.55f, 0f, 0.4f), new Vector3(0.22f, 0.07f, 0.28f), Swatch.Mud)
             .Save($"{Folder}/PawPrint.asset");
 
+        public static Mesh Acorn() => new Sculptor()
+            .Ball(new Vector3(0f, -0.1f, 0f), new Vector3(0.68f, 0.85f, 0.68f), Swatch.Wood)
+            .Ball(new Vector3(0f, 0.35f, 0f), new Vector3(0.82f, 0.42f, 0.82f), Swatch.Mud)
+            .Cone(new Vector3(0f, 0.7f, 0f), 0.12f, 0.08f, 0.32f, Swatch.Mud, 5)
+            .Save($"{Folder}/Acorn.asset");
+
+        public static Mesh DandelionSeed()
+        {
+            Sculptor seed = new Sculptor()
+                .Ball(new Vector3(0f, -0.95f, 0f), new Vector3(0.14f, 0.25f, 0.14f), Swatch.Mud, 0)
+                .Cone(new Vector3(0f, -0.8f, 0f), 0.05f, 0.05f, 0.95f, Swatch.Cream, 3);
+            for (int i = 0; i < 8; i++)
+                seed.At(new Vector3(0f, 0.1f, 0f), new Vector3(58f, i * 45f, 0f)).Cone(Vector3.zero, 0.04f, 0.2f, 0.95f, Swatch.White, 4);
+            return seed.Save($"{Folder}/DandelionSeed.asset");
+        }
+
         public static Mesh CrumbShape() => new Sculptor().Ball(Vector3.zero, new Vector3(0.16f, 0.2f, 0.16f), Swatch.Gold, 0).Save($"{Folder}/Crumb.asset");
 
         /// <summary>One scrap of salad. The particle system colours it.</summary>
@@ -183,6 +199,29 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0f, 0.22f, -0.3f), 0.18f, Swatch.Gold)
             .Save($"{Folder}/IconSecondBreakfast.asset");
 
+        /// <summary>The sole of a long rabbit's foot, toes up.</summary>
+        private static Mesh LuckyFoot()
+        {
+            Sculptor foot = new Sculptor()
+                .Ball(new Vector3(0f, -0.2f, 0f), new Vector3(0.5f, 0.85f, 0.35f), Swatch.White, 2)
+                .Ball(new Vector3(0f, -0.35f, 0.3f), new Vector3(0.27f, 0.42f, 0.1f), Swatch.Pink, 2);
+            for (int toe = -1; toe <= 1; toe++)
+            {
+                float up = toe == 0 ? 0.72f : 0.55f;
+                foot.Ball(new Vector3(toe * 0.36f, up, 0f), new Vector3(0.23f, 0.34f, 0.28f), Swatch.White, 2)
+                    .Ball(new Vector3(toe * 0.36f, up + 0.04f, 0.25f), new Vector3(0.11f, 0.16f, 0.07f), Swatch.Pink);
+            }
+            return foot.Save($"{Folder}/IconLuckyFoot.asset");
+        }
+
+        private static Mesh BigEars() => new Sculptor()
+            .Ball(new Vector3(0f, -0.75f, 0f), new Vector3(0.6f, 0.45f, 0.5f), Swatch.White, 2)
+            .At(new Vector3(-0.25f, -0.5f, 0f), new Vector3(0f, 0f, 14f))
+            .Ball(new Vector3(0f, 0.75f, 0f), new Vector3(0.28f, 0.85f, 0.16f), Swatch.White, 2).Ball(new Vector3(0f, 0.75f, 0.1f), new Vector3(0.16f, 0.66f, 0.1f), Swatch.Pink, 2)
+            .At(new Vector3(0.25f, -0.5f, 0f), new Vector3(0f, 0f, -14f))
+            .Ball(new Vector3(0f, 0.75f, 0f), new Vector3(0.28f, 0.85f, 0.16f), Swatch.White, 2).Ball(new Vector3(0f, 0.75f, 0.1f), new Vector3(0.16f, 0.66f, 0.1f), Swatch.Pink, 2)
+            .Save($"{Folder}/IconBigEars.asset");
+
         public static Texture2D Icon(string name, Material material)
         {
             (Mesh mesh, Vector3 turn) = name switch
@@ -190,6 +229,10 @@ namespace RadishRampage.EditorTools
                 "Carrot Boomerang" => (Carrot(), new Vector3(-35f, 125f, 0f)),
                 "Watering Can" => (Splash(), new Vector3(20f, 20f, 0f)),
                 "Muddy Paws" => (PawPrint(), new Vector3(-75f, 0f, 0f)),
+                "Acorn Sling" => (Acorn(), new Vector3(-20f, 0f, 25f)),
+                "Dandelion Puff" => (DandelionSeed(), new Vector3(-20f, 10f, 20f)),
+                "Lucky Foot" => (LuckyFoot(), new Vector3(0f, 200f, 0f)),
+                "Big Ears" => (BigEars(), new Vector3(0f, 180f, 0f)),
                 "Alarm Clock" => (AlarmClock(), new Vector3(0f, 200f, 0f)),
                 "Spring Boots" => (SpringBoots(), new Vector3(5f, 115f, 0f)),
                 "Second Breakfast" => (SecondBreakfast(), new Vector3(-38f, 0f, 0f)),
@@ -237,7 +280,7 @@ namespace RadishRampage.EditorTools
 
         public static Material GardenMaterial()
         {
-            Texture2D palette = Draw("GardenPalette", Sculptor.Palette.Length * 4, 4, (x, _) => Sculptor.Palette[x / 4], false);
+            Texture2D palette = Draw("GardenPalette", Sculptor.PaletteSlots * 4, 4, (x, _) => x / 4 < Sculptor.Palette.Length ? Sculptor.Palette[x / 4] : Color.black, false);
             return SaveMaterial("Garden", m =>
             {
                 m.SetTexture("_BaseMap", palette);

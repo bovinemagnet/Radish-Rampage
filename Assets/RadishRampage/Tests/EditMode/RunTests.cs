@@ -203,6 +203,23 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void WhatAThumpSplatsDoesNotChargeTheNextOne()
+        {
+            using var run = new Run(_content, 1, Run.FullLength);
+            int crowd = _content.Tuning.ThumpDefeats + 5;
+            for (int i = 0; i < crowd; i++)
+            {
+                math.sincos(i * math.PI2 / crowd, out float s, out float c);
+                run.Swarm.Add(0, run.Radish.Position.xz + new float2(c, s) * 5f, 1f);
+            }
+
+            run.Step(new RunInput { Thump = true }, RunBot.Dt);
+
+            Assert.GreaterOrEqual(run.Defeats, _content.Tuning.ThumpDefeats);
+            Assert.AreEqual(0f, run.ThumpCharge);
+        }
+
+        [Test]
         public void ThumpStunsTheCrowdThenRechargesFromDefeats()
         {
             using var run = new Run(_content, 2, Run.FullLength);
@@ -244,13 +261,18 @@ namespace RadishRampage.Tests
             using var run = new Run(_content, (ulong)seed, Run.FullLength);
             using var bot = new RunBot(run) { SeekGateAt = 300f };
             string line = "";
+            float woke = 0f;
             for (int minute = 1; minute <= 15 && run.Phase != RunPhase.Over; minute++)
             {
                 int until = minute * 60;
-                bot.PlayUntil(() => run.Clock >= until || run.Phase == RunPhase.Over || run.Phase == RunPhase.Won, 200f);
+                bot.PlayUntil(() =>
+                {
+                    if ((run.Events & RunEvents.BossWoke) != 0) woke = run.Clock;
+                    return run.Clock >= until || run.Phase == RunPhase.Over || run.Phase == RunPhase.Won;
+                }, 200f);
                 if (run.Phase == RunPhase.Won)
                 {
-                    line += $" [boss beaten {run.Clock:0}s]";
+                    line += $" [boss beaten {run.Clock:0}s, {run.Clock - woke:0}s after waking, by {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.BossDamageBy(i):0}"))}]";
                     run.StayForStampede();
                 }
                 line += $" | {run.Clock:0}s L{run.Experience.Level} h{run.Hearts}/{run.MaxHearts} n{run.Swarm.Count} k{run.Defeats}";

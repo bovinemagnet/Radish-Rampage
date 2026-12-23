@@ -10,7 +10,11 @@ namespace RadishRampage
         /// <summary>Higher binky. Amount is a share of the take-off speed.</summary>
         Binky,
         /// <summary>More hearts. Amount is whole hearts.</summary>
-        Hearts
+        Hearts,
+        /// <summary>Better finds in crates. Amount is percentage points.</summary>
+        ChestLuck,
+        /// <summary>Collects crumbs from further away. Amount is a share of the distance.</summary>
+        PickUp
     }
 
     [CreateAssetMenu(menuName = "Radish Rampage/Charm")]

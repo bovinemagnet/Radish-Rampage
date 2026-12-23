@@ -26,6 +26,7 @@ namespace RadishRampage
         [Tooltip("How far it flies before it stops or turns back.")] public float Range;
         public float Push;
         [Tooltip("Enemies it can hit before it is used up. 0 means no limit.")] public int MaxHits;
+        [Tooltip("When it is used up it pops, and hurts everything this close. 0 means no pop.")] public float Blast;
         [Tooltip("Comes back to Radish, hitting again on the way.")] public bool Returns;
         [Tooltip("Trail only: seconds each footprint lasts.")] public float Lifetime;
         [Tooltip("Trail only: seconds between hurts.")] public float Tick;

@@ -45,6 +45,9 @@ namespace RadishRampage.EditorTools
                 else Need(s.Lifetime > 0f && s.Tick > 0f, w, "needs lifetime and tick above 0");
             }
 
+            foreach (WeaponData w in content.Weapons)
+                if (w != null && w.LevelOne.Blast > 0f) Need(w.LevelOne.MaxHits > 0, w, "pops when it is used up, so it needs a most hits above 0");
+
             foreach (CharmData c in content.Charms)
             {
                 Need(c != null, content, "has an empty charm slot");

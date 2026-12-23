@@ -14,8 +14,9 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Grazing (G14) | Stop, and Radish chews grass and leaves droppings that burst when a vegetable treads in one |
 | Saves (G8) | An unfinished run waits on the title screen |
 | Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
+| Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
 
-**Still to do in this milestone:** dropping in a sound file, sliders for the numbers while playing, and the remaining Allotment weapons and charms.
+**Still to do in this milestone:** dropping in a sound file, and sliders for the numbers while playing.
 
 ## How to draw a map piece
 
@@ -45,6 +46,8 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 | Save file | Written beside the old one, then swapped in, with a checksum | A crash half way through a write leaves the last good save |
 | Droppings | A burst is one more circle in the list that weapons already use | No new kind of damage to test |
 | Slower vegetables | Enemies are given 70% of real time | One number slows walking, rolling, charging, the boss and his rings alike |
+| Recharging Thump | Vegetables splatted by a Thump do not charge the next one | In a big enough crowd each Thump paid for the next, and Radish could stand still for ever |
+| Boss health | 2,400, up from 1,600 | Four weapons beat him in about 20 seconds |
 | Help and seeds | Help never touches the map or the cards | Two phones with the same seed still match when one player has help |
 
 ## Balance, from the bot
@@ -53,11 +56,15 @@ These say the numbers are not broken. They do not say the game is fun.
 
 | Check | Result |
 | --- | --- |
-| Whole runs, 6 seeds | All beat the boss, at 417 to 651 s, and all flop before 15:00 |
-| Never moving, 30 seeds | The middle run lasts 34 s and the luckiest 211 s |
-| Never moving, with all the help | The middle run lasts about 290 s and the luckiest 472 s. It cannot win, because the gate has to be walked to |
+| Whole runs, 6 seeds, walking to the gate at 5:00 | 4 beat the boss, 22 to 69 s after he wakes. 2 flop to him. All flop before 15:00 |
+| Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 287 s, and the luckiest lasts 604 s |
+| Never moving, with all the help | The middle run lasts about 460 s and the luckiest 762 s. It cannot win, because the gate has to be walked to |
 | Stick only and slow to react | Beats 0 of 8 bosses without help, and 8 of 8 with it |
-| Every upgrade and all the help, starting in the Stampede | Flops at 372 to 411 s, where 15:00 is 420 s |
+| Every upgrade, starting in the Stampede | Flops at 98 to 127 s, or 157 to 230 s with all the help. 15:00 is 420 s |
+
+**Two limits were loosened for the new weapons.** These are test limits, not PRD ones. Both used to cap the luckiest run that never moves: 240 s without help and 540 s with it. Now it only has to end before 15:00, as every run must (G6). In its place, without help, 27 of the 30 runs must end within 300 s.
+
+The run that lasted 604 s ended with four weapons and four charms, all at level 5. If the kids find that standing still works, start there.
 
 The first version of grazing let a third of runs stand still for two minutes or more. Droppings now grow more slowly with the run, and Radish does not graze just after a hit.
 
@@ -70,8 +77,11 @@ The same test each time: a Galaxy S9+, the fullest build of the day, the Stamped
 | Milestone 3 | 60.1 fps | 23 of 5,409 | 0 | about 12.3 ms |
 | With maps, droppings and help | 56.6 fps | 175 of 4,533 | 72 | 16 to 17 ms |
 | After the changes below | 60.1 fps | 18 of 4,808 | 0 | about 12 ms |
+| With five weapons and five charms | 59.0 fps | 78 of 4,724 | 17 | 13 to 17 ms |
 
 Two things changed: only what the camera can see is drawn, and a shine setting that Unity kept switching back on is now off for good.
+
+**The last row is a little slower.** It is one run on a cool phone, with up to 41 things in the air at once, so the new weapons are the likely reason but not a proven one. A frame has 16.7 ms, so the GPU has no room to spare. Look at this again before adding more to the screen.
 
 **The cause of the slow run is not known.** Switching things off one at a time inside a single run gave readings too close together to say which change mattered, and a warm phone may have played a part. If it comes back, compare two whole builds at the same battery temperature.
 
