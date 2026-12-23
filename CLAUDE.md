@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Radish Rampage (working title) is a 3D survival roguelike for Android and iOS, made by a family with their children. `docs/prd/Radish_Rampage_PRD.md` is the source of truth for scope, requirement IDs (G1–G13), milestones and gates. Read it before designing any feature.
 
-**Current state:** the untouched Unity 6 Universal 3D (URP) template. There is no game code or test assembly yet, and `Assets/TutorialInfo` and `Assets/Readme.asset` are template leftovers. Work starts at PRD milestone 1 (movement and touch camera), then milestone 2 (300 enemies at the frame-rate target). Each milestone's gate must pass before anything is added.
+**Current state:** milestones 1 to 3 are built and playable on Android; `docs/design` records the design, the measurements and which gates still need people or devices. All game code is in `Assets/RadishRampage`. `Assets/TutorialInfo` and `Assets/Readme.asset` are template leftovers.
 
 ## Commands
 
@@ -27,12 +27,20 @@ unity test . --mode EditMode --filter "Namespace.Class.Method" --output Logs/one
 - Exit 8 means tests failed. Exit 6 means the run never completed, usually because of compile errors; look for `error CS` in `~/Library/Logs/Unity/Editor.log`.
 - `unity test` refuses to run while the project is open in an editor.
 - Tests need an assembly definition, and an assembly definition cannot reference the default `Assembly-CSharp`. Code that is to be tested therefore needs its own `.asmdef` too.
-- There is no build profile or build script yet, so there is no working mobile build command to document.
+- Balance is checked by a bot (`Runtime/Diagnostics/RunBot.cs`) that plays whole runs in `RunTests`. After changing a number, read its report in `Logs/editmode.xml`.
 
-## Planned architecture
+```bash
+# Android build, with the editor closed. Other methods: AndroidFeel, AndroidSwarm, AndroidBenchmark, AndroidRunBenchmark
+unity run . -- -buildTarget Android -executeMethod RadishRampage.EditorTools.PhoneBuild.AndroidRun -logFile Logs/build.log
+adb install -r Builds/radish-run.apk
+```
 
-These are PRD decisions, not yet implemented. The enemy design in particular is there from the first prototype because it is painful to retrofit.
+- Every APK has the same application ID, so installing one replaces the last.
+- Scenes, meshes, materials and icons are generated: change `SceneBuilder.cs` or `GardenArt.cs` and use the *Radish Rampage* menu, or the change is lost at the next rebuild. Files in `Assets/RadishRampage/Content` are never overwritten, so tune numbers there.
 
+## Architecture
+
+- **A run is a plain class.** `Run.Step` plays the whole game with no scene. `RunDriver` steps it in real time and the views in `Runtime/View` only draw it.
 - **Enemies are data, not GameObjects.** Positions and health live in arrays, updated by Burst-compiled jobs and drawn with GPU instancing. Only bosses are full GameObjects.
 - **One shared flow field** steers the whole crowd towards Radish. Do not use a path or NavMesh agent per enemy, even though the AI Navigation package is installed.
 - **Game rules are plain C#**, separate from scenes and MonoBehaviours: damage, level-up choices, unlocks and seeds, all covered by fast EditMode tests.

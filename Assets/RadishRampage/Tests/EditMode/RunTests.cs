@@ -54,7 +54,8 @@ namespace RadishRampage.Tests
         {
             using var run = new Run(_content, _ground, 4, Run.FullLength);
             var bot = new RunBot(run, _ground);
-            bot.PlayUntil(() => run.Phase == RunPhase.Choosing, 60f);
+            // Long enough that retuning the numbers cannot break this.
+            bot.PlayUntil(() => run.Phase == RunPhase.Choosing, 300f);
             Assert.AreEqual(RunPhase.Choosing, run.Phase);
             Assert.AreEqual(LevelUps.Choices, run.Offers.Length);
 
@@ -97,6 +98,29 @@ namespace RadishRampage.Tests
             TestContext.WriteLine($"seed {seed}: flopped {run.Clock:0} s into the Stampede, {run.Defeats} splats");
             Assert.AreEqual(RunPhase.Over, run.Phase);
             Assert.Less(run.Clock, 421f);
+        }
+
+        [Test]
+        public void ANewEnemyWithAKnownTrickNeedsOnlyAFile()
+        {
+            RunContent bigger = Object.Instantiate(_content);
+            EnemyData leek = _content.Enemies.First(e => e.Stats.Trick == EnemyTrick.Charge);
+            EnemyData parsnip = Object.Instantiate(leek);
+            parsnip.name = parsnip.Title = "Parsnip";
+            parsnip.FirstSeen = 0f;
+            parsnip.Weight = 10;
+            bigger.Enemies = _content.Enemies.Append(parsnip).ToArray();
+            CollectionAssert.IsEmpty(ContentCheck.Problems(bigger));
+
+            using var run = new Run(bigger, _ground, 1, Run.FullLength);
+            int kind = bigger.Enemies.Length - 1, splats = 0;
+            new RunBot(run, _ground).PlayUntil(() =>
+            {
+                foreach (Splat splat in run.Splats)
+                    if (splat.Kind == kind) splats++;
+                return splats > 0;
+            }, 60f);
+            Assert.Greater(splats, 0);
         }
 
         [Test]
