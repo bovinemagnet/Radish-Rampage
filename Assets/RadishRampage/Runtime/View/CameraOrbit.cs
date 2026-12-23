@@ -46,10 +46,13 @@ namespace RadishRampage
             float needed = eye.y;
             for (float ahead = 0f; ahead < 0.31f; ahead += 0.15f)
             {
+                float2 on = velocity * ahead;
+                // A wall in front stops her, so she will never be there.
+                if (ground.Height(focus.xz + on) > focus.y) break;
                 for (int i = 3; i <= samples; i++)
                 {
                     float t = i / (float)samples;
-                    float top = ground.Height(math.lerp(focus.xz, eye.xz, t) + velocity * ahead) + margin;
+                    float top = ground.Height(math.lerp(focus.xz, eye.xz, t) + on) + margin;
                     needed = math.max(needed, focus.y + (top - focus.y) / t);
                 }
             }

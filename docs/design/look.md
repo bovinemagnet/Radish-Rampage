@@ -60,8 +60,8 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 - **Measured again on 24 December**, with the Dog, the last four recipes and Spuds added: 60.0 fps twice, with 23 and 27 slow frames of about 4,800. A Stampede of nothing but Spuds gave 59.9 and 60.0.
 - **Compost Canyon**, with Onions, Chillies and up to 60 clouds and fires on the ground: 60.0, 60.0 and 59.8 fps, with 12, 13 and 38 slow frames of about 4,800.
 - **The Midnight Greenhouse**, in five runs: 57.2, 60.0, 60.0, 60.0 and 59.9 fps, with 134, 17, 10, 12 and 19 slow frames of about 4,800. The bad one came first, as it did with the Canyon. It is not from installing the game, because the 60.0 with 12 came straight after installing it again.
-- **Zoomed right out**, 12 m instead of 8, in the Midnight Greenhouse: 59.9, 60.0 and 59.8 fps, with 22, 16 and 22 slow frames of about 4,800. Switching between 8, 10 and 12 m every 10 seconds, over two runs, gave 60.0, 59.7 and 59.7.
-- **The phone has slow spells, and nobody knows why.** In one, any build drops to between 55 and 58 fps with 70 to 200 slow frames, the older 8 m one included. Taking the clouds, the fires and the scenery away made no difference. Installing the game does not cause it.
+- **Zoomed right out**, 12 m instead of 8, in the Midnight Greenhouse: ten runs. Five gave 59.7 to 60.0 fps. The other five fell in a slow spell, and gave 54.8, 55.2, 56.2, 56.7 and 58.3.
+- **The phone has slow spells, and nobody knows why.** In one, the game drops to between 55 and 58 fps with 70 to 200 slow frames. The older 8 m build has them too, at 57.2 and 57.7 fps in two of its six runs. Whether they are worse zoomed right out is not known. Taking the clouds, the fires and the scenery away made no difference. Installing the game does not cause it.
 - The link between the phone and the computer is a suspect, not a culprit. Restarting it on purpose, twice, gave 55.2 then 59.7, and 59.9 then 56.7. Of 13 runs timed around restarts, 6 were slow. All 6 came within about 6 minutes of one, but not every run that soon was slow.
 - **So one run is not enough.** Measure at least three times before changing anything, and run an older build beside the new one.
 - Measure with Unity closed. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
@@ -81,7 +81,9 @@ Radish's head is behind a wall for this much of a run. The bot played 12 gardens
 | Compost Canyon | 1.6% | 0.6% | 1.6% |
 | The Midnight Greenhouse | 1.8% | 1.0% | 1.8% |
 
-- The camera used to start climbing once a wall was in the way, and was always late. Now it looks 0.3 seconds ahead of her.
+- Only play counts. Once a run is won the game stands still, and so does whatever the camera sees.
+- The camera used to start climbing once a wall was in the way, and was always late. Now it looks 0.3 seconds ahead of her, but not past a wall that would stop her.
+- The price is that it climbs more than 1.5 m about twice a minute, where it used to be once.
 - At the usual distance she is never hidden for longer than 1.3 seconds at a time. Zoomed right out it is 2.1.
 - Looking further ahead helps no more, and keeps the camera higher than it needs to be.
 - A wall that turns see-through would close the rest of the gap. It is not built, because it is more to draw and to keep working, for about one second in a hundred.

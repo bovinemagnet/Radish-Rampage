@@ -49,6 +49,16 @@ namespace RadishRampage.Tests
             Assert.Greater(CameraOrbit.Climb(ground, focus, eye, new float2(9f, 0f)), 2f);
         }
 
+        [TestCase(1f, 7f)]
+        [TestCase(2f, 11f)]
+        public void RunningAtAWallDoesNotMakeTheCameraHop(float away, float speed)
+        {
+            using HeightField ground = TestGround.From(p => p.y >= away ? 6f : 0f);
+            float3 focus = new float3(0f, 1.4f, 0f), eye = new float3(0f, 4.6f, -7.3f);
+
+            Assert.AreEqual(0f, CameraOrbit.Climb(ground, focus, eye, new float2(0f, speed)), 1e-3f);
+        }
+
         [Test]
         public void ZoomingBringsHerCloserAndStopsAtBothEnds()
         {

@@ -351,6 +351,37 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TwoFingersSpreadOnTheCameraSideZoomInWithoutTurning([Values] bool leftHanded)
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Settings.LeftHanded = leftHanded;
+            driver.KeepSettings();
+            driver.Play(Run.FullLength);
+            yield return new WaitForSeconds(0.5f);
+            Transform eye = Camera.main.transform;
+            float turn = eye.eulerAngles.y;
+            float Away() => Vector3.Distance(eye.position, driver.State.Position + new float3(0f, 1.4f, 0f));
+            Vector2 At(float across) => new Vector2(Screen.width * (leftHanded ? 1f - across : across), Screen.height * 0.8f);
+
+            Touch(screen, 1, UnityEngine.InputSystem.TouchPhase.Began, At(0.7f));
+            Touch(screen, 2, UnityEngine.InputSystem.TouchPhase.Began, At(0.8f));
+            yield return null;
+            for (int i = 1; i <= 10; i++)
+            {
+                Touch(screen, 1, UnityEngine.InputSystem.TouchPhase.Moved, At(0.7f - i * 0.0015f));
+                Touch(screen, 2, UnityEngine.InputSystem.TouchPhase.Moved, At(0.8f + i * 0.0015f));
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.5f);
+            // The fingers end up 1.3 times as far apart.
+            Assert.AreEqual(CameraOrbit.Usual / 1.3f, Away(), 0.4f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(turn, eye.eulerAngles.y), 0.5f, "a pinch does not turn the camera");
+            InputSystem.RemoveDevice(screen);
+        }
+
+        [UnityTest]
         public IEnumerator TheWheelZoomsInPlayOnlyAndIsRemembered()
         {
             var mouse = InputSystem.AddDevice<Mouse>();
