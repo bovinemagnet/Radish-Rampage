@@ -21,7 +21,7 @@ MonoBehaviour:
     Health: 18
     Size: 1.25
     Crumbs: 3
-    Shield: 0.8
+    Shield: 0.7
     ChargeRange: 0
     WindUpSeconds: 0
     ChargeSpeed: 0

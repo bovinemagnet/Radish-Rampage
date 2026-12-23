@@ -312,7 +312,7 @@ namespace RadishRampage.EditorTools
                     e.Salad = Sculptor.Palette[(int)Swatch.Aubergine];
                     e.Weight = 4;
                     e.FirstSeen = 0.18f;
-                    e.Stats = new EnemyStats { Speed = 3.8f, Health = 18f, Size = 1.25f, Crumbs = 3, Shield = 0.8f };
+                    e.Stats = new EnemyStats { Speed = 3.8f, Health = 18f, Size = 1.25f, Crumbs = 3, Shield = 0.7f };
                 })
             };
             EnemyData[] allotment = { enemies[0], enemies[1], enemies[2] };

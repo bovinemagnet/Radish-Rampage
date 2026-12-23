@@ -153,7 +153,7 @@ With the full game, a button on the title screen changes the map, and the garden
 - A red ring shows where it will land. A second ring grows inside it, and fills it as the splat comes down.
 - There are never more than 3 in the air, however many Tomatoes there are. Keeping on the move is always enough.
 
-**Aubergine Knights** carry a saucepan lid. It stops 80% of the damage from weapons on the side the Knight is facing. It does not stop their push: he still slides back, and the lid is knocked aside for 0.18 s. There are three ways round it:
+**Aubergine Knights** carry a saucepan lid. It stops 70% of the damage from weapons on the side the Knight is facing. It does not stop their push: he still slides back, and the lid is knocked aside for 0.18 s. There are three ways round it:
 
 - Hit him from behind. Planted things and carrots on their way back do it by themselves.
 - Radish's own moves are not stopped at all: the twist, the thump, the droppings and, with soap, the slide.

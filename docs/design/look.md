@@ -56,7 +56,9 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 | **This look, as shipped** | **100%** | **4x** | **60.0 fps** | **12 of 4,807** |
 | This look, with soft shadows | 150% | 4x | 59.3 fps | 20 of 1,188 |
 
-- **Measured again on 24 December**, with the Dog, the last four recipes and Spuds added: 60.0 fps twice, with 23 and 27 slow frames of about 4,800. A Stampede of nothing but Spuds gave 59.9 and 60.0. Compost Canyon itself has not been on the phone yet.
+- **Measured again on 24 December**, with the Dog, the last four recipes and Spuds added: 60.0 fps twice, with 23 and 27 slow frames of about 4,800. A Stampede of nothing but Spuds gave 59.9 and 60.0.
+- **Compost Canyon**, with Onions, Chillies and up to 60 clouds and fires on the ground: 60.0, 60.0 and 59.8 fps, with 12, 13 and 38 slow frames of about 4,800.
+- **One run is not enough.** The first time that same build ran, it gave 57.1 fps and 142 slow frames. Taking the clouds, the fires and the scenery away made no difference to that, and later it was gone by itself. Nobody knows what the phone was doing. Measure three times before changing anything.
 - Measure with Unity closed. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
 - A slow frame took more than 16.9 ms. The first row and the shipped one are whole 90 second runs. The rest come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
 - The last row is there to show how much room is left. Soft shadows hardly show at this size, so they are off, which is kinder to the battery.
