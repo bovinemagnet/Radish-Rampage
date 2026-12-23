@@ -26,6 +26,35 @@ A test with the requirement's number in its name proves each one, unless the tab
 | G16 Digging | Should | Test | |
 | G17 Settings | Must | Test | |
 
+## Everything else the PRD asks for
+
+These lines of the PRD have no number, so they are easy to miss.
+
+| | Proved by | Still needs |
+| --- | --- | --- |
+| Radish's moves: jump and twist, slide, thump, dig, loaf, graze | A test for each | |
+| Vegetables burst into salad, and Radish flops and goes home in a wheelbarrow | Pictures. The wheelbarrow is only in the words on the end screen | |
+| A winner can stay for the Stampede to chase a high score | `BeatingTheBossWinsAndTheRunCanGoOn`, `TheMostSplatsInARunAreKeptOnTheDevice` | |
+| A stick where the thumb lands, and two buttons | Tests, with either hand | |
+| The camera drifts behind her, so nobody has to touch it | Test. The bot never touches it either | |
+| Walls and trees in front of her fade | [Tests for walls](look.md#walls), pictures for trees | |
+| Arrows for threats off the screen | Pictures | |
+| Buttons can be bigger, and swap sides | `G17_SettingsCountAtOnceAndAreRemembered` | |
+| Bluetooth controllers | A pretend controller plays every scene | A real one |
+| 10 weapons, 10 charms, 9 vegetables, 6 bosses, 3 maps, and which are free | Tests | |
+| Buying: behind a sum, never after a run, takes nothing away, can be restored | `TheFullGameIsSoldOnlyBehindASumAndTakesNothingAway` | A real shop |
+| A new vegetable or recipe needs only a file | Tests | |
+| A recording dropped in the folder is heard | Tests | |
+| Map pieces are checked for traps, and mistakes explained | Tests | |
+| Sliders work in the middle of a run | `SlidersChangeTheRunBeingPlayedAndTheNextOne` | |
+| A missing mesh, sound or number fails the build | Tests | |
+| Saves are on the device, versioned, and survive a crash | Tests | |
+| No analytics, ads or accounts | The packages are gone, and the Android build has no internet permission | The network recording |
+| One codebase for both shops | The Android build | **An iPhone build. Nobody has made one yet** |
+| Credits by nickname | | The nicknames |
+| 10 things in the game began as a child's idea | | The children's ideas |
+| 7 of 10 people play again, and a first-timer lasts 2 minutes | | 10 people |
+
 ## Gates that need people
 
 The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None of them is marked passed.
@@ -38,6 +67,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 
 ## Choices for the family
 
+- [ ] **What the score is.** The best score is the most splats in one run, because the number is on the screen all the time. It could be how long Radish lasts instead. Every map, every bunny and every kind of help counts the same
 - [ ] **How far out to zoom.** 12 m is the limit now. It runs a little slower than 8 m when the phone is already having a slow spell. The limit is `Furthest` in `CameraOrbit.cs`
 
 ## Phones

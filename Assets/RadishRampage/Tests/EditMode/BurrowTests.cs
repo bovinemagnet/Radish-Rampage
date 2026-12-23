@@ -53,6 +53,36 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void TheMostSplatsInARunAreKeptOnTheDevice()
+        {
+            Burrow burrow = Burrow.Load();
+            Assert.IsFalse(burrow.KeepBest(0), "nothing to be proud of");
+            Assert.IsTrue(burrow.KeepBest(12));
+            Assert.IsFalse(burrow.KeepBest(12), "only as good");
+            Assert.IsFalse(burrow.KeepBest(5));
+            Assert.AreEqual(12, Burrow.Load().Best);
+        }
+
+        [Test]
+        public void ABurrowFromBeforeBestScoresKeepsEverything()
+        {
+            using var stream = new MemoryStream();
+            using var to = new BinaryWriter(stream);
+            to.Write((byte)3);
+            to.Write(37);
+            to.Write(0);
+            to.Write(true);
+            to.Write(1);
+            to.Write(_content.Hats[0].name);
+            to.Write(_content.Hats[0].name);
+            SaveFile.Write(Path.Combine(SavedRun.Folder, "burrow.save"), stream.ToArray());
+
+            Burrow burrow = Burrow.Load();
+            Assert.AreEqual((37, true, 0), (burrow.Clover, burrow.HasFullGame, burrow.Best));
+            Assert.AreSame(_content.Hats[0], burrow.Wearing(_content));
+        }
+
+        [Test]
         public void CloverAndWhatItBoughtAreKeptOnTheDevice()
         {
             Burrow burrow = Burrow.Load();

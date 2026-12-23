@@ -166,6 +166,7 @@ namespace RadishRampage
             if (screen == null) return;
             if (screen == _cards) DealCards(run);
             if (screen == _won) _root.Q<Label>("won-title").text = $"{run.BossKind.Ending}!";
+            if (screen == _won) _root.Q<Label>("won-line").text = Splats(run, run.Defeats > _driver.Burrow.Best);
             if (screen == _over) SumUp(run);
             if (screen == _over) SaySeed("over-seed", run);
             if (screen == _paused) SaySeed("paused-seed", run);
@@ -389,11 +390,13 @@ namespace RadishRampage
             _driver.Run.Choose(index);
         }
 
+        private string Splats(Run run, bool best) => $"{run.Defeats} splats" + (best ? ", the best yet!" : $" (best {_driver.Burrow.Best})");
+
         private void SumUp(Run run)
         {
             _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
             string ending = run.BossBeaten ? run.BossKind.Ending : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
-            _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
+            _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {Splats(run, _driver.IsNewBest)}  ·  Level {run.Experience.Level}";
 
             var newHat = _root.Q<Label>("over-hat");
             newHat.style.display = _driver.NewHats.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;

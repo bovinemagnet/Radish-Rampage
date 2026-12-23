@@ -31,7 +31,7 @@ namespace RadishRampage
     public sealed class Burrow
     {
         // Only ever add to the end, so that every version reads every other. Nobody should lose what they have earned.
-        private const byte Version = 3;
+        private const byte Version = 4;
 
         private readonly HashSet<string> _bought = new HashSet<string>();
         private readonly HashSet<string> _hats = new HashSet<string>();
@@ -39,6 +39,9 @@ namespace RadishRampage
         private bool _hasFullGame;
 
         public int Clover { get; private set; }
+
+        /// <summary>The most splats in one run.</summary>
+        public int Best { get; private set; }
 
         /// <summary>Whether the full game has been bought. It opens the shelf to more things, which still cost Clover.</summary>
         public bool HasFullGame
@@ -82,6 +85,7 @@ namespace RadishRampage
             if (version < 3) return burrow;
             for (int count = from.ReadInt32(); count > 0; count--) burrow._hats.Add(from.ReadString());
             burrow._wearing = from.ReadString();
+            if (version >= 4) burrow.Best = from.ReadInt32();
             return burrow;
         }
 
@@ -134,6 +138,15 @@ namespace RadishRampage
             Save();
         }
 
+        /// <summary>Remembers the most splats in one run. True when this is more than ever before.</summary>
+        public bool KeepBest(int splats)
+        {
+            if (splats <= Best) return false;
+            Best = splats;
+            Save();
+            return true;
+        }
+
         public void Bank(int clover)
         {
             Clover += clover;
@@ -162,6 +175,7 @@ namespace RadishRampage
             to.Write(_hats.Count);
             foreach (string key in _hats) to.Write(key);
             to.Write(_wearing);
+            to.Write(Best);
             SavedRun.TryWrite(FilePath, stream.ToArray());
         }
     }

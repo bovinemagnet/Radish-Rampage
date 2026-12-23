@@ -196,6 +196,9 @@ namespace RadishRampage
         /// <summary>The hats that the last run earned for the first time.</summary>
         public HatData[] NewHats { get; private set; } = Array.Empty<HatData>();
 
+        /// <summary>Whether the run that has just ended had the most splats ever.</summary>
+        public bool IsNewBest { get; private set; }
+
         /// <summary>Changes hats, or goes without for null. Looks only, like the bunny.</summary>
         public void PutOn(HatData hat)
         {
@@ -218,6 +221,7 @@ namespace RadishRampage
         {
             _burrow.Bank(_run.Clover);
             NewHats = _burrow.Award(_content, _run);
+            IsNewBest = _burrow.KeepBest(_run.Defeats);
         }
 
         private void Use(Run run)

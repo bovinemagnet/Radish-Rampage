@@ -138,6 +138,7 @@
 
     <ui:VisualElement name="won" class="layer overlay hidden">
         <ui:Label name="won-title" class="heading" />
+        <ui:Label name="won-line" class="hint" />
         <ui:Label class="hint" text="You won. Go home a hero, or stay for the Stampede?" />
         <ui:VisualElement class="button-row">
             <ui:Button name="stay" class="big-button" text="Stay!" />

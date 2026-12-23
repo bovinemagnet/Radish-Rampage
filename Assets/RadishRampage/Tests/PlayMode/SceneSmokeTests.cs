@@ -328,6 +328,8 @@ namespace RadishRampage.Tests
             int earned = driver.Run.Clover;
             Assert.Greater(earned, 0);
             Assert.AreEqual(earned, driver.Burrow.Clover);
+            Assert.AreEqual(driver.Run.Defeats, driver.Burrow.Best);
+            StringAssert.Contains($"{driver.Run.Defeats} splats, the best yet!", Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("over-line").text);
 
             // A run thrown away half way pays too.
             driver.Play(Run.FullLength);
@@ -570,6 +572,7 @@ namespace RadishRampage.Tests
             var driver = Object.FindAnyObjectByType<RunDriver>();
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             driver.Burrow.HasFullGame = true;
+            driver.Burrow.KeepBest(99999);
             for (int i = 0; i < 60 && driver.Run.Phase != RunPhase.Won; i++)
             {
                 driver.Play(Run.FullLength);
@@ -583,11 +586,13 @@ namespace RadishRampage.Tests
 
             BossData kind = driver.Run.BossKind;
             Assert.AreEqual($"{kind.Ending}!", root.Q<Label>("won-title").text);
+            StringAssert.Contains($"{driver.Run.Defeats} splats (best 99999)", root.Q<Label>("won-line").text, "something to stay for");
             Assert.AreSame(kind.Nap, GameObject.Find("Boss").GetComponent<MeshFilter>().sharedMesh);
             driver.Run.GoHome();
             yield return null;
             yield return null;
             StringAssert.StartsWith(kind.Ending, root.Q<Label>("over-line").text);
+            StringAssert.Contains($"{driver.Run.Defeats} splats (best 99999)", root.Q<Label>("over-line").text);
         }
 
         [UnityTest]
