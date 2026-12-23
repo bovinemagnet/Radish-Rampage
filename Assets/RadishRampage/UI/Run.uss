@@ -214,6 +214,56 @@
     background-color: rgb(255, 224, 130);
 }
 
+/* For grown-ups */
+.grown-ups-button {
+    top: 130px;
+    min-width: 0;
+    height: 60px;
+    padding: 0 20px;
+    font-size: 25px;
+    border-bottom-width: 6px;
+    border-radius: 18px;
+}
+
+.page {
+    align-items: center;
+}
+
+.keys {
+    width: 700px;
+    margin-top: 10px;
+}
+
+.key {
+    width: 120px;
+}
+
+.offer-icons {
+    flex-direction: row;
+    margin-bottom: 16px;
+}
+
+.offer-icon {
+    width: 84px;
+    height: 84px;
+    margin: 0 6px;
+    border-radius: 20px;
+    background-color: rgb(255, 247, 226);
+}
+
+.offer-terms {
+    max-width: 1080px;
+    white-space: normal;
+    -unity-text-align: upper-center;
+    margin-bottom: 10px;
+}
+
+.offer-answer {
+    height: 34px;
+    color: rgb(255, 224, 130);
+    margin-bottom: 4px;
+}
+
 /* Clover, and what it buys */
 .clover-line {
     flex-direction: row;

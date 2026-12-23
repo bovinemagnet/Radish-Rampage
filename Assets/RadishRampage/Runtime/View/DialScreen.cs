@@ -4,14 +4,9 @@ using UnityEngine.UIElements;
 
 namespace RadishRampage
 {
-    /// <summary>Sliders for the family to balance the game with. They are never in a build for the stores.</summary>
+    /// <summary>Sliders for the family to balance the game with. Only a <see cref="FamilyBuild"/> has them.</summary>
     public sealed class DialScreen
     {
-#if UNITY_EDITOR || RADISH_SLIDERS
-        public const bool Allowed = true;
-#else
-        public const bool Allowed = false;
-#endif
         private const int Step = 10;
 
         private static readonly (Dial dial, string name)[] Names =

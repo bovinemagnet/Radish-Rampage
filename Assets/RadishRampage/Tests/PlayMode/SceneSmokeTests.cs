@@ -312,6 +312,86 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheFullGameIsSoldOnlyBehindASumAndTakesNothingAway()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var shop = new SlowShop();
+            driver.Shop = shop;
+            driver.Burrow.Bank(7);
+            Assert.IsTrue(root.Q("title").Contains(root.Q("title-grown-ups")), "the only way in is from the title screen");
+
+            yield return Submit("title-grown-ups");
+            Assert.AreEqual(DisplayStyle.None, root.Q("offer").resolvedStyle.display);
+            yield return Submit("key-1");
+            yield return Submit("gate-check");
+            Assert.AreEqual(DisplayStyle.None, root.Q("offer").resolvedStyle.display, "that was the wrong answer");
+            yield return DoTheSum(root);
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("offer").resolvedStyle.display);
+            StringAssert.Contains(shop.Price, root.Q<Button>("buy").text);
+
+            foreach (ShopAnswer no in new[] { ShopAnswer.CannotAsk, ShopAnswer.NotTheirs })
+            {
+                yield return Submit("restore");
+                Assert.IsFalse(root.Q<Button>("buy").enabledSelf, "one question at a time");
+                shop.Answer(no);
+                Assert.IsFalse(driver.Burrow.HasFullGame);
+                Assert.IsTrue(root.Q<Button>("buy").enabledSelf);
+            }
+
+            yield return Submit("buy");
+            Assert.IsFalse(driver.Burrow.HasFullGame, "the shop has not answered yet");
+            shop.Answer(ShopAnswer.Theirs);
+            Assert.IsTrue(driver.Burrow.HasFullGame);
+            Assert.AreEqual(7, driver.Burrow.Clover);
+            Assert.AreEqual(DisplayStyle.None, root.Q<Button>("buy").style.display.value, "nothing left to sell");
+
+            yield return Submit("offer-done");
+            yield return Submit("title-grown-ups");
+            Assert.AreEqual(DisplayStyle.None, root.Q("offer").resolvedStyle.display, "the sum comes first every time");
+        }
+
+        [UnityTest]
+        public IEnumerator TheBackButtonClosesAPageBeforeItUnpauses()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Play(Run.FullLength);
+            yield return null;
+            driver.Pause();
+            yield return null;
+            yield return Submit("paused-help");
+
+            yield return Press(GamepadButton.Start);
+            Assert.IsTrue(driver.Paused);
+            Assert.IsFalse(root.Q("paused").ClassListContains("hidden"));
+            yield return Press(GamepadButton.Start);
+            Assert.IsFalse(driver.Paused);
+        }
+
+        /// <summary>Answers when it is told to.</summary>
+        private sealed class SlowShop : IShop
+        {
+            private System.Action<ShopAnswer> _answered;
+
+            public string Price => "$1.23";
+            public void Buy(System.Action<ShopAnswer> answered) => _answered = answered;
+            public void Restore(System.Action<ShopAnswer> answered) => _answered = answered;
+            public void Answer(ShopAnswer answer) => _answered(answer);
+        }
+
+        private static IEnumerator DoTheSum(VisualElement root)
+        {
+            string[] words = { "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
+            string[] sum = root.Q<Label>("gate-question").text.TrimEnd('?').Split(' ');
+            int answer = (System.Array.IndexOf(words, sum[2]) + 6) * (System.Array.IndexOf(words, sum[4]) + 6);
+            foreach (char digit in answer.ToString()) yield return Submit($"key-{digit}");
+            yield return Submit("gate-check");
+        }
+
+        [UnityTest]
         public IEnumerator G10_FourWordsPlayTheSameGardenAgainAndAgain()
         {
             yield return Load("Run");

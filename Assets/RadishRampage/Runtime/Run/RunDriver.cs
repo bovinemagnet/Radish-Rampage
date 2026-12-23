@@ -29,6 +29,13 @@ namespace RadishRampage
         public Dials Dials { get; } = new Dials();
         public bool OnTitle { get; private set; } = true;
         public bool Paused { get; private set; }
+
+        /// <summary>Where the full game is bought.</summary>
+        public IShop Shop { get; set; } = new PretendShop();
+
+        /// <summary>Closes a page that is open over the game, and says whether there was one. The back button tries this first.</summary>
+        public Func<bool> ClosePage { get; set; }
+
         /// <summary>True on frames when the run has just taken a step.</summary>
         public bool Stepped { get; private set; }
 
@@ -173,7 +180,7 @@ namespace RadishRampage
 
         private void Update()
         {
-            if (_input.PausePressed)
+            if (_input.PausePressed && !(ClosePage?.Invoke() ?? false))
             {
                 if (Paused) CarryOn();
                 else Pause();

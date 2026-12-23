@@ -15,7 +15,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Saves (G8) | An unfinished run waits on the title screen |
 | Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
-| Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought, and there is no way to buy it yet |
+| Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought |
 | Full-game charms | Slippery Soap, Angry Compost, Giant Seeds, Extra Helping and Snooze Button, hidden in the same way |
 | Sounds | Every weapon, vegetable and move has a noise. They are computer-made stand-ins until the family records its own |
 | Sliders | Eight things to turn up or down in the middle of a run, from the pause screen |
@@ -98,7 +98,8 @@ The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and ch
 
 - Sliders go from 30% to 300%. They last from run to run, and closing the game puts them back.
 - More or tougher vegetables count from the next ones to arrive.
-- They are in Unity and in the Android build that the family plays. A build for the stores must leave out `RADISH_SLIDERS`, and then the button is not there.
+- Checked on a phone by touch: all eight fit, they drag with a thumb, and a change shows as soon as the run carries on. Android's back button pauses the run.
+- They are in Unity and in the Android build that the family plays. A build for the stores must leave out `RADISH_FAMILY`, and then the button is not there.
 - Two phones on the same family seed get different games if their sliders differ.
 
 ## How to add a weapon

@@ -43,6 +43,7 @@
         <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Stop to graze" />
         <ui:Button name="title-family" class="big-button quiet-button corner-button corner-left" text="Family seed" />
         <ui:Button name="title-help" class="big-button quiet-button short-button corner-button" text="Help" />
+        <ui:Button name="title-grown-ups" class="big-button quiet-button corner-button grown-ups-button" text="For grown-ups" />
         <ui:VisualElement name="picker" class="picker" picking-mode="Ignore">
             <ui:Button name="bunny-before" class="big-button quiet-button picker-button picker-before" />
             <ui:Label name="bunny-name" class="picker-name" picking-mode="Ignore" />
@@ -103,6 +104,33 @@
             <ui:Button name="seed-surprise" class="big-button quiet-button" text="Surprise me" />
             <ui:Button name="seed-undo" class="big-button quiet-button short-button" text="Undo" />
             <ui:Button name="seed-back" class="big-button quiet-button short-button" text="Back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="grown-ups" class="layer overlay hidden">
+        <ui:VisualElement name="gate" class="page">
+            <ui:Label name="gate-question" class="heading" />
+            <ui:Label name="gate-hint" class="hint" />
+            <ui:Label name="gate-typed" class="slot slot-full" />
+            <ui:VisualElement name="gate-keys" class="words keys" />
+            <ui:VisualElement class="button-row">
+                <ui:Button name="gate-check" class="big-button short-button" text="Go in" />
+                <ui:Button name="gate-undo" class="big-button quiet-button short-button" text="Undo" />
+                <ui:Button name="gate-back" class="big-button quiet-button short-button" text="Back" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="offer" class="page">
+            <ui:Label name="offer-title" class="heading" />
+            <ui:Label name="offer-what" class="hint" />
+            <ui:VisualElement name="offer-icons" class="offer-icons" />
+            <ui:Label class="hint offer-terms" text="One payment, for good. The new things join the Burrow, where Clover earns them like the rest. Clover is never sold, and nothing you have is lost." />
+            <ui:Label class="hint offer-terms" text="No ads, no accounts and no chat, and the game collects nothing about anybody." />
+            <ui:Label name="offer-answer" class="hint offer-answer" />
+            <ui:VisualElement class="button-row">
+                <ui:Button name="buy" class="big-button" />
+                <ui:Button name="restore" class="big-button quiet-button short-button" text="Restore" />
+                <ui:Button name="offer-done" class="big-button quiet-button short-button" text="Done" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 
