@@ -1,0 +1,516 @@
+using System;
+using System.Collections.Generic;
+using RadishRampage.Rules;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace RadishRampage
+{
+    public enum RunPhase
+    {
+        Playing,
+        /// <summary>A level-up card is open and nothing moves.</summary>
+        Choosing,
+        /// <summary>The boss is beaten: go home, or stay for the Stampede.</summary>
+        Won,
+        Over
+    }
+
+    public struct RunInput
+    {
+        /// <summary>Stick direction in world space, at most 1 long.</summary>
+        public float2 Move;
+        public bool ButtonHeld;
+        public bool Thump;
+    }
+
+    /// <summary>Things that happened in a step, for the views to celebrate.</summary>
+    [Flags]
+    public enum RunEvents
+    {
+        None = 0,
+        Hurt = 1,
+        Thump = 2,
+        Twist = 4,
+        BossWoke = 8,
+        BossBeaten = 16,
+        Stampede = 32,
+        Healed = 64
+    }
+
+    public struct Splat
+    {
+        public float2 Position;
+        /// <summary>Which enemy, or -1 for the boss.</summary>
+        public int Kind;
+    }
+
+    /// <summary>
+    /// One whole run with no scene attached, so a test can play eight minutes in a few seconds.
+    /// Each step is <see cref="Begin"/>, which leaves the crowd moving on worker threads, then
+    /// <see cref="Finish"/>, which gathers the results.
+    /// </summary>
+    public sealed class Run : IDisposable
+    {
+        public const int BossSplat = -1;
+        public const float FullLength = 480f;
+        public const float QuickHopLength = 240f;
+
+        // Weapon slots use sources 0 to 3.
+        private const int TwistSource = 4;
+        private const int ThumpSource = 5;
+        private const int ShoveSource = 6;
+
+        private const ulong GateStream = 1;
+        private const ulong SpawnStream = 2;
+        private const float LongestMotorStep = 1f / 60f;
+        private const float SpawnNear = 20f;
+        private const float SpawnFar = 32f;
+        private const float LostDistance = 45f;
+        private const float GateReach = 3f;
+
+        // Far from the start, on open ground, and mostly hidden behind the hill.
+        private static readonly float2[] GatePlaces =
+        {
+            new float2(-8f, 50f), new float2(38f, 46f), new float2(-50f, 14f), new float2(50f, -14f), new float2(-36f, 48f)
+        };
+
+        private readonly RunContent _content;
+        private readonly HeightField _ground;
+        private readonly ulong _seed;
+        private readonly Swarm _swarm;
+        private readonly WeaponRack _rack;
+        private readonly CrumbField _crumbs = new CrumbField();
+        private readonly Experience _experience = new Experience();
+        private readonly List<Splat> _splats = new List<Splat>();
+        private readonly float[] _bossDamage = new float[Swarm.Sources];
+        private SeededRandom _spawns;
+        private RabbitState _radish;
+        private JobHandle _step;
+        private bool _running;
+        private float _dt;
+        private int _serial;
+        private int _levelsToChoose;
+        private float _safe;
+        private float _stillFor;
+        private float _loafed;
+        private float _thumpCharge = 1f;
+        private bool _thumpFalling;
+        private bool _shove;
+        private float _spawnDebt;
+        private int _nextToCheck;
+
+        /// <param name="ground">Borrowed: the caller disposes it after the run.</param>
+        public Run(RunContent content, in HeightField ground, ulong seed, float length)
+        {
+            _content = content;
+            _ground = ground;
+            _seed = seed;
+            Length = length;
+            _spawns = new SeededRandom(seed, SpawnStream);
+            _radish = RabbitMotor.Spawn(ground, GreyHill.Start);
+
+            var kinds = new EnemyStats[content.Enemies.Length];
+            for (int i = 0; i < kinds.Length; i++) kinds[i] = content.Enemies[i].Stats;
+            _swarm = new Swarm(ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies);
+            _swarm.Aim(GreyHill.Start);
+            _rack = new WeaponRack(content.Weapons);
+            Loadout.Take(ItemKind.Weapon, 0);
+            Hearts = MaxHearts;
+
+            var places = new SeededRandom(seed, GateStream);
+            Gate = GatePlaces[places.NextInt(GatePlaces.Length)];
+        }
+
+        public float Length { get; }
+        public float Clock { get; private set; }
+        public RunPhase Phase { get; private set; } = RunPhase.Playing;
+        public Loadout Loadout { get; } = new Loadout();
+        public Offer[] Offers { get; private set; } = Array.Empty<Offer>();
+        public int Hearts { get; private set; }
+        public int MaxHearts => _content.Tuning.Hearts + (int)math.round(CharmTotal(CharmStat.Hearts));
+        public int Defeats { get; private set; }
+        public Boss Boss { get; private set; }
+        public bool BossBeaten { get; private set; }
+        /// <summary>Where the boss gate stands until it is opened.</summary>
+        public float2 Gate { get; }
+        public bool GateOpen => Boss != null;
+        public RunEvents Events { get; private set; }
+
+        public ref readonly RabbitState Radish => ref _radish;
+
+        /// <summary>Returns Radish's own moves since the last call, for her body to act out.</summary>
+        public RabbitEvents TakeRadishEvents()
+        {
+            RabbitEvents events = _radish.Events;
+            _radish.Events = RabbitEvents.None;
+            return events;
+        }
+
+        public RabbitTuning RabbitTuning
+        {
+            get
+            {
+                RabbitTuning tuning = _content.Rabbit;
+                tuning.BinkySpeed *= 1f + CharmTotal(CharmStat.Binky);
+                return tuning;
+            }
+        }
+
+        public Experience Experience => _experience;
+        public Swarm Swarm => _swarm;
+        public IReadOnlyList<Projectile> Projectiles => _rack.Projectiles;
+        public IReadOnlyList<Crumb> Crumbs => _crumbs.Crumbs;
+        public IReadOnlyList<Splat> Splats => _splats;
+        public float ThumpCharge => _thumpCharge;
+        public bool IsSafe => _safe > 0f;
+        public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
+        public bool IsStampede => Difficulty.IsStampede(Clock, Length);
+
+        /// <summary>Total damage dealt by a weapon slot.</summary>
+        public float DamageBy(int weaponSlot) => _swarm.DamageBySource[weaponSlot] + _bossDamage[weaponSlot];
+
+        public void Step(in RunInput input, float dt)
+        {
+            Begin(input, dt);
+            Finish();
+        }
+
+        public void Begin(in RunInput input, float dt)
+        {
+            if (Phase != RunPhase.Playing) return;
+            _running = true;
+            _dt = dt;
+            Events = RunEvents.None;
+            _splats.Clear();
+            _swarm.Hits.Clear();
+
+            bool wasStampede = IsStampede;
+            Clock += dt;
+            if (IsStampede && !wasStampede) Events |= RunEvents.Stampede;
+
+            MoveRadish(input, dt);
+            Thump(input.Thump, dt);
+            Loaf(input, dt);
+            if (_shove) Shove();
+            _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
+
+            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt);
+            JobHandle.ScheduleBatchedJobs();
+        }
+
+        public void Finish()
+        {
+            if (!_running) return;
+            _running = false;
+            _step.Complete();
+            _safe -= _dt;
+
+            StepBoss();
+            _rack.CountHits(this);
+            if (_swarm.TouchesRadish) Hurt();
+            CollectDefeats();
+            Eat();
+            OpenGate();
+            Spawn();
+            Recycle();
+
+            // The worst news wins: a flop on the same frame as a level-up is still a flop.
+            if (Hearts <= 0) End();
+            else if ((Events & RunEvents.BossBeaten) != 0) Phase = RunPhase.Won;
+            else if (_levelsToChoose > 0) OpenCards();
+        }
+
+        /// <summary>Takes one of the three cards, then opens the next level's cards or carries on.</summary>
+        public void Choose(int card)
+        {
+            if (Phase != RunPhase.Choosing) throw new InvalidOperationException("No cards are open");
+
+            Offer offer = Offers[card];
+            if (offer.Treat != Treat.None) Enjoy(offer.Treat);
+            else
+            {
+                int before = MaxHearts;
+                Loadout.Take(offer.Kind, offer.Id);
+                Heal(MaxHearts - before);
+            }
+
+            _levelsToChoose--;
+            if (_levelsToChoose > 0) OpenCards();
+            else Phase = RunPhase.Playing;
+        }
+
+        /// <summary>After the boss: carry on towards the Stampede.</summary>
+        public void StayForStampede()
+        {
+            if (Phase == RunPhase.Won) Phase = RunPhase.Playing;
+        }
+
+        public void GoHome() => End();
+
+        public void Dispose()
+        {
+            _step.Complete();
+            _swarm.Dispose();
+        }
+
+        private void End()
+        {
+            Phase = RunPhase.Over;
+            _radish.Velocity = float3.zero;
+        }
+
+        internal int NextSerial() => ++_serial;
+
+        internal int AddHit(in HitCircle hit)
+        {
+            _swarm.Hits.Add(hit);
+            return _swarm.Hits.Length - 1;
+        }
+
+        internal int HitsBy(int hitIndex) => _swarm.HitCounts[hitIndex];
+
+        /// <summary>The nearest enemy or boss within range.</summary>
+        internal bool TryFindTarget(float range, out float2 target)
+        {
+            float2 radish = _radish.Position.xz;
+            float best = range * range;
+            target = default;
+            bool found = false;
+            for (int i = 0; i < _swarm.Count; i++)
+            {
+                float distance = math.distancesq(_swarm.Positions[i], radish);
+                if (distance >= best) continue;
+                best = distance;
+                target = _swarm.Positions[i];
+                found = true;
+            }
+
+            if (Boss == null || Boss.Mood == BossMood.Defeated) return found;
+            float toBoss = math.max(0f, math.distance(Boss.Position, radish) - Boss.Radius);
+            if (toBoss * toBoss >= best) return found;
+            target = Boss.Position;
+            return true;
+        }
+
+        private float RadishAir => _radish.Grounded ? 0f : _radish.Position.y - _ground.Height(_radish.Position.xz);
+
+        private float CharmTotal(CharmStat stat)
+        {
+            float total = 0f;
+            foreach (HeldItem held in Loadout.Charms)
+                if (_content.Charms[held.Id].Stat == stat) total += _content.Charms[held.Id].AmountPerLevel * held.Level;
+            return total;
+        }
+
+        private void MoveRadish(in RunInput input, float dt)
+        {
+            var motorInput = new RabbitInput { Move = input.Move, ButtonHeld = input.ButtonHeld };
+            RabbitTuning tuning = RabbitTuning;
+            RabbitEvents before = _radish.Events & RabbitEvents.Twist;
+            _radish.Events &= ~RabbitEvents.Twist;
+
+            int steps = math.max(1, (int)math.ceil(dt / LongestMotorStep - 0.01f));
+            for (int i = 0; i < steps; i++) RabbitMotor.Step(ref _radish, motorInput, tuning, _ground, dt / steps);
+
+            if ((_radish.Events & RabbitEvents.Twist) != 0)
+            {
+                Events |= RunEvents.Twist;
+                RunTuning rules = _content.Tuning;
+                AddHit(new HitCircle
+                {
+                    Centre = _radish.Position.xz, Radius = rules.TwistRadius, Damage = rules.TwistDamage, Push = rules.TwistPush,
+                    Stun = 0.6f, Source = TwistSource, Serial = NextSerial()
+                });
+            }
+            _radish.Events |= before;
+        }
+
+        private void Thump(bool pressed, float dt)
+        {
+            if (pressed && _thumpCharge >= 1f && !_thumpFalling)
+            {
+                _thumpFalling = true;
+                RabbitMotor.Dive(ref _radish);
+            }
+            if (!_thumpFalling || !_radish.Grounded) return;
+
+            _thumpFalling = false;
+            _thumpCharge = 0f;
+            Events |= RunEvents.Thump;
+            RunTuning rules = _content.Tuning;
+            AddHit(new HitCircle
+            {
+                Centre = _radish.Position.xz, Radius = rules.ThumpRadius, Damage = rules.ThumpDamage * Difficulty.HealthScale(Clock, Length) * 0.5f,
+                Push = 7f, Stun = rules.ThumpStun, Source = ThumpSource, Serial = NextSerial()
+            });
+        }
+
+        private void Loaf(in RunInput input, float dt)
+        {
+            bool still = _radish.Grounded && !_radish.Sliding && math.lengthsq(input.Move) < 1e-4f && math.lengthsq(_radish.Velocity.xz) < 0.05f;
+            _stillFor = still ? _stillFor + dt : 0f;
+            if (!IsLoafing || Hearts >= MaxHearts)
+            {
+                _loafed = 0f;
+                return;
+            }
+
+            _loafed += dt;
+            if (_loafed < _content.Tuning.LoafSecondsPerHeart) return;
+            _loafed = 0f;
+            Heal(1);
+        }
+
+        private void Heal(int hearts)
+        {
+            if (hearts <= 0 || Hearts >= MaxHearts) return;
+            Hearts = math.min(MaxHearts, Hearts + hearts);
+            Events |= RunEvents.Healed;
+        }
+
+        private void Hurt()
+        {
+            if (_safe > 0f) return;
+            Hearts = math.max(0, Hearts - Difficulty.HeartsPerHit(Clock, Length));
+            _safe = _content.Tuning.SafeSeconds;
+            _stillFor = 0f;
+            _shove = true;
+            Events |= RunEvents.Hurt;
+        }
+
+        /// <summary>Clears a little room after a hit, so one mistake does not become five.</summary>
+        private void Shove()
+        {
+            _shove = false;
+            AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = 4f, Push = 13f, Stun = 0.5f, Source = ShoveSource, Serial = NextSerial() });
+        }
+
+        private void StepBoss()
+        {
+            if (Boss == null || BossBeaten) return;
+            Boss.TakeHits(_swarm.Hits.AsArray(), _bossDamage);
+            if (Boss.Mood == BossMood.Defeated)
+            {
+                BossBeaten = true;
+                Defeats++;
+                Events |= RunEvents.BossBeaten;
+                _splats.Add(new Splat { Position = Boss.Position, Kind = BossSplat });
+                for (int i = 0; i < 10; i++)
+                {
+                    math.sincos(i * math.PI2 / 10f, out float s, out float c);
+                    _crumbs.Drop(_ground, Boss.Position + new float2(c, s) * 1.5f, _content.Boss.Stats.Crumbs / 10);
+                }
+                _crumbs.PullAll();
+                return;
+            }
+            if (Boss.Step(_ground, _radish.Position.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt)) Hurt();
+        }
+
+        private void CollectDefeats()
+        {
+            foreach (Defeat defeat in _swarm.Defeated)
+            {
+                Defeats++;
+                _thumpCharge = math.min(1f, _thumpCharge + 1f / _content.Tuning.ThumpDefeats);
+                _splats.Add(new Splat { Position = defeat.Position, Kind = defeat.Kind });
+                _crumbs.Drop(_ground, defeat.Position, _content.Enemies[defeat.Kind].Stats.Crumbs);
+            }
+            _swarm.RemoveDefeated();
+        }
+
+        private void Eat()
+        {
+            int levels = _experience.Add(_crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius, _dt));
+            if (levels == 0) return;
+            _levelsToChoose += levels;
+            // Not for a Radish who has just flopped: that hit already landed.
+            if (Hearts > 0) Heal(levels * _content.Tuning.HeartsPerLevel);
+        }
+
+        private void OpenCards()
+        {
+            // The first unspent level, so several at once are offered in order.
+            int level = _experience.Level - _levelsToChoose + 1;
+            Offers = LevelUps.Roll(_seed, level, Loadout, _content.Weapons.Length, _content.Charms.Length);
+            Phase = RunPhase.Choosing;
+        }
+
+        private void Enjoy(Treat treat)
+        {
+            switch (treat)
+            {
+                case Treat.Nibble:
+                    Heal(1);
+                    break;
+                case Treat.BigSneeze:
+                    _shove = true;
+                    break;
+                case Treat.FreshPaws:
+                    _thumpCharge = 1f;
+                    break;
+            }
+        }
+
+        private void OpenGate()
+        {
+            if (GateOpen || math.distance(_radish.Position.xz, Gate) > GateReach) return;
+            float2 place = Gate + math.normalizesafe(Gate - _radish.Position.xz, new float2(0f, 1f)) * 4f;
+            // He grows with the clock, but not as fast as the crowd: waiting is still a fair choice.
+            Boss = new Boss(_content.Boss.Stats, place, math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length)));
+            Events |= RunEvents.BossWoke;
+        }
+
+        private void Spawn()
+        {
+            int wanted = Difficulty.CrowdWanted(Clock, Length);
+            _spawnDebt = math.min(_spawnDebt + wanted / 5f * _dt, 20f);
+            while (_spawnDebt >= 1f && _swarm.Count < wanted)
+            {
+                _spawnDebt -= 1f;
+                if (TryFindSpawn(out float2 place)) _swarm.Add(PickKind(), place, Difficulty.HealthScale(Clock, Length));
+            }
+        }
+
+        private int PickKind()
+        {
+            float progress = math.min(1f, Clock / Length);
+            int total = 0;
+            foreach (EnemyData enemy in _content.Enemies)
+                if (progress >= enemy.FirstSeen) total += enemy.Weight;
+
+            int roll = _spawns.NextInt(total);
+            for (int kind = 0; kind < _content.Enemies.Length; kind++)
+            {
+                if (progress < _content.Enemies[kind].FirstSeen) continue;
+                roll -= _content.Enemies[kind].Weight;
+                if (roll < 0) return kind;
+            }
+            return 0;
+        }
+
+        private bool TryFindSpawn(out float2 place)
+        {
+            float edge = _ground.HalfSize - 3f;
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                math.sincos(_spawns.NextInt(3600) * math.PI2 / 3600f, out float s, out float c);
+                place = _radish.Position.xz + new float2(c, s) * (SpawnNear + _spawns.NextInt((int)(SpawnFar - SpawnNear)));
+                if (math.cmax(math.abs(place)) < edge && _swarm.CanStandAt(place)) return true;
+            }
+            place = default;
+            return false;
+        }
+
+        /// <summary>Brings enemies that Radish has left far behind back to the edge of the action.</summary>
+        private void Recycle()
+        {
+            for (int i = 0; i < 8 && _swarm.Count > 0; i++)
+            {
+                _nextToCheck = (_nextToCheck + 1) % _swarm.Count;
+                if (math.distance(_swarm.Positions[_nextToCheck], _radish.Position.xz) > LostDistance && TryFindSpawn(out float2 place))
+                    _swarm.MoveTo(_nextToCheck, place);
+            }
+        }
+    }
+}

@@ -1,0 +1,236 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RadishRampage.EditorTools
+{
+    /// <summary>Placeholder meshes, textures and icons, all made in code until the family makes its own.</summary>
+    internal static class GardenArt
+    {
+        public const string Folder = "Assets/RadishRampage/Art";
+
+        public static Mesh Pea() => new Sculptor()
+            .Ball(new Vector3(0f, 0.45f, 0f), 0.45f, Swatch.Pea, 2)
+            .AngryFace(new Vector3(0f, 0.55f, 0.36f), 0.42f)
+            .Cone(new Vector3(0f, 0.86f, 0f), 0.05f, 0.03f, 0.18f, Swatch.Leaf, 4)
+            .Save($"{Folder}/Pea.asset");
+
+        public static Mesh Leek() => new Sculptor()
+            .Ball(new Vector3(0f, 0.3f, 0f), new Vector3(0.3f, 0.3f, 0.3f), Swatch.LeekWhite)
+            .Cone(new Vector3(0f, 0.3f, 0f), 0.28f, 0.24f, 0.75f, Swatch.LeekWhite, 8)
+            .Cone(new Vector3(0f, 1.05f, 0f), 0.24f, 0.3f, 0.35f, Swatch.Pea, 8)
+            .AngryFace(new Vector3(0f, 0.85f, 0.25f), 0.38f)
+            .At(new Vector3(0f, 1.3f, 0f), new Vector3(28f, 0f, 0f)).Cone(Vector3.zero, 0.16f, 0f, 0.75f, Swatch.LeekGreen, 4)
+            .At(new Vector3(0f, 1.3f, 0f), new Vector3(-28f, 40f, 0f)).Cone(Vector3.zero, 0.16f, 0f, 0.7f, Swatch.Leaf, 4)
+            .At(new Vector3(0f, 1.3f, 0f), new Vector3(0f, 0f, 32f)).Cone(Vector3.zero, 0.16f, 0f, 0.7f, Swatch.LeekGreen, 4)
+            .At(new Vector3(0f, 1.3f, 0f), new Vector3(0f, 0f, -32f)).Cone(Vector3.zero, 0.16f, 0f, 0.75f, Swatch.Leaf, 4)
+            .Save($"{Folder}/Leek.asset");
+
+        /// <summary>One metre in radius, so the boss's radius scales it.</summary>
+        public static Mesh Marrow()
+        {
+            var marrow = new Sculptor().Ball(new Vector3(0f, 1.25f, 0f), new Vector3(0.95f, 1.25f, 0.95f), Swatch.Marrow, 3);
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * 45f + 22.5f;
+                Vector3 outwards = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                marrow.At(Vector3.zero, new Vector3(0f, angle, 0f)).Ball(new Vector3(0f, 1.25f, 0.06f), new Vector3(0.1f, 1.2f, 0.93f), Swatch.MarrowStripe, 2);
+            }
+            return marrow.At(Vector3.zero)
+                .AngryFace(new Vector3(0f, 1.6f, 0.86f), 0.75f)
+                .Box(new Vector3(0f, 1.05f, 0.95f), new Vector3(0.5f, 0.09f, 0.12f), Swatch.Black)
+                .Cone(new Vector3(0f, 2.4f, 0f), 0.16f, 0.1f, 0.4f, Swatch.Wood, 6)
+                .Save($"{Folder}/Marrow.asset");
+        }
+
+        public static Mesh Carrot() => new Sculptor()
+            .At(new Vector3(0f, 0f, -0.9f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.42f, 0f, 1.9f, Swatch.Carrot, 7)
+            .At(new Vector3(0f, 0f, -0.85f), new Vector3(-65f, 0f, 0f)).Cone(Vector3.zero, 0.12f, 0f, 0.7f, Swatch.Leaf, 4)
+            .At(new Vector3(0f, 0f, -0.85f), new Vector3(-90f, 25f, 0f)).Cone(Vector3.zero, 0.12f, 0f, 0.7f, Swatch.Pea, 4)
+            .At(new Vector3(0f, 0f, -0.85f), new Vector3(-90f, -25f, 0f)).Cone(Vector3.zero, 0.12f, 0f, 0.7f, Swatch.Leaf, 4)
+            .Save($"{Folder}/Carrot.asset");
+
+        public static Mesh Splash() => new Sculptor()
+            .Ball(new Vector3(0f, 0f, 0.1f), 0.42f, Swatch.Water)
+            .Ball(new Vector3(-0.55f, 0.1f, -0.1f), 0.28f, Swatch.Water)
+            .Ball(new Vector3(0.55f, 0.05f, 0f), 0.3f, Swatch.Water)
+            .Ball(new Vector3(-0.25f, 0.3f, 0.5f), 0.18f, Swatch.White, 0)
+            .Ball(new Vector3(0.3f, 0.3f, 0.45f), 0.2f, Swatch.White, 0)
+            .Ball(new Vector3(0.05f, 0.25f, -0.55f), 0.22f, Swatch.Water, 0)
+            .Save($"{Folder}/Splash.asset");
+
+        public static Mesh PawPrint() => new Sculptor()
+            .Ball(new Vector3(0f, 0f, -0.2f), new Vector3(0.6f, 0.07f, 0.5f), Swatch.Mud)
+            .Ball(new Vector3(-0.55f, 0f, 0.4f), new Vector3(0.22f, 0.07f, 0.28f), Swatch.Mud)
+            .Ball(new Vector3(0f, 0f, 0.62f), new Vector3(0.24f, 0.07f, 0.3f), Swatch.Mud)
+            .Ball(new Vector3(0.55f, 0f, 0.4f), new Vector3(0.22f, 0.07f, 0.28f), Swatch.Mud)
+            .Save($"{Folder}/PawPrint.asset");
+
+        public static Mesh CrumbShape() => new Sculptor().Ball(Vector3.zero, new Vector3(0.16f, 0.2f, 0.16f), Swatch.Gold, 0).Save($"{Folder}/Crumb.asset");
+
+        /// <summary>One scrap of salad. The particle system colours it.</summary>
+        public static Mesh SaladBit() => new Sculptor().Ball(Vector3.zero, new Vector3(0.5f, 0.3f, 0.5f), Swatch.White, 0).Save($"{Folder}/SaladBit.asset");
+
+        public static Mesh Gate() => new Sculptor()
+            .Box(new Vector3(-1.7f, 1.5f, 0f), new Vector3(0.4f, 3f, 0.4f), Swatch.Wood)
+            .Box(new Vector3(1.7f, 1.5f, 0f), new Vector3(0.4f, 3f, 0.4f), Swatch.Wood)
+            .Box(new Vector3(0f, 3.1f, 0f), new Vector3(4.4f, 0.4f, 0.5f), Swatch.Wood)
+            .Ball(new Vector3(-1.7f, 3.5f, 0f), 0.35f, Swatch.Gold)
+            .Ball(new Vector3(1.7f, 3.5f, 0f), 0.35f, Swatch.Gold)
+            .AngryFace(new Vector3(0f, 3.5f, 0.1f), 0.9f)
+            .Box(new Vector3(-0.85f, 1.2f, 0f), new Vector3(0.35f, 2.2f, 0.12f), Swatch.Cream)
+            .Box(new Vector3(-0.3f, 1.2f, 0f), new Vector3(0.35f, 2.4f, 0.12f), Swatch.Cream)
+            .Box(new Vector3(0.3f, 1.2f, 0f), new Vector3(0.35f, 2.4f, 0.12f), Swatch.Cream)
+            .Box(new Vector3(0.85f, 1.2f, 0f), new Vector3(0.35f, 2.2f, 0.12f), Swatch.Cream)
+            .Save($"{Folder}/Gate.asset");
+
+        private static Mesh AlarmClock() => new Sculptor()
+            .At(new Vector3(0f, 0f, -0.2f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.8f, 0.8f, 0.4f, Swatch.Red, 16)
+            .At(new Vector3(0f, 0f, 0.15f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.66f, 0.66f, 0.1f, Swatch.White, 16)
+            .At(Vector3.zero)
+            .Box(new Vector3(0f, 0.22f, 0.28f), new Vector3(0.09f, 0.45f, 0.06f), Swatch.Black)
+            .Box(new Vector3(0.17f, 0f, 0.28f), new Vector3(0.36f, 0.09f, 0.06f), Swatch.Black)
+            .Ball(new Vector3(-0.5f, 0.85f, 0f), 0.3f, Swatch.Gold).Ball(new Vector3(0.5f, 0.85f, 0f), 0.3f, Swatch.Gold)
+            .Save($"{Folder}/IconAlarmClock.asset");
+
+        private static Mesh SpringBoots()
+        {
+            var boots = new Sculptor()
+                .Ball(new Vector3(0f, 0.15f, 0.3f), new Vector3(0.4f, 0.32f, 0.65f), Swatch.Red)
+                .Cone(new Vector3(0f, 0.15f, -0.05f), 0.36f, 0.4f, 0.75f, Swatch.Red, 9)
+                .Cone(new Vector3(0f, 0.85f, -0.05f), 0.46f, 0.46f, 0.18f, Swatch.White, 9);
+            for (int i = 0; i < 4; i++) boots.Cone(new Vector3(0f, -0.95f + i * 0.23f, 0.15f), i % 2 == 0 ? 0.42f : 0.28f, i % 2 == 0 ? 0.28f : 0.42f, 0.2f, Swatch.Grey, 9);
+            return boots.Save($"{Folder}/IconSpringBoots.asset");
+        }
+
+        private static Mesh SecondBreakfast() => new Sculptor()
+            .Cone(new Vector3(0f, -0.45f, 0f), 0.35f, 0.95f, 0.45f, Swatch.Water, 14)
+            .Ball(new Vector3(0f, 0f, 0f), new Vector3(0.85f, 0.2f, 0.85f), Swatch.Cream, 2)
+            .Ball(new Vector3(-0.25f, 0.22f, 0.2f), 0.2f, Swatch.Red).Ball(new Vector3(0.3f, 0.2f, 0.05f), 0.2f, Swatch.Red)
+            .Ball(new Vector3(0f, 0.22f, -0.3f), 0.18f, Swatch.Gold)
+            .Save($"{Folder}/IconSecondBreakfast.asset");
+
+        public static Texture2D Icon(string name, Material material)
+        {
+            (Mesh mesh, Vector3 turn) = name switch
+            {
+                "Carrot Boomerang" => (Carrot(), new Vector3(-35f, 125f, 0f)),
+                "Watering Can" => (Splash(), new Vector3(20f, 20f, 0f)),
+                "Muddy Paws" => (PawPrint(), new Vector3(-75f, 0f, 0f)),
+                "Alarm Clock" => (AlarmClock(), new Vector3(0f, 200f, 0f)),
+                "Spring Boots" => (SpringBoots(), new Vector3(5f, 115f, 0f)),
+                "Second Breakfast" => (SecondBreakfast(), new Vector3(-38f, 0f, 0f)),
+                _ => throw new ArgumentException($"No icon is drawn for {name}")
+            };
+            return Photograph(name, mesh, material, turn);
+        }
+
+        /// <summary>Takes a picture of a mesh against nothing.</summary>
+        private static Texture2D Photograph(string name, Mesh mesh, Material material, Vector3 turn)
+        {
+            const int size = 256;
+            const int studioLayer = 31;
+            var model = new GameObject("Model", typeof(MeshFilter), typeof(MeshRenderer)) { layer = studioLayer };
+            model.GetComponent<MeshFilter>().sharedMesh = mesh;
+            model.GetComponent<MeshRenderer>().sharedMaterial = material;
+            model.transform.rotation = Quaternion.Euler(turn);
+            Bounds bounds = model.GetComponent<MeshRenderer>().bounds;
+
+            var camera = new GameObject("Studio camera").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.clear;
+            camera.cullingMask = 1 << studioLayer;
+            camera.orthographic = true;
+            camera.orthographicSize = Mathf.Max(bounds.extents.x, bounds.extents.y) * 1.08f;
+            camera.transform.position = bounds.center + Vector3.back * 10f;
+
+            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32);
+            camera.targetTexture = target;
+            camera.Render();
+            RenderTexture.active = target;
+            var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            picture.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            picture.Apply();
+            RenderTexture.active = null;
+
+            string path = $"{Folder}/Icon {name}.png";
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            Object.DestroyImmediate(camera.gameObject);
+            Object.DestroyImmediate(model);
+            Object.DestroyImmediate(target);
+            return ImportTexture(path, true, TextureWrapMode.Clamp);
+        }
+
+        public static Material GardenMaterial()
+        {
+            Texture2D palette = Draw("GardenPalette", Sculptor.Palette.Length * 4, 4, (x, _) => Sculptor.Palette[x / 4], false);
+            return SaveMaterial("Garden", m =>
+            {
+                m.SetTexture("_BaseMap", palette);
+                m.enableInstancing = true;
+            });
+        }
+
+        public static Material GrassMaterial()
+        {
+            Color dark = new Color(0.40f, 0.60f, 0.27f), light = new Color(0.45f, 0.65f, 0.30f), line = new Color(0.36f, 0.55f, 0.25f);
+            Texture2D grass = Draw("Grass", 128, 128, (x, y) => x < 3 || y < 3 ? line : (x < 64) == (y < 64) ? dark : light, false, TextureWrapMode.Repeat);
+            return SaveMaterial("Grass", m => m.SetTexture("_BaseMap", grass));
+        }
+
+        public static Texture2D Heart() => Draw("Heart", 64, 64, (x, y) =>
+        {
+            float u = (x - 31.5f) / 25f, v = (y - 27f) / 25f;
+            float a = u * u + v * v - 1f;
+            return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - (a * a * a - u * u * v * v * v) * 9f));
+        }, true);
+
+        public static Texture2D Arrow() => Draw("Arrow", 64, 64, (x, y) =>
+            new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min((60f - y) * 0.45f - Mathf.Abs(x - 31.5f), y - 6f))), true);
+
+        public static Texture2D Draw(string name, int width, int height, Func<int, int, Color> pixel, bool transparent, TextureWrapMode wrap = TextureWrapMode.Clamp)
+        {
+            string path = $"{Folder}/{name}.png";
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    texture.SetPixel(x, y, pixel(x, y));
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            return ImportTexture(path, transparent, wrap);
+        }
+
+        private static Texture2D ImportTexture(string path, bool transparent, TextureWrapMode wrap)
+        {
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = transparent;
+            importer.mipmapEnabled = wrap == TextureWrapMode.Repeat;
+            importer.wrapMode = wrap;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.anisoLevel = 4;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        public static Material SaveMaterial(string name, Action<Material> set)
+        {
+            string path = $"{Folder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Simple Lit"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetFloat("_SpecularHighlights", 0f);
+            material.DisableKeyword("_SPECULAR_COLOR");
+            material.SetColor("_SpecColor", Color.black);
+            set(material);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+    }
+}

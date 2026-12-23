@@ -1,0 +1,7 @@
+{
+    "name": "RadishRampage.Rules",
+    "rootNamespace": "RadishRampage.Rules",
+    "references": [],
+    "autoReferenced": false,
+    "noEngineReferences": true
+}

@@ -1,0 +1,70 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Run.uss" />
+    <ui:VisualElement name="hud" class="layer" picking-mode="Ignore">
+        <ui:VisualElement name="arrows" class="layer" picking-mode="Ignore" />
+        <ui:VisualElement class="xp-bar" picking-mode="Ignore">
+            <ui:VisualElement name="xp-fill" class="xp-fill" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="hud-row" picking-mode="Ignore">
+            <ui:VisualElement class="hud-left" picking-mode="Ignore">
+                <ui:VisualElement name="hearts" class="hearts" picking-mode="Ignore" />
+                <ui:VisualElement name="items" class="items" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="hud-middle" picking-mode="Ignore">
+                <ui:Label name="clock" class="clock" text="0:00" picking-mode="Ignore" />
+                <ui:VisualElement name="boss-bar" class="boss-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="boss-fill" class="boss-fill" picking-mode="Ignore" />
+                    <ui:Label name="boss-name" class="boss-name" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="banner" class="banner" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="hud-right" picking-mode="Ignore">
+                <ui:Label name="level" class="hud-label" text="Level 1" picking-mode="Ignore" />
+                <ui:Label name="splats" class="hud-label" text="0 splats" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="cards" class="layer overlay cards hidden">
+        <ui:Label name="cards-title" class="heading" text="Level 2!" />
+        <ui:Label class="hint" text="Pick one" />
+        <ui:VisualElement name="card-row" class="card-row" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="title" class="layer title-screen hidden">
+        <ui:Label class="game-title" text="Radish Rampage" />
+        <ui:Label class="hint title-hint" text="The vegetables have come to complain" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="play" class="big-button" text="Play" />
+            <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
+        </ui:VisualElement>
+        <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="paused" class="layer overlay hidden">
+        <ui:Label class="heading" text="Having a little rest" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="carry-on" class="big-button" text="Carry on" />
+            <ui:Button name="give-up" class="big-button quiet-button" text="Go home" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="won" class="layer overlay hidden">
+        <ui:Label class="heading" text="Big Brother is salad!" />
+        <ui:Label class="hint" text="You won. Go home a hero, or stay for the Stampede?" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="stay" class="big-button" text="Stay!" />
+            <ui:Button name="go-home" class="big-button quiet-button" text="Go home" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="over" class="layer overlay hidden">
+        <ui:Label name="over-title" class="heading" text="Radish flopped!" />
+        <ui:Label name="over-line" class="hint" text="Home in the wheelbarrow" />
+        <ui:VisualElement name="damage" class="damage" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="again" class="big-button" text="Again!" />
+            <ui:Button name="home" class="big-button quiet-button" text="Home" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2da8fa58d2c84f319a7bb9491ff5e91, type: 3}
+  m_Name: Carrot Boomerang
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.WeaponData
+  Title: Carrot Boomerang
+  Blurb: Flies out and back, hitting twice
+  BonusBlurb: One more carrot!
+  Icon: {fileID: 2800000, guid: 9a75b4d8540204fdd8a5f91e947f467a, type: 3}
+  Mesh: {fileID: 4300000, guid: 557903b8624da4dc6ba58d725ffbeadc, type: 2}
+  DrawHeight: 0.6
+  Spin: 900
+  Behaviour: 0
+  LevelOne:
+    Damage: 10
+    Cooldown: 1.1
+    Count: 1
+    Spread: 24
+    Radius: 0.75
+    Widening: 0
+    Speed: 17
+    Range: 10
+    Push: 3
+    MaxHits: 0
+    Returns: 1
+    Lifetime: 0
+    Tick: 0
+  BonusCount: 1
+  BonusRadius: 0

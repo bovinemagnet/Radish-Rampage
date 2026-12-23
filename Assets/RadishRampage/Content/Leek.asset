@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b73b3cbe8c3b483b944447077334011, type: 3}
+  m_Name: Leek
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.EnemyData
+  Title: Leek
+  Mesh: {fileID: 4300000, guid: 403fc0ee7e98a4116b56851a70559bba, type: 2}
+  Salad: {r: 0.92941177, g: 0.9490196, b: 0.84705883, a: 1}
+  Stats:
+    Trick: 1
+    Speed: 3.4
+    Health: 28
+    Size: 1.15
+    Crumbs: 3
+    ChargeRange: 10
+    WindUpSeconds: 1
+    ChargeSpeed: 13
+    ChargeSeconds: 0.8
+    RestSeconds: 1.2
+  Weight: 1
+  FirstSeen: 0.12

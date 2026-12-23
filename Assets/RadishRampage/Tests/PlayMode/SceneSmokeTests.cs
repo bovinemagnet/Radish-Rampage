@@ -1,0 +1,164 @@
+#if UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace RadishRampage.Tests
+{
+    /// <summary>Loads each milestone scene and plays it with a controller. Any logged error fails the test.</summary>
+    public class SceneSmokeTests
+    {
+        private Gamepad _pad;
+        private InputSettings.BackgroundBehavior _background;
+        private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
+
+        [SetUp]
+        public void PlugInController()
+        {
+            // The editor has no focus during a batch run, and would otherwise ignore the controller.
+            _background = InputSystem.settings.backgroundBehavior;
+            _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            _pad = InputSystem.AddDevice<Gamepad>();
+        }
+
+        [TearDown]
+        public void UnplugController()
+        {
+            InputSystem.RemoveDevice(_pad);
+            InputSystem.settings.backgroundBehavior = _background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
+        }
+
+        [UnityTest]
+        public IEnumerator FeelSceneMovesRadishWithAController()
+        {
+            yield return Load("Feel");
+            var rabbit = Object.FindAnyObjectByType<RabbitController>();
+            float3 start = rabbit.State.Position;
+
+            InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = Vector2.up });
+            yield return new WaitForSeconds(1.5f);
+
+            Assert.Greater(rabbit.State.Position.z - start.z, 5f);
+            Assert.AreEqual((Vector3)rabbit.State.Position, rabbit.transform.position);
+        }
+
+        [UnityTest]
+        public IEnumerator SwarmSceneClosesInOnRadish()
+        {
+            yield return Load("Swarm");
+            var swarm = Object.FindAnyObjectByType<SwarmSystem>();
+            float before = AverageDistance(swarm.Swarm);
+
+            yield return new WaitForSeconds(3f);
+
+            Assert.AreEqual(300, swarm.Swarm.Count);
+            Assert.Less(AverageDistance(swarm.Swarm), before - 5f);
+        }
+
+        [UnityTest]
+        public IEnumerator RunSceneStartsPausesAndCarriesOnWithAController()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            Assert.IsTrue(driver.OnTitle);
+
+            // Sent straight to the button in focus: menus ignore devices while the editor is in the background.
+            var focused = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.focusController.focusedElement as Button;
+            Assert.AreEqual("play", focused?.name);
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = focused;
+                focused.SendEvent(submit);
+            }
+            yield return null;
+            yield return null;
+            Assert.IsFalse(driver.OnTitle);
+
+            float3 start = driver.State.Position;
+            InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = Vector2.up });
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(math.distance(driver.State.Position, start), 4f);
+            Assert.Greater(driver.Run.Swarm.Count, 0);
+
+            yield return Press(GamepadButton.Start);
+            Assert.IsTrue(driver.Paused);
+            float clock = driver.Run.Clock;
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(clock, driver.Run.Clock);
+
+            yield return Press(GamepadButton.Start);
+            yield return new WaitForSeconds(0.3f);
+            Assert.Greater(driver.Run.Clock, clock);
+        }
+
+        [UnityTest]
+        public IEnumerator FingersOnACardDoNotSteerButAStickThumbIsPickedUpAgain()
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var input = Object.FindAnyObjectByType<PlayerInput>();
+            driver.Play(Run.FullLength);
+            yield return null;
+
+            Vector2 left = new Vector2(Screen.width * 0.2f, Screen.height * 0.4f);
+            Touch(screen, 1, UnityEngine.InputSystem.TouchPhase.Began, left);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(input.Zones.StickActive);
+
+            driver.Pause();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(input.Zones.StickActive, "a menu lets go of every finger");
+            Touch(screen, 2, UnityEngine.InputSystem.TouchPhase.Began, new Vector2(Screen.width * 0.9f, Screen.height * 0.24f));
+            yield return null;
+
+            driver.CarryOn();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(input.Zones.StickActive, "the thumb that stayed down steers again");
+            Assert.IsFalse(input.ButtonHeld, "the finger that was on the menu does not jump");
+            InputSystem.RemoveDevice(screen);
+        }
+
+        private IEnumerator Press(GamepadButton button)
+        {
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(button));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(_pad, new GamepadState());
+            yield return null;
+            yield return null;
+        }
+
+        private static void Touch(Touchscreen screen, int id, UnityEngine.InputSystem.TouchPhase phase, Vector2 position) =>
+            InputSystem.QueueStateEvent(screen, new TouchState { touchId = id, phase = phase, position = position });
+
+        private static IEnumerator Load(string scene)
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode($"Assets/RadishRampage/Scenes/{scene}.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            yield return null;
+        }
+
+        private static float AverageDistance(Swarm swarm)
+        {
+            float total = 0f;
+            foreach (float2 position in swarm.Positions) total += math.distance(position, GreyHill.Start);
+            return total / swarm.Count;
+        }
+    }
+}
+#endif

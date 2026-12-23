@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace RadishRampage.EditorTools
+{
+    /// <summary>Fails a build when a data file has a missing mesh, picture, name or number.</summary>
+    public sealed class ContentCheck : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            List<string> problems = content == null ? new List<string> { $"{ContentBuilder.ContentPath} is missing" } : Problems(content);
+            if (problems.Count > 0) throw new BuildFailedException("Content problems:\n" + string.Join("\n", problems));
+        }
+
+        public static List<string> Problems(RunContent content)
+        {
+            var problems = new List<string>();
+            void Need(bool good, Object owner, string what)
+            {
+                if (!good) problems.Add($"{(owner != null ? owner.name : "Run content")}: {what}");
+            }
+
+            Need(content.Weapons.Length > 0, content, "needs a starter weapon");
+            Need(content.Enemies.Any(e => e != null && e.FirstSeen <= 0f && e.Weight > 0), content, "needs an enemy that appears from the start");
+
+            foreach (WeaponData w in content.Weapons)
+            {
+                Need(w != null, content, "has an empty weapon slot");
+                if (w == null) continue;
+                Named(w, w.Title, w.Blurb);
+                Need(!string.IsNullOrWhiteSpace(w.BonusBlurb), w, "has no bonus words");
+                Need(w.Mesh != null, w, "has no mesh");
+                Need(w.Icon != null, w, "has no picture");
+                WeaponStats s = w.LevelOne;
+                Need(s.Damage > 0f && s.Cooldown > 0f && s.Radius > 0f && s.Count > 0, w, "needs damage, cooldown, radius and count above 0");
+                if (w.Behaviour == WeaponBehaviour.Throw) Need(s.Speed > 0f && s.Range > 0f, w, "needs speed and range above 0");
+                else Need(s.Lifetime > 0f && s.Tick > 0f, w, "needs lifetime and tick above 0");
+            }
+
+            foreach (CharmData c in content.Charms)
+            {
+                Need(c != null, content, "has an empty charm slot");
+                if (c == null) continue;
+                Named(c, c.Title, c.Blurb);
+                Need(c.Icon != null, c, "has no picture");
+                Need(c.AmountPerLevel > 0f, c, "needs an amount above 0");
+            }
+
+            foreach (EnemyData e in content.Enemies)
+            {
+                Need(e != null, content, "has an empty enemy slot");
+                if (e == null) continue;
+                Named(e, e.Title, "-");
+                Need(e.Mesh != null, e, "has no mesh");
+                Need(e.Stats.Speed > 0f && e.Stats.Health > 0f && e.Stats.Size > 0f && e.Stats.Crumbs > 0, e, "needs speed, health, size and crumbs above 0");
+                if (e.Stats.Trick == EnemyTrick.Charge)
+                    Need(e.Stats.ChargeRange > 0f && e.Stats.WindUpSeconds > 0f && e.Stats.ChargeSpeed > 0f && e.Stats.ChargeSeconds > 0f && e.Stats.RestSeconds > 0f,
+                        e, "charges, so every charge number must be above 0");
+            }
+
+            Need(content.Boss != null, content, "has no boss");
+            if (content.Boss != null)
+            {
+                Named(content.Boss, content.Boss.Title, "-");
+                Need(content.Boss.Mesh != null, content.Boss, "has no mesh");
+                Need(content.Boss.Stats.Health > 0f && content.Boss.Stats.Radius > 0f, content.Boss, "needs health and radius above 0");
+            }
+            return problems;
+
+            void Named(Object owner, string title, string blurb) =>
+                Need(!string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(blurb), owner, "has no name or description");
+        }
+    }
+}

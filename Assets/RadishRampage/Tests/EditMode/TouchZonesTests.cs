@@ -1,0 +1,101 @@
+using NUnit.Framework;
+using Unity.Mathematics;
+
+namespace RadishRampage.Tests
+{
+    public class TouchZonesTests
+    {
+        private static readonly float2 Screen = new float2(1480f, 720f);
+
+        private static TouchZones Zones() => new TouchZones
+        {
+            ScreenSize = Screen,
+            StickRadius = 100f,
+            ButtonCentre = new float2(1300f, 150f),
+            ButtonRadius = 90f
+        };
+
+        [Test]
+        public void StickAppearsWhereTheLeftThumbLands()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(300f, 200f));
+            Assert.AreEqual(float2.zero, zones.Stick);
+            Assert.IsTrue(zones.StickActive);
+
+            zones.Moved(1, new float2(350f, 200f));
+            Assert.AreEqual(0.5f, zones.Stick.x, 1e-3f);
+
+            zones.Ended(1);
+            Assert.AreEqual(float2.zero, zones.Stick);
+            Assert.IsFalse(zones.StickActive);
+        }
+
+        [Test]
+        public void StickNeverExceedsOneAndFollowsAFarThumb()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(300f, 200f));
+            zones.Moved(1, new float2(600f, 200f));
+            Assert.AreEqual(1f, math.length(zones.Stick), 1e-3f);
+
+            // The base trailed behind the thumb, so a small move back is felt at once.
+            zones.Moved(1, new float2(500f, 200f));
+            Assert.AreEqual(0f, zones.Stick.x, 1e-3f);
+        }
+
+        [Test]
+        public void ThumpCountsOncePerPressAndOnlyWhereThereIsAButton()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(1360f, 390f));
+            Assert.IsFalse(zones.TakeThump());
+            zones.Ended(1);
+
+            zones.ThumpCentre = new float2(1360f, 390f);
+            zones.ThumpRadius = 72f;
+            zones.Began(2, new float2(1370f, 400f));
+            Assert.IsTrue(zones.TakeThump());
+            Assert.IsFalse(zones.TakeThump());
+            Assert.IsFalse(zones.ButtonHeld);
+        }
+
+        [Test]
+        public void ThreeFingersDoThreeJobsAtOnce()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(300f, 200f));
+            zones.Began(2, new float2(1000f, 500f));
+            zones.Began(3, new float2(1300f, 150f));
+            zones.Moved(1, new float2(300f, 300f));
+            zones.Moved(2, new float2(1030f, 490f));
+
+            Assert.AreEqual(1f, zones.Stick.y, 1e-3f);
+            Assert.IsTrue(zones.ButtonHeld);
+            Assert.AreEqual(new float2(30f, -10f), zones.TakeLook());
+            Assert.AreEqual(float2.zero, zones.TakeLook());
+        }
+
+        [Test]
+        public void AStickThumbThatCrossesTheMiddleStaysAStick()
+        {
+            TouchZones zones = Zones();
+            zones.Began(1, new float2(700f, 200f));
+            zones.Moved(1, new float2(900f, 200f));
+
+            Assert.IsTrue(zones.StickActive);
+            Assert.AreEqual(float2.zero, zones.TakeLook());
+        }
+
+        [Test]
+        public void AQuickTapWithinOneFrameIsNotLost()
+        {
+            TouchZones zones = Zones();
+            zones.Began(3, new float2(1300f, 150f));
+            zones.Ended(3);
+
+            Assert.IsTrue(zones.TakeButton());
+            Assert.IsFalse(zones.TakeButton());
+        }
+    }
+}

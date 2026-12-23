@@ -1,0 +1,232 @@
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace RadishRampage
+{
+    /// <summary>Draws everything in a run apart from Radish: the crowd, weapons, crumbs, gate, boss and splats.</summary>
+    public sealed class RunView : MonoBehaviour
+    {
+        private const int MostSplatsPerFrame = 14;
+        private const int BitsPerSplat = 9;
+        private const float MoveRingSeconds = 0.35f;
+
+        [SerializeField] private RunDriver _driver;
+        [SerializeField] private HillWorld _world;
+        [SerializeField] private FollowCamera _camera;
+        [SerializeField] private TouchOverlay _overlay;
+        [SerializeField] private Material _material;
+        [SerializeField] private Mesh _crumbMesh;
+        [SerializeField] private Transform _gate;
+        [SerializeField] private Transform _boss;
+        [SerializeField] private GroundRing _bossRing;
+        [SerializeField] private GroundRing _moveRing;
+        [SerializeField] private ParticleSystem _salad;
+
+        private readonly Matrix4x4[] _matrices = new Matrix4x4[1023];
+        private float _moveRingLeft;
+        private float _moveRingReach;
+        private float _roll;
+        private BossMood _lastMood;
+
+        private void Start() => _driver.RunStarted += Restart;
+
+        private void OnDestroy() => _driver.RunStarted -= Restart;
+
+        private void Restart()
+        {
+            _salad.Clear();
+            _moveRingLeft = 0f;
+            _roll = 0f;
+        }
+
+        private void LateUpdate()
+        {
+            Run run = _driver.Run;
+            var draw = new RenderParams(_material)
+            {
+                worldBounds = new Bounds(Vector3.zero, Vector3.one * _world.Ground.HalfSize * 2f),
+                shadowCastingMode = ShadowCastingMode.On,
+                receiveShadows = true
+            };
+
+            DrawCrowd(run, draw);
+            DrawProjectiles(run, draw);
+            DrawCrumbs(run, draw);
+            ShowGate(run);
+            ShowBoss(run);
+            if (_driver.Stepped) Celebrate(run);
+            ShowMoveRing(run);
+            _overlay.ThumpCharge = run.ThumpCharge;
+        }
+
+        private void DrawCrowd(Run run, in RenderParams draw)
+        {
+            for (int kind = 0; kind < _driver.Content.Enemies.Length; kind++)
+            {
+                (int start, int count) = run.Swarm.RangeOf(kind);
+                if (count > 0) Graphics.RenderMeshInstanced(draw, _driver.Content.Enemies[kind].Mesh, 0, run.Swarm.PosesByKind, count, start);
+            }
+        }
+
+        private void DrawProjectiles(Run run, in RenderParams draw)
+        {
+            for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
+            {
+                WeaponData weapon = _driver.Content.Weapons[run.Loadout.Weapons[slot].Id];
+                int count = 0;
+                foreach (Projectile projectile in run.Projectiles)
+                {
+                    if (projectile.Slot != slot || count == _matrices.Length) continue;
+                    _matrices[count++] = Pose(weapon, projectile);
+                }
+                if (count > 0) Graphics.RenderMeshInstanced(draw, weapon.Mesh, 0, _matrices, count);
+            }
+        }
+
+        private Matrix4x4 Pose(WeaponData weapon, in Projectile projectile)
+        {
+            float2 p = projectile.Position;
+            float height = _world.Ground.Height(p) + weapon.DrawHeight;
+            float size = projectile.Radius;
+            if (weapon.Behaviour == WeaponBehaviour.Trail)
+            {
+                // Lie flat on the slope, and shrink away at the end.
+                float2 gradient = _world.Ground.Gradient(p);
+                Quaternion tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y));
+                size *= math.saturate((projectile.Stats.Lifetime - projectile.Age) * 2.5f) * math.saturate(projectile.Age * 10f);
+                return Matrix4x4.TRS(new Vector3(p.x, height, p.y), tilt * Quaternion.Euler(0f, p.x * 97f + p.y * 53f, 0f), Vector3.one * math.max(size, 0.01f));
+            }
+
+            float heading = math.degrees(math.atan2(projectile.Velocity.x, projectile.Velocity.y));
+            return Matrix4x4.TRS(new Vector3(p.x, height, p.y), Quaternion.Euler(0f, heading + projectile.Age * weapon.Spin, 0f), Vector3.one * size);
+        }
+
+        private void DrawCrumbs(Run run, in RenderParams draw)
+        {
+            IReadOnlyList<Crumb> crumbs = run.Crumbs;
+            int count = math.min(crumbs.Count, _matrices.Length);
+            for (int i = 0; i < count; i++)
+            {
+                Crumb crumb = crumbs[i];
+                float bob = crumb.Pull > 0f ? 0f : math.sin(Time.time * 4f + i) * 0.08f;
+                float size = math.min(1f + 0.15f * (crumb.Worth - 1), 2.2f);
+                _matrices[i] = Matrix4x4.TRS(new Vector3(crumb.Position.x, crumb.Height + bob, crumb.Position.y), Quaternion.Euler(0f, Time.time * 120f + i * 40f, 0f), Vector3.one * size);
+            }
+            if (count > 0) Graphics.RenderMeshInstanced(draw, _crumbMesh, 0, _matrices, count);
+        }
+
+        private void ShowGate(Run run)
+        {
+            _gate.gameObject.SetActive(!run.GateOpen);
+            _gate.position = new Vector3(run.Gate.x, _world.Ground.Height(run.Gate), run.Gate.y);
+            Vector3 towards = _driver.transform.position - _gate.position;
+            _gate.rotation = Quaternion.Euler(0f, math.degrees(math.atan2(towards.x, towards.z)), 0f);
+        }
+
+        private void ShowBoss(Run run)
+        {
+            Boss boss = run.Boss;
+            bool there = boss != null && boss.Mood != BossMood.Defeated;
+            _boss.gameObject.SetActive(there);
+            if (!there)
+            {
+                _bossRing.Hide();
+                return;
+            }
+
+            if (_lastMood == BossMood.SlamJump && boss.Mood == BossMood.Dizzy) _camera.Shake(1f);
+            _lastMood = boss.Mood;
+
+            float lean = 0f, sway = 0f, squash = 1f + math.sin(Time.time * 6f) * 0.03f;
+            switch (boss.Mood)
+            {
+                case BossMood.SlamWindUp:
+                    squash = 0.7f;
+                    sway = math.sin(Time.time * 50f) * 3f;
+                    break;
+                case BossMood.RollWindUp:
+                    lean = -25f;
+                    sway = math.sin(Time.time * 50f) * 3f;
+                    break;
+                case BossMood.Roll:
+                    _roll += _driver.DeltaTime * 700f;
+                    lean = _roll;
+                    break;
+                case BossMood.Dizzy:
+                    sway = math.sin(Time.time * 7f) * 14f;
+                    break;
+            }
+
+            float2 p = boss.Position;
+            // Roll about the middle of the marrow rather than its foot.
+            Quaternion turn = Quaternion.Euler(0f, math.degrees(math.atan2(boss.Heading.x, boss.Heading.y)), 0f) * Quaternion.Euler(lean, 0f, sway);
+            Vector3 middle = new Vector3(0f, boss.Mood == BossMood.Roll ? 1.25f * boss.Radius : 0f, 0f);
+            Vector3 foot = new Vector3(p.x, _world.Ground.Height(p) + boss.Air, p.y);
+            _boss.SetPositionAndRotation(foot + middle - turn * middle, turn);
+            _boss.localScale = new Vector3(boss.Radius / math.sqrt(squash), boss.Radius * squash, boss.Radius / math.sqrt(squash));
+
+            if (boss.RingRadius > 0f) _bossRing.Show(_world.Ground, boss.RingCentre, boss.RingRadius, new Color(1f, 0.35f, 0.2f, 0.95f));
+            else _bossRing.Hide();
+        }
+
+        private void Celebrate(Run run)
+        {
+            RunEvents events = run.Events;
+            if ((events & RunEvents.Hurt) != 0) _camera.Shake(0.7f);
+            if ((events & RunEvents.BossWoke) != 0) _camera.Shake(1f);
+            if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
+            if ((events & RunEvents.Twist) != 0) StartMoveRing(_driver.Content.Tuning.TwistRadius, 0f);
+
+            int shown = 0;
+            foreach (Splat splat in run.Splats)
+            {
+                bool boss = splat.Kind == Run.BossSplat;
+                if (boss) _camera.Shake(1.3f);
+                else if (++shown > MostSplatsPerFrame) continue;
+                Color colour = boss ? _driver.Content.Boss.Salad : _driver.Content.Enemies[splat.Kind].Salad;
+                Burst(splat.Position, colour, boss ? 160 : BitsPerSplat, boss ? 3f : 1f);
+            }
+        }
+
+        /// <summary>Bursts a vegetable into salad.</summary>
+        private void Burst(float2 position, Color colour, int bits, float size)
+        {
+            var origin = new Vector3(position.x, _world.Ground.Height(position) + 0.5f * size, position.y);
+            for (int i = 0; i < bits; i++)
+            {
+                Vector3 direction = UnityEngine.Random.insideUnitSphere;
+                direction.y = math.abs(direction.y) + 0.4f;
+                _salad.Emit(new ParticleSystem.EmitParams
+                {
+                    position = origin + direction * 0.3f * size,
+                    velocity = direction * (5f + 2f * size),
+                    startColor = Color.Lerp(colour, i % 3 == 0 ? Color.white : colour * 0.75f, 0.35f),
+                    startSize = UnityEngine.Random.Range(0.12f, 0.28f) * math.sqrt(size),
+                    startLifetime = UnityEngine.Random.Range(0.45f, 0.9f) * math.sqrt(size),
+                    rotation3D = UnityEngine.Random.insideUnitSphere * 180f
+                }, 1);
+            }
+        }
+
+        private void StartMoveRing(float reach, float shake)
+        {
+            _moveRingLeft = MoveRingSeconds;
+            _moveRingReach = reach;
+            _camera.Shake(shake);
+        }
+
+        private void ShowMoveRing(Run run)
+        {
+            _moveRingLeft -= _driver.DeltaTime;
+            if (_moveRingLeft <= 0f)
+            {
+                _moveRing.Hide();
+                return;
+            }
+            float t = 1f - _moveRingLeft / MoveRingSeconds;
+            _moveRing.Show(_world.Ground, run.Radish.Position.xz, math.lerp(0.5f, _moveRingReach, math.sqrt(t)), new Color(1f, 0.95f, 0.6f, 1f - t * 0.7f));
+        }
+    }
+}

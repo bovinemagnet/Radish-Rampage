@@ -1,0 +1,53 @@
+#if UNITY_EDITOR || RADISH_BENCHMARK
+using RadishRampage.Rules;
+using UnityEngine;
+
+namespace RadishRampage
+{
+    /// <summary>Lets <see cref="RunBot"/> play the real scene, cards and all, for captures and benchmarks.</summary>
+    public sealed class Autopilot : MonoBehaviour
+    {
+        private const float CardSeconds = 1f;
+
+        private RunDriver _driver;
+        private float _choosing;
+
+        /// <summary>Starts a run with the bot at the controls.</summary>
+        /// <param name="fullBuild">Every weapon and charm at its best from the start.</param>
+        public static Autopilot Begin(float length, bool fullBuild)
+        {
+            var pilot = new GameObject("Autopilot").AddComponent<Autopilot>();
+            pilot._driver = FindAnyObjectByType<RunDriver>();
+            pilot.Play(length, fullBuild);
+            return pilot;
+        }
+
+        public void Play(float length, bool fullBuild)
+        {
+            _driver.Play(length);
+            if (fullBuild) FillLoadout(_driver.Run.Loadout, _driver.Content);
+            _driver.Bot = new RunBot(_driver.Run, _driver.Ground) { SeekGateAt = length * 0.25f };
+        }
+
+        public static void FillLoadout(Loadout loadout, RunContent content)
+        {
+            for (int level = 0; level < Loadout.MaxLevel; level++)
+            {
+                for (int id = 0; id < content.Weapons.Length; id++)
+                    if (loadout.CanTake(ItemKind.Weapon, id)) loadout.Take(ItemKind.Weapon, id);
+                for (int id = 0; id < content.Charms.Length; id++)
+                    if (loadout.CanTake(ItemKind.Charm, id)) loadout.Take(ItemKind.Charm, id);
+            }
+        }
+
+        private void Update()
+        {
+            if (_driver.Run.Phase == RunPhase.Won) _driver.Run.StayForStampede();
+            _choosing = _driver.Run.Phase == RunPhase.Choosing ? _choosing + Time.unscaledDeltaTime : 0f;
+            if (_choosing >= CardSeconds) _driver.Run.Choose(_driver.Bot.PickCard());
+        }
+
+        private void OnDestroy() => _driver.Bot = null;
+    }
+}
+#endif

@@ -1,0 +1,165 @@
+#if UNITY_EDITOR || RADISH_BENCHMARK
+using System;
+using RadishRampage.Rules;
+using Unity.Mathematics;
+
+namespace RadishRampage
+{
+    /// <summary>Plays a run roughly like a careful person: runs from crowds, eats crumbs, picks upgrades.</summary>
+    public sealed class RunBot
+    {
+        public const float Dt = 1f / 30f;
+        private const int Directions = 16;
+        private const float Speed = 7f;
+
+        private readonly Run _run;
+        private readonly HeightField _ground;
+        private float2 _heading = new float2(0f, 1f);
+        private float2 _toCrumb;
+        private int _press;
+
+        /// <summary>When to walk into the boss gate, in seconds.</summary>
+        public float SeekGateAt = float.MaxValue;
+        public bool UsesButtons = true;
+
+        /// <summary>What hurt Radish, in order: a letter for the nearest enemy's name, or B for the boss.</summary>
+        public string Hurts { get; private set; } = "";
+
+        public RunBot(Run run, in HeightField ground)
+        {
+            _run = run;
+            _ground = ground;
+        }
+
+        public void PlayUntil(Func<bool> done, float mostSeconds)
+        {
+            for (float t = 0f; t < mostSeconds && !done(); t += Dt)
+            {
+                if (_run.Phase == RunPhase.Choosing) _run.Choose(PickCard());
+                else
+                {
+                    _run.Step(Think(), Dt);
+                    if ((_run.Events & RunEvents.Hurt) != 0) Hurts += NearestName();
+                }
+            }
+        }
+
+        private char NearestName()
+        {
+            float2 radish = _run.Radish.Position.xz;
+            float best = _run.Boss != null && !_run.BossBeaten ? math.distance(_run.Boss.Position, radish) - _run.Boss.Radius : float.MaxValue;
+            char name = 'B';
+            for (int i = 0; i < _run.Swarm.Count; i++)
+            {
+                float distance = math.distance(_run.Swarm.Positions[i], radish);
+                if (distance >= best) continue;
+                best = distance;
+                name = (char)('0' + _run.Swarm.Kinds[i]);
+            }
+            return name;
+        }
+
+        public int PickCard()
+        {
+            // New things first, then upgrades to weapons, then charms.
+            int best = 0, bestScore = -1;
+            for (int i = 0; i < _run.Offers.Length; i++)
+            {
+                Offer offer = _run.Offers[i];
+                int score = offer.Treat != Treat.None ? 0 : offer.Kind == ItemKind.Weapon ? (offer.NextLevel == 1 ? 3 : 2) : 1;
+                if (score <= bestScore) continue;
+                best = i;
+                bestScore = score;
+            }
+            return best;
+        }
+
+        public RunInput Think()
+        {
+            float2 radish = _run.Radish.Position.xz;
+            _toCrumb = TowardsNearestCrumb(radish);
+            float bestScore = float.MinValue;
+            float2 best = _heading;
+            for (int i = 0; i < Directions; i++)
+            {
+                math.sincos(i * math.PI2 / Directions, out float s, out float c);
+                var direction = new float2(c, s);
+                float score = Score(radish, direction);
+                if (score <= bestScore) continue;
+                bestScore = score;
+                best = direction;
+            }
+            _heading = best;
+
+            int close = 0;
+            for (int i = 0; i < _run.Swarm.Count; i++)
+                if (math.distance(_run.Swarm.Positions[i], radish) < 5f) close++;
+
+            bool jump = _run.Boss != null && _run.Boss.RingRadius > 0f
+                        && math.abs(math.distance(radish, _run.Boss.RingCentre) - _run.Boss.RingRadius - 2.2f) < 0.6f;
+            if (UsesButtons && jump && _press == 0 && _run.Radish.Grounded) _press = 3;
+            _press = math.max(0, _press - 1);
+            return new RunInput { Move = best, ButtonHeld = _press > 0, Thump = UsesButtons && close >= 8 };
+        }
+
+        private float2 TowardsNearestCrumb(float2 radish)
+        {
+            float2 nearest = float2.zero;
+            float best = 40f;
+            foreach (Crumb crumb in _run.Crumbs)
+            {
+                float distance = math.distance(crumb.Position, radish);
+                if (distance >= best) continue;
+                best = distance;
+                nearest = crumb.Position - radish;
+            }
+            return math.normalizesafe(nearest);
+        }
+
+        private float Score(float2 radish, float2 direction)
+        {
+            float score = math.dot(direction, _heading) * 0.3f;
+            float2 near = radish + direction * Speed * 0.35f;
+            float2 far = radish + direction * Speed * 0.9f;
+            for (int i = 0; i < _run.Swarm.Count; i++)
+            {
+                float2 enemy = _run.Swarm.Positions[i];
+                float toNear = math.distancesq(enemy, near), toFar = math.distancesq(enemy, far);
+                if (toNear < 36f) score -= 3f / (toNear + 0.4f);
+                if (toFar < 36f) score -= 2f / (toFar + 0.6f);
+
+                // Step out of a charge sideways, never along it.
+                EnemyMood mood = _run.Swarm.Moods[i];
+                float distance = math.distance(enemy, radish);
+                if ((mood == EnemyMood.WindUp || mood == EnemyMood.Charge) && distance < 13f)
+                    score -= math.abs(math.dot(direction, (enemy - radish) / math.max(distance, 0.1f))) * 2.5f;
+            }
+
+            foreach (Crumb crumb in _run.Crumbs)
+            {
+                float distance = math.distance(crumb.Position, far);
+                if (distance < 14f) score += 0.12f * math.sqrt(crumb.Worth) * (1f - distance / 14f);
+            }
+
+            if (_run.Boss != null && !_run.BossBeaten)
+            {
+                float distance = math.distance(_run.Boss.Position, far);
+                if (distance < 7f) score -= (7f - distance) * 0.8f;
+                if (distance > 12f) score -= (distance - 12f) * 0.1f;
+            }
+            else if (!_run.GateOpen && _run.Clock > SeekGateAt)
+            {
+                score += math.dot(direction, math.normalizesafe(_run.Gate - radish)) * 2.5f;
+            }
+
+            // Turn back for crumbs rather than running laps.
+            score += math.dot(direction, _toCrumb) * 0.6f;
+
+            float edge = _ground.HalfSize - 14f - math.cmax(math.abs(far));
+            if (edge < 0f) score += edge * 0.8f;
+            if (math.length(_ground.Gradient(near)) > 1f) score -= 4f;
+            return score;
+        }
+    }
+}
+#endif

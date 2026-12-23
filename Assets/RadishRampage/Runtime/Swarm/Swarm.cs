@@ -1,0 +1,615 @@
+using System;
+using RadishRampage.Rules;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace RadishRampage
+{
+    [Serializable]
+    public struct SwarmTuning
+    {
+        /// <summary>Distance enemies try to keep from each other.</summary>
+        public float Spacing;
+        public float PushSpeed;
+        /// <summary>How close enemies come to Radish before they stop.</summary>
+        public float Reach;
+        public float MaxClimb;
+
+        public static SwarmTuning Default => new SwarmTuning { Spacing = 1.1f, PushSpeed = 5f, Reach = 0.9f, MaxClimb = 1.2f };
+    }
+
+    /// <summary>
+    /// The whole crowd as arrays. No enemy is a GameObject. Add, remove and read only while no step is
+    /// running: after the handle from <see cref="Schedule"/> completes and before the next call.
+    /// </summary>
+    public sealed class Swarm : IDisposable
+    {
+        public const float SpawnDistance = 22f;
+        /// <summary>How many weapons and moves can hit independently.</summary>
+        public const int Sources = 8;
+        private const int BatchSize = 32;
+        private const int NoCell = -1;
+
+        private readonly SwarmTuning _tuning;
+        private FlowField _flow;
+        private NativeArray<EnemyStats> _stats;
+        private NativeArray<float2> _positions;
+        private NativeArray<float2> _nextPositions;
+        private NativeArray<float2> _velocities;
+        private NativeArray<byte> _kinds;
+        private NativeArray<float> _health;
+        private NativeArray<float> _stun;
+        private NativeArray<float> _hurt;
+        private NativeArray<EnemyMood> _moods;
+        private NativeArray<float> _moodLeft;
+        private NativeArray<float2> _chargeDirections;
+        private NativeArray<int> _lastSerials;
+        private NativeArray<Matrix4x4> _poses;
+        private NativeArray<Matrix4x4> _byKind;
+        private NativeArray<int> _kindStarts;
+        private NativeArray<int> _cellStarts;
+        private NativeArray<int> _byCell;
+        private NativeArray<bool> _touches;
+        private int _aimedAt = NoCell;
+        private float _time;
+
+        public Swarm(in HeightField ground, SwarmTuning tuning, EnemyStats[] kinds, int capacity)
+        {
+            const Allocator keep = Allocator.Persistent;
+            _tuning = tuning;
+            _flow = new FlowField(ground, tuning.MaxClimb, keep);
+            _stats = new NativeArray<EnemyStats>(kinds, keep);
+            _positions = new NativeArray<float2>(capacity, keep);
+            _nextPositions = new NativeArray<float2>(capacity, keep);
+            _velocities = new NativeArray<float2>(capacity, keep);
+            _kinds = new NativeArray<byte>(capacity, keep);
+            _health = new NativeArray<float>(capacity, keep);
+            _stun = new NativeArray<float>(capacity, keep);
+            _hurt = new NativeArray<float>(capacity, keep);
+            _moods = new NativeArray<EnemyMood>(capacity, keep);
+            _moodLeft = new NativeArray<float>(capacity, keep);
+            _chargeDirections = new NativeArray<float2>(capacity, keep);
+            _lastSerials = new NativeArray<int>(capacity * Sources, keep);
+            _poses = new NativeArray<Matrix4x4>(capacity, keep);
+            _byKind = new NativeArray<Matrix4x4>(capacity, keep);
+            _kindStarts = new NativeArray<int>(kinds.Length + 1, keep);
+            _byCell = new NativeArray<int>(capacity, keep);
+            _cellStarts = new NativeArray<int>(_flow.CellCount + 1, keep);
+            _touches = new NativeArray<bool>(1, keep);
+            Hits = new NativeList<HitCircle>(64, keep);
+            HitCounts = new NativeList<int>(64, keep);
+            Defeated = new NativeList<Defeat>(64, keep);
+            DamageBySource = new NativeArray<float>(Sources, keep);
+        }
+
+        public int Count { get; private set; }
+        public int Capacity => _positions.Length;
+        public NativeArray<float2> Positions => _positions;
+        public NativeArray<byte> Kinds => _kinds;
+        public NativeArray<float> Health => _health;
+        public NativeArray<EnemyMood> Moods => _moods;
+        /// <summary>One matrix per enemy, in enemy order.</summary>
+        public NativeArray<Matrix4x4> Poses => _poses;
+        /// <summary>The same matrices grouped by kind, ready to draw. See <see cref="RangeOf"/>.</summary>
+        public NativeArray<Matrix4x4> PosesByKind => _byKind;
+        /// <summary>Fill this before each step. The caller clears it.</summary>
+        public NativeList<HitCircle> Hits { get; }
+        /// <summary>How many enemies each entry of <see cref="Hits"/> struck in the last step.</summary>
+        public NativeList<int> HitCounts { get; }
+        /// <summary>Enemies that ran out of health in the last step.</summary>
+        public NativeList<Defeat> Defeated { get; }
+        /// <summary>Total damage dealt by each source since the start.</summary>
+        public NativeArray<float> DamageBySource { get; }
+        public bool TouchesRadish => _touches[0];
+
+        public (int start, int count) RangeOf(int kind) => (_kindStarts[kind], _kindStarts[kind + 1] - _kindStarts[kind]);
+
+        /// <summary>Points the flow field at Radish straight away. Steps keep it up to date after that.</summary>
+        public void Aim(float2 target)
+        {
+            _flow.Aim(target).Run();
+            _aimedAt = _flow.CellAt(target);
+        }
+
+        public bool CanStandAt(float2 position)
+        {
+            int cell = _flow.CellAt(position);
+            return !_flow.IsBlocked(cell) && _flow.IsReachable(cell);
+        }
+
+        public void Add(int kind, float2 position, float healthScale)
+        {
+            if (Count == Capacity) throw new InvalidOperationException("The swarm is full");
+            int index = Count++;
+            _kinds[index] = (byte)kind;
+            _positions[index] = position;
+            _velocities[index] = float2.zero;
+            _health[index] = _stats[kind].Health * healthScale;
+            _stun[index] = 0f;
+            _hurt[index] = 0f;
+            _moods[index] = EnemyMood.Chase;
+            _moodLeft[index] = 0f;
+            for (int source = 0; source < Sources; source++) _lastSerials[index * Sources + source] = 0;
+        }
+
+        public void MoveTo(int index, float2 position)
+        {
+            _positions[index] = position;
+            _velocities[index] = float2.zero;
+        }
+
+        /// <summary>Scatters a crowd of the first kind over open ground, away from Radish.</summary>
+        public void Scatter(in HeightField ground, float2 target, int count, ulong seed)
+        {
+            Aim(target);
+            var random = new SeededRandom(seed, 0);
+            while (count-- > 0)
+            {
+                int cell;
+                do cell = random.NextInt(_flow.CellCount);
+                while (_flow.IsBlocked(cell) || !_flow.IsReachable(cell) || math.distance(_flow.Centre(cell), target) < SpawnDistance);
+                Add(0, _flow.Centre(cell) + new float2(random.NextInt(100), random.NextInt(100)) / 100f - 0.5f, 1f);
+            }
+        }
+
+        /// <summary>Takes defeated enemies out, filling each gap with the last enemy.</summary>
+        public void RemoveDefeated()
+        {
+            // Highest index first, so a gap is never filled by an enemy that is itself leaving.
+            NativeArray<Defeat> leaving = Defeated.AsArray();
+            leaving.Sort(new HighestIndexFirst());
+            foreach (Defeat defeat in leaving) RemoveAt(defeat.Index);
+            Defeated.Clear();
+        }
+
+        private void RemoveAt(int index)
+        {
+            int last = --Count;
+            _kinds[index] = _kinds[last];
+            _positions[index] = _positions[last];
+            _velocities[index] = _velocities[last];
+            _health[index] = _health[last];
+            _stun[index] = _stun[last];
+            _hurt[index] = _hurt[last];
+            _moods[index] = _moods[last];
+            _moodLeft[index] = _moodLeft[last];
+            _chargeDirections[index] = _chargeDirections[last];
+            for (int source = 0; source < Sources; source++)
+                _lastSerials[index * Sources + source] = _lastSerials[last * Sources + source];
+        }
+
+        /// <summary>Starts one step. Complete the handle before touching anything else here.</summary>
+        /// <param name="radish">Where Radish is.</param>
+        /// <param name="radishAir">Her height above the ground, so she can jump over the crowd.</param>
+        public JobHandle Schedule(in HeightField ground, float3 radish, float radishAir, float speedScale, float dt)
+        {
+            _time += dt;
+            float2 target = radish.xz;
+            JobHandle ready = default;
+            int cell = _flow.CellAt(target);
+            if (cell != _aimedAt)
+            {
+                ready = _flow.Aim(target).Schedule();
+                _aimedAt = cell;
+            }
+
+            Defeated.Clear();
+            HitCounts.Clear();
+            HitCounts.Resize(Hits.Length, NativeArrayOptions.ClearMemory);
+
+            JobHandle sorted = new SortJob
+            {
+                Count = Count,
+                Flow = _flow,
+                Positions = _positions,
+                CellStarts = _cellStarts,
+                ByCell = _byCell
+            }.Schedule(ready);
+
+            JobHandle hit = new HitJob
+            {
+                Flow = _flow,
+                Stats = _stats,
+                Kinds = _kinds,
+                Positions = _positions,
+                CellStarts = _cellStarts,
+                ByCell = _byCell,
+                Radish = target,
+                RadishAir = radishAir,
+                Reach = _tuning.Reach,
+                Hits = Hits.AsArray(),
+                HitCounts = HitCounts.AsArray(),
+                Velocities = _velocities,
+                Health = _health,
+                Stun = _stun,
+                Hurt = _hurt,
+                LastSerials = _lastSerials,
+                DamageBySource = DamageBySource,
+                Defeated = Defeated,
+                Touches = _touches
+            }.Schedule(sorted);
+
+            JobHandle moved = new MoveJob
+            {
+                Ground = ground,
+                Flow = _flow,
+                Tuning = _tuning,
+                Stats = _stats,
+                Target = target,
+                SpeedScale = speedScale,
+                Dt = dt,
+                Time = _time,
+                Kinds = _kinds,
+                Positions = _positions,
+                CellStarts = _cellStarts,
+                ByCell = _byCell,
+                NextPositions = _nextPositions,
+                Velocities = _velocities,
+                Stun = _stun,
+                Hurt = _hurt,
+                Moods = _moods,
+                MoodLeft = _moodLeft,
+                ChargeDirections = _chargeDirections,
+                Poses = _poses
+            }.Schedule(Count, BatchSize, hit);
+
+            (_positions, _nextPositions) = (_nextPositions, _positions);
+            return new GroupJob { Count = Count, Kinds = _kinds, Poses = _poses, KindStarts = _kindStarts, ByKind = _byKind }.Schedule(moved);
+        }
+
+        public void Dispose()
+        {
+            _flow.Dispose();
+            _stats.Dispose();
+            _positions.Dispose();
+            _nextPositions.Dispose();
+            _velocities.Dispose();
+            _kinds.Dispose();
+            _health.Dispose();
+            _stun.Dispose();
+            _hurt.Dispose();
+            _moods.Dispose();
+            _moodLeft.Dispose();
+            _chargeDirections.Dispose();
+            _lastSerials.Dispose();
+            _poses.Dispose();
+            _byKind.Dispose();
+            _kindStarts.Dispose();
+            _cellStarts.Dispose();
+            _byCell.Dispose();
+            _touches.Dispose();
+            Hits.Dispose();
+            HitCounts.Dispose();
+            Defeated.Dispose();
+            DamageBySource.Dispose();
+        }
+
+        private struct HighestIndexFirst : System.Collections.Generic.IComparer<Defeat>
+        {
+            public int Compare(Defeat a, Defeat b) => b.Index.CompareTo(a.Index);
+        }
+
+        /// <summary>Groups enemies by flow cell, so each one only looks at its neighbours.</summary>
+        [BurstCompile]
+        private struct SortJob : IJob
+        {
+            public int Count;
+            [ReadOnly] public FlowField Flow;
+            [ReadOnly] public NativeArray<float2> Positions;
+            public NativeArray<int> CellStarts;
+            [WriteOnly] public NativeArray<int> ByCell;
+
+            public void Execute()
+            {
+                for (int i = 0; i < CellStarts.Length; i++) CellStarts[i] = 0;
+                for (int i = 0; i < Count; i++) CellStarts[Flow.CellAt(Positions[i])]++;
+
+                int total = 0;
+                for (int i = 0; i < CellStarts.Length; i++)
+                {
+                    total += CellStarts[i];
+                    CellStarts[i] = total;
+                }
+                for (int i = Count - 1; i >= 0; i--)
+                {
+                    int cell = Flow.CellAt(Positions[i]);
+                    int slot = CellStarts[cell] - 1;
+                    CellStarts[cell] = slot;
+                    ByCell[slot] = i;
+                }
+            }
+        }
+
+        /// <summary>Applies every hit circle to the crowd, then checks whether anyone is touching Radish.</summary>
+        [BurstCompile]
+        private struct HitJob : IJob
+        {
+            private const float BodyRadius = 0.45f;
+            private const float TouchMargin = 0.12f;
+            private const float JumpClearance = 0.9f;
+            private const float HurtSeconds = 0.18f;
+
+            [ReadOnly] public FlowField Flow;
+            [ReadOnly] public NativeArray<EnemyStats> Stats;
+            [ReadOnly] public NativeArray<byte> Kinds;
+            [ReadOnly] public NativeArray<float2> Positions;
+            [ReadOnly] public NativeArray<int> CellStarts;
+            [ReadOnly] public NativeArray<int> ByCell;
+            public float2 Radish;
+            public float RadishAir;
+            public float Reach;
+            [ReadOnly] public NativeArray<HitCircle> Hits;
+            public NativeArray<int> HitCounts;
+            public NativeArray<float2> Velocities;
+            public NativeArray<float> Health;
+            public NativeArray<float> Stun;
+            public NativeArray<float> Hurt;
+            public NativeArray<int> LastSerials;
+            public NativeArray<float> DamageBySource;
+            public NativeList<Defeat> Defeated;
+            public NativeArray<bool> Touches;
+
+            public void Execute()
+            {
+                for (int i = 0; i < Hits.Length; i++) Strike(i);
+                Touches[0] = RadishAir < JumpClearance && AnyoneTouching();
+            }
+
+            private void Strike(int hitIndex)
+            {
+                HitCircle hit = Hits[hitIndex];
+                Cells(hit.Centre, hit.Radius + BodyRadius, out int2 low, out int2 high);
+                for (int z = low.y; z <= high.y; z++)
+                {
+                    int end = CellStarts[z * Flow.Side + high.x + 1];
+                    for (int slot = CellStarts[z * Flow.Side + low.x]; slot < end; slot++)
+                    {
+                        if (hit.MaxHits > 0 && HitCounts[hitIndex] >= hit.MaxHits) return;
+                        StrikeOne(hitIndex, hit, ByCell[slot]);
+                    }
+                }
+            }
+
+            private void StrikeOne(int hitIndex, in HitCircle hit, int enemy)
+            {
+                float2 away = Positions[enemy] - hit.Centre;
+                float distance = math.length(away);
+                int memory = enemy * Sources + hit.Source;
+                if (Health[enemy] <= 0f || LastSerials[memory] >= hit.Serial
+                    || distance > hit.Radius + BodyRadius * Stats[Kinds[enemy]].Size) return;
+
+                LastSerials[memory] = hit.Serial;
+                HitCounts[hitIndex]++;
+                DamageBySource[hit.Source] += math.min(hit.Damage, Health[enemy]);
+                Health[enemy] -= hit.Damage;
+                Hurt[enemy] = HurtSeconds;
+                Stun[enemy] = math.max(Stun[enemy], math.max(hit.Stun, hit.Push > 0f ? HurtSeconds : 0f));
+                if (hit.Push > 0f)
+                {
+                    float2 direction = math.lengthsq(hit.PushDirection) > 0f ? hit.PushDirection : math.normalizesafe(away, new float2(0f, 1f));
+                    Velocities[enemy] = direction * hit.Push;
+                }
+                if (Health[enemy] <= 0f)
+                    Defeated.Add(new Defeat { Index = enemy, Kind = Kinds[enemy], Position = Positions[enemy] });
+            }
+
+            private bool AnyoneTouching()
+            {
+                float reach = Reach + TouchMargin;
+                Cells(Radish, reach, out int2 low, out int2 high);
+                for (int z = low.y; z <= high.y; z++)
+                {
+                    int end = CellStarts[z * Flow.Side + high.x + 1];
+                    for (int slot = CellStarts[z * Flow.Side + low.x]; slot < end; slot++)
+                    {
+                        int enemy = ByCell[slot];
+                        if (Stun[enemy] <= 0f && Health[enemy] > 0f && math.distance(Positions[enemy], Radish) < reach) return true;
+                    }
+                }
+                return false;
+            }
+
+            private void Cells(float2 centre, float radius, out int2 low, out int2 high)
+            {
+                int first = Flow.CellAt(centre - radius);
+                int last = Flow.CellAt(centre + radius);
+                low = new int2(first % Flow.Side, first / Flow.Side);
+                high = new int2(last % Flow.Side, last / Flow.Side);
+            }
+        }
+
+        [BurstCompile]
+        private struct MoveJob : IJobParallelFor
+        {
+            private const float Agility = 8f;
+            private const float KnockFade = 4f;
+            private const float ChargeCooldown = 1.5f;
+
+            [ReadOnly] public HeightField Ground;
+            [ReadOnly] public FlowField Flow;
+            public SwarmTuning Tuning;
+            [ReadOnly] public NativeArray<EnemyStats> Stats;
+            public float2 Target;
+            public float SpeedScale;
+            public float Dt;
+            public float Time;
+            [ReadOnly] public NativeArray<byte> Kinds;
+            [ReadOnly] public NativeArray<float2> Positions;
+            [ReadOnly] public NativeArray<int> CellStarts;
+            [ReadOnly] public NativeArray<int> ByCell;
+            [WriteOnly] public NativeArray<float2> NextPositions;
+            public NativeArray<float2> Velocities;
+            public NativeArray<float> Stun;
+            public NativeArray<float> Hurt;
+            public NativeArray<EnemyMood> Moods;
+            public NativeArray<float> MoodLeft;
+            public NativeArray<float2> ChargeDirections;
+            [WriteOnly] public NativeArray<Matrix4x4> Poses;
+
+            public void Execute(int index)
+            {
+                EnemyStats stats = Stats[Kinds[index]];
+                float2 position = Positions[index];
+                float2 velocity = Velocities[index];
+
+                if (Stun[index] > 0f)
+                {
+                    Stun[index] -= Dt;
+                    velocity *= math.exp(-KnockFade * Dt);
+                    if (Moods[index] != EnemyMood.Chase) Enter(index, EnemyMood.Rest, stats.RestSeconds);
+                }
+                else
+                {
+                    velocity = math.lerp(velocity, WantedVelocity(index, position, stats), 1f - math.exp(-Agility * Dt));
+                    if (Moods[index] == EnemyMood.Charge) velocity = ChargeDirections[index] * stats.ChargeSpeed;
+                }
+
+                float2 next = GroundWalk.Step(Ground, position, ref velocity, Tuning.MaxClimb, Dt);
+                Hurt[index] = math.max(0f, Hurt[index] - Dt);
+                Velocities[index] = velocity;
+                NextPositions[index] = next;
+                Poses[index] = Pose(index, next, velocity, stats);
+            }
+
+            private float2 WantedVelocity(int index, float2 position, in EnemyStats stats)
+            {
+                float distance = math.distance(position, Target);
+                if (stats.Trick == EnemyTrick.Charge) UpdateCharge(index, position, distance, stats);
+
+                bool walking = Moods[index] == EnemyMood.Chase && distance > Tuning.Reach;
+                float2 ahead = walking ? Flow.DirectionFrom(position, Target) : float2.zero;
+                float2 push = Push(index, position, ahead, out float queue);
+                // Queue behind whoever is in front. Without this the back rows crush the front ones.
+                return ahead * stats.Speed * SpeedScale * (1f - queue) + push * Tuning.PushSpeed;
+            }
+
+            private void UpdateCharge(int index, float2 position, float distance, in EnemyStats stats)
+            {
+                MoodLeft[index] -= Dt;
+                if (MoodLeft[index] > 0f) return;
+
+                switch (Moods[index])
+                {
+                    case EnemyMood.Chase:
+                        if (distance < stats.ChargeRange && Flow.SeesTarget(position)) Enter(index, EnemyMood.WindUp, stats.WindUpSeconds);
+                        break;
+                    case EnemyMood.WindUp:
+                        ChargeDirections[index] = math.normalizesafe(Target - position, new float2(0f, 1f));
+                        Enter(index, EnemyMood.Charge, stats.ChargeSeconds);
+                        break;
+                    case EnemyMood.Charge:
+                        Enter(index, EnemyMood.Rest, stats.RestSeconds);
+                        break;
+                    case EnemyMood.Rest:
+                        Enter(index, EnemyMood.Chase, ChargeCooldown);
+                        break;
+                }
+            }
+
+            private void Enter(int index, EnemyMood mood, float seconds)
+            {
+                Moods[index] = mood;
+                MoodLeft[index] = seconds;
+            }
+
+            private float2 Push(int index, float2 position, float2 ahead, out float queue)
+            {
+                queue = 0f;
+                int cell = Flow.CellAt(position);
+                int2 at = new int2(cell % Flow.Side, cell / Flow.Side);
+                int2 low = math.max(at - 1, 0);
+                int2 high = math.min(at + 1, Flow.Side - 1);
+
+                float2 push = float2.zero;
+                for (int z = low.y; z <= high.y; z++)
+                {
+                    int end = CellStarts[z * Flow.Side + high.x + 1];
+                    for (int slot = CellStarts[z * Flow.Side + low.x]; slot < end; slot++)
+                    {
+                        int other = ByCell[slot];
+                        if (other == index) continue;
+                        float2 away = position - Positions[other];
+                        float distance = math.length(away);
+                        if (distance >= Tuning.Spacing) continue;
+
+                        // Two enemies on the same spot part along a direction of their own.
+                        if (distance < 1e-3f) math.sincos(index * 2.4f, out away.x, out away.y);
+                        else away /= distance;
+                        float closeness = 1f - distance / Tuning.Spacing;
+                        push += away * closeness;
+                        queue = math.max(queue, math.saturate(-math.dot(away, ahead)) * math.min(1f, closeness * 4f));
+                    }
+                }
+                return push;
+            }
+
+            private Matrix4x4 Pose(int index, float2 position, float2 velocity, in EnemyStats stats)
+            {
+                float hop = math.abs(math.sin(Time * 9f + index * 1.7f));
+                float lean = 0f;
+                float roll = 0f;
+                float2 facing = math.lengthsq(velocity) > 0.25f ? velocity : Target - position;
+
+                if (Stun[index] > 0f)
+                {
+                    hop = 0f;
+                    roll = math.sin(Time * 14f + index) * 0.45f;
+                    facing = Target - position;
+                }
+                else if (Moods[index] == EnemyMood.WindUp)
+                {
+                    // Lean back and shiver: the player's cue to get out of the way.
+                    hop = 0f;
+                    lean = -0.5f;
+                    roll = math.sin(Time * 55f) * 0.12f;
+                    facing = Target - position;
+                }
+                else if (Moods[index] == EnemyMood.Charge)
+                {
+                    hop = 0f;
+                    lean = 1.1f;
+                }
+                else if (Moods[index] == EnemyMood.Rest)
+                {
+                    hop = 0f;
+                    lean = 0.35f;
+                }
+
+                float squash = 1f - 0.18f * (1f - hop);
+                float puff = 1f + Hurt[index] * 2.2f;
+                float size = stats.Size * (0.92f + 0.16f * math.frac(index * 0.618f)) * puff;
+                quaternion turn = math.mul(quaternion.RotateY(math.atan2(facing.x, facing.y)), quaternion.EulerXYZ(lean, 0f, roll));
+                return float4x4.TRS(
+                    new float3(position.x, Ground.Height(position) + hop * 0.25f, position.y),
+                    turn,
+                    new float3(1f / math.sqrt(squash), squash, 1f / math.sqrt(squash)) * size);
+            }
+        }
+
+        /// <summary>Puts each kind's matrices side by side, because each kind is drawn with its own mesh.</summary>
+        [BurstCompile]
+        private struct GroupJob : IJob
+        {
+            public int Count;
+            [ReadOnly] public NativeArray<byte> Kinds;
+            [ReadOnly] public NativeArray<Matrix4x4> Poses;
+            public NativeArray<int> KindStarts;
+            [WriteOnly] public NativeArray<Matrix4x4> ByKind;
+
+            public void Execute()
+            {
+                int slot = 0;
+                for (int kind = 0; kind < KindStarts.Length - 1; kind++)
+                {
+                    KindStarts[kind] = slot;
+                    for (int i = 0; i < Count; i++)
+                        if (Kinds[i] == kind) ByKind[slot++] = Poses[i];
+                }
+                KindStarts[KindStarts.Length - 1] = slot;
+            }
+        }
+    }
+}

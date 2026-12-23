@@ -1,0 +1,25 @@
+using UnityEngine;
+
+namespace RadishRampage
+{
+    /// <summary>What a charm makes better.</summary>
+    public enum CharmStat
+    {
+        /// <summary>Weapons fire faster. Amount is a share: 0.15 is 15% more shots.</summary>
+        FireRate,
+        /// <summary>Higher binky. Amount is a share of the take-off speed.</summary>
+        Binky,
+        /// <summary>More hearts. Amount is whole hearts.</summary>
+        Hearts
+    }
+
+    [CreateAssetMenu(menuName = "Radish Rampage/Charm")]
+    public sealed class CharmData : ScriptableObject
+    {
+        public string Title;
+        [TextArea] public string Blurb;
+        public Texture2D Icon;
+        public CharmStat Stat;
+        public float AmountPerLevel;
+    }
+}

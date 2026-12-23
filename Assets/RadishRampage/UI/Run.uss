@@ -1,0 +1,357 @@
+/* Sizes are for a screen 720 high. The panel scales them to every phone. */
+.layer {
+    -unity-font-definition: url("GameFont.asset");
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.hidden {
+    display: none;
+}
+
+.overlay {
+    background-color: rgba(28, 40, 30, 0.72);
+    align-items: center;
+    justify-content: center;
+}
+
+.title-screen {
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 90px;
+}
+
+.game-title {
+    font-size: 104px;
+    -unity-font-style: bold;
+    color: rgb(255, 247, 226);
+    -unity-text-outline-width: 5px;
+    -unity-text-outline-color: rgb(178, 50, 92);
+    margin: 0;
+}
+
+.heading {
+    font-size: 62px;
+    -unity-font-style: bold;
+    color: rgb(255, 224, 130);
+    margin: 0;
+}
+
+.hint {
+    font-size: 28px;
+    color: rgb(255, 250, 238);
+    margin: 4px 0 18px 0;
+}
+
+.title-hint {
+    -unity-font-style: bold;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(40, 60, 40);
+    margin-bottom: 210px;
+}
+
+.small-hint {
+    font-size: 25px;
+    padding: 6px 24px;
+    border-radius: 20px;
+    background-color: rgba(28, 40, 30, 0.72);
+    margin-top: 22px;
+}
+
+.button-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.big-button {
+    min-width: 270px;
+    height: 96px;
+    margin: 0 14px;
+    padding: 0 30px;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    background-color: rgb(214, 66, 112);
+    border-width: 0;
+    border-bottom-width: 8px;
+    border-color: rgb(150, 36, 74);
+    border-radius: 26px;
+    transition-property: scale;
+    transition-duration: 0.1s;
+}
+
+.quiet-button {
+    background-color: rgb(84, 122, 74);
+    border-color: rgb(54, 84, 48);
+}
+
+.big-button:focus {
+    border-color: rgb(255, 224, 130);
+}
+
+.big-button:active {
+    scale: 0.95 0.95;
+}
+
+/* The run display */
+.xp-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 12px;
+    background-color: rgba(20, 30, 20, 0.55);
+}
+
+.xp-fill {
+    height: 12px;
+    width: 0;
+    background-color: rgb(255, 201, 60);
+}
+
+.hud-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin: 20px 30px 0 30px;
+}
+
+.hud-left {
+    width: 360px;
+    align-items: flex-start;
+}
+
+.hud-middle {
+    flex-grow: 1;
+    align-items: center;
+}
+
+.hud-right {
+    width: 360px;
+    align-items: flex-end;
+}
+
+.hearts {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.heart {
+    width: 40px;
+    height: 40px;
+    margin-right: 3px;
+    -unity-background-image-tint-color: rgb(236, 64, 84);
+}
+
+.heart-empty {
+    -unity-background-image-tint-color: rgba(20, 30, 20, 0.45);
+}
+
+.items {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.item {
+    width: 50px;
+    height: 50px;
+    margin: 0 6px 6px 0;
+    border-radius: 12px;
+    background-color: rgba(20, 30, 20, 0.5);
+}
+
+.item-level {
+    position: absolute;
+    right: 0;
+    bottom: -3px;
+    margin: 0;
+    padding: 0 3px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 224, 130);
+}
+
+.clock {
+    font-size: 48px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(40, 60, 40);
+    margin: 0;
+    padding: 0;
+}
+
+.clock-stampede {
+    color: rgb(255, 110, 80);
+}
+
+.hud-label {
+    font-size: 27px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(40, 60, 40);
+    margin: 0;
+    padding: 0;
+}
+
+.boss-bar {
+    width: 480px;
+    height: 32px;
+    margin-top: 2px;
+    border-radius: 16px;
+    background-color: rgba(20, 30, 20, 0.6);
+    overflow: hidden;
+    justify-content: center;
+}
+
+.boss-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: rgb(206, 70, 58);
+}
+
+.boss-name {
+    font-size: 21px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    margin: 0;
+}
+
+.banner {
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: rgb(255, 224, 130);
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(60, 40, 30);
+    margin-top: 26px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.3s;
+}
+
+.banner-shown {
+    opacity: 1;
+}
+
+.arrow {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+}
+
+/* Level-up cards, kept clear of the clock and the boss bar */
+.cards {
+    padding-top: 90px;
+}
+
+.card-row {
+    flex-direction: row;
+}
+
+.card {
+    width: 310px;
+    height: 390px;
+    margin: 0 13px;
+    padding: 18px;
+    align-items: center;
+    border-width: 0;
+    border-bottom-width: 10px;
+    border-color: rgb(196, 170, 120);
+    border-radius: 30px;
+    background-color: rgb(255, 247, 226);
+    opacity: 0.55;
+    transition-property: scale, opacity;
+    transition-duration: 0.15s;
+}
+
+.card-ready {
+    opacity: 1;
+}
+
+.card:focus {
+    border-color: rgb(214, 66, 112);
+}
+
+.card:active {
+    scale: 0.96 0.96;
+}
+
+.card-icon {
+    width: 150px;
+    height: 150px;
+    margin-bottom: 8px;
+}
+
+.card-title {
+    font-size: 31px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(74, 52, 36);
+    margin: 0;
+}
+
+.card-tag {
+    font-size: 23px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(84, 122, 74);
+    border-radius: 14px;
+    padding: 2px 16px;
+    margin: 7px 0;
+}
+
+.card-new {
+    background-color: rgb(214, 66, 112);
+}
+
+.card-blurb {
+    font-size: 24px;
+    -unity-text-align: upper-center;
+    white-space: normal;
+    color: rgb(94, 72, 54);
+    margin: 0;
+}
+
+/* The end of a run */
+.damage {
+    width: 620px;
+    margin-bottom: 12px;
+}
+
+.damage-row {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+}
+
+.damage-name {
+    width: 270px;
+    font-size: 25px;
+    color: rgb(255, 250, 238);
+    margin: 0;
+}
+
+.damage-track {
+    flex-grow: 1;
+    height: 24px;
+    border-radius: 12px;
+    background-color: rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+
+.damage-bar {
+    height: 24px;
+    border-radius: 12px;
+    background-color: rgb(242, 131, 43);
+}

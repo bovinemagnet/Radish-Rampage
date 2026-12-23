@@ -1,0 +1,120 @@
+using Unity.Mathematics;
+
+namespace RadishRampage
+{
+    /// <summary>
+    /// Decides what each finger is doing: left half moves, the buttons jump, slide and thump, and the rest
+    /// of the right half turns the camera. A finger keeps the job it started with. Positions are pixels.
+    /// </summary>
+    public sealed class TouchZones
+    {
+        private const int NoFinger = -1;
+
+        public float2 ScreenSize;
+        public float StickRadius;
+        public float2 ButtonCentre;
+        public float ButtonRadius;
+        public float2 ThumpCentre;
+        /// <summary>0 when this scene has no Thump button.</summary>
+        public float ThumpRadius;
+
+        private int _stickFinger = NoFinger;
+        private int _lookFinger = NoFinger;
+        private int _buttonFinger = NoFinger;
+        private float2 _lookFrom;
+        private float2 _look;
+        private bool _tappedSinceRead;
+        private bool _thumpedSinceRead;
+
+        public float2 StickBase { get; private set; }
+        /// <summary>How far the stick is pushed, at most 1 long.</summary>
+        public float2 Stick { get; private set; }
+        public bool StickActive => _stickFinger != NoFinger;
+        public bool ButtonHeld => _buttonFinger != NoFinger;
+
+        public void Began(int finger, float2 position)
+        {
+            if (!ButtonHeld && math.distance(position, ButtonCentre) <= ButtonRadius)
+            {
+                _buttonFinger = finger;
+                _tappedSinceRead = true;
+            }
+            else if (math.distance(position, ThumpCentre) <= ThumpRadius) _thumpedSinceRead = true;
+            else if (position.x < ScreenSize.x * 0.5f)
+            {
+                if (StickActive) return;
+                _stickFinger = finger;
+                StickBase = position;
+                Stick = float2.zero;
+            }
+            else if (_lookFinger == NoFinger)
+            {
+                _lookFinger = finger;
+                _lookFrom = position;
+            }
+        }
+
+        public void Moved(int finger, float2 position)
+        {
+            if (finger == _stickFinger)
+            {
+                float2 offset = position - StickBase;
+                float distance = math.length(offset);
+                if (distance > StickRadius)
+                {
+                    StickBase = position - offset / distance * StickRadius;
+                    offset = position - StickBase;
+                }
+                Stick = offset / StickRadius;
+            }
+            else if (finger == _lookFinger)
+            {
+                _look += position - _lookFrom;
+                _lookFrom = position;
+            }
+        }
+
+        public void Ended(int finger)
+        {
+            if (finger == _stickFinger)
+            {
+                _stickFinger = NoFinger;
+                Stick = float2.zero;
+            }
+            else if (finger == _lookFinger) _lookFinger = NoFinger;
+            else if (finger == _buttonFinger) _buttonFinger = NoFinger;
+        }
+
+        public void ReleaseAll()
+        {
+            _stickFinger = _lookFinger = _buttonFinger = NoFinger;
+            Stick = float2.zero;
+            _look = float2.zero;
+            _tappedSinceRead = _thumpedSinceRead = false;
+        }
+
+        /// <summary>Camera drag in pixels since the last call.</summary>
+        public float2 TakeLook()
+        {
+            float2 look = _look;
+            _look = float2.zero;
+            return look;
+        }
+
+        /// <summary>True once for each press of the Thump button.</summary>
+        public bool TakeThump()
+        {
+            bool pressed = _thumpedSinceRead;
+            _thumpedSinceRead = false;
+            return pressed;
+        }
+
+        /// <summary>True while held, and once for a tap that began and ended between two calls.</summary>
+        public bool TakeButton()
+        {
+            bool down = ButtonHeld || _tappedSinceRead;
+            _tappedSinceRead = false;
+            return down;
+        }
+    }
+}

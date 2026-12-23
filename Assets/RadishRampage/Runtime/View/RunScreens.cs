@@ -1,0 +1,292 @@
+using System;
+using RadishRampage.Rules;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace RadishRampage
+{
+    /// <summary>The run display and every menu. Shows whichever one the run's state calls for.</summary>
+    [RequireComponent(typeof(UIDocument))]
+    [DefaultExecutionOrder(100)]
+    public sealed class RunScreens : MonoBehaviour
+    {
+        // Long enough that a thumb still mashing the jump button cannot choose a card.
+        private const float CardLockSeconds = 0.4f;
+        private const float FlopSeconds = 1.3f;
+        private const float BannerSeconds = 2.6f;
+
+        [SerializeField] private RunDriver _driver;
+        [SerializeField] private Camera _camera;
+        [SerializeField] private Texture2D _heart;
+        [SerializeField] private Texture2D _arrow;
+
+        private VisualElement _root;
+        private VisualElement _hud, _cards, _title, _paused, _won, _over;
+        private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
+        private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
+        private ThreatArrows _arrows;
+        private VisualElement _showing;
+        private Offer[] _shownOffers;
+        private float _shownSince;
+        private float _overSince = -1f;
+        private float _bannerUntil;
+        private int _heartsShown = -1;
+        private int _itemsShown = -1;
+
+        private void OnEnable()
+        {
+            _root = GetComponent<UIDocument>().rootVisualElement;
+            _root.pickingMode = PickingMode.Ignore;
+            _hud = _root.Q("hud");
+            _cards = _root.Q("cards");
+            _title = _root.Q("title");
+            _paused = _root.Q("paused");
+            _won = _root.Q("won");
+            _over = _root.Q("over");
+            _hearts = _root.Q("hearts");
+            _items = _root.Q("items");
+            _cardRow = _root.Q("card-row");
+            _xpFill = _root.Q("xp-fill");
+            _bossBar = _root.Q("boss-bar");
+            _bossFill = _root.Q("boss-fill");
+            _damage = _root.Q("damage");
+            _clock = _root.Q<Label>("clock");
+            _level = _root.Q<Label>("level");
+            _splats = _root.Q<Label>("splats");
+            _banner = _root.Q<Label>("banner");
+            _cardsTitle = _root.Q<Label>("cards-title");
+            _overTitle = _root.Q<Label>("over-title");
+            _overLine = _root.Q<Label>("over-line");
+            _root.Q<Label>("boss-name").text = _driver.Content.Boss.Title;
+            _arrows = new ThreatArrows(_root.Q("arrows"), _arrow);
+
+            OnClick("play", () => _driver.Play(Run.FullLength));
+            OnClick("quick", () => _driver.Play(Run.QuickHopLength));
+            OnClick("carry-on", _driver.CarryOn);
+            OnClick("give-up", _driver.GoToTitle);
+            OnClick("stay", () => _driver.Run.StayForStampede());
+            OnClick("go-home", () => _driver.Run.GoHome());
+            OnClick("again", () => _driver.Play(_driver.Run.Length));
+            OnClick("home", _driver.GoToTitle);
+        }
+
+        private void OnClick(string button, Action action) => _root.Q<Button>(button).clicked += action;
+
+        private void LateUpdate()
+        {
+            Run run = _driver.Run;
+            _overSince = !_driver.OnTitle && run.Phase == RunPhase.Over ? (_overSince < 0f ? Time.unscaledTime : _overSince) : -1f;
+
+            Show(WantedScreen(run), run);
+            _hud.style.display = _driver.OnTitle ? DisplayStyle.None : DisplayStyle.Flex;
+            if (_driver.OnTitle) return;
+
+            UpdateHud(run);
+            _arrows.Update(_driver, _camera);
+            if (_showing == _cards && Time.unscaledTime - _shownSince >= CardLockSeconds) UnlockCards();
+        }
+
+        private VisualElement WantedScreen(Run run)
+        {
+            if (_driver.OnTitle) return _title;
+            if (_driver.Paused) return _paused;
+            switch (run.Phase)
+            {
+                case RunPhase.Choosing: return _cards;
+                case RunPhase.Won: return _won;
+                case RunPhase.Over: return run.Hearts > 0 || Time.unscaledTime - _overSince > FlopSeconds ? _over : null;
+                default: return null;
+            }
+        }
+
+        private void Show(VisualElement screen, Run run)
+        {
+            bool newCards = screen == _cards && _shownOffers != run.Offers;
+            if (screen == _showing && !newCards) return;
+
+            _showing?.AddToClassList("hidden");
+            _showing = screen;
+            _shownSince = Time.unscaledTime;
+            if (screen == null) return;
+            if (screen == _cards) DealCards(run);
+            if (screen == _over) SumUp(run);
+            screen.RemoveFromClassList("hidden");
+            // Gives a controller somewhere to start. Cards wait until they unlock.
+            if (screen != _cards) screen.Q<Button>()?.Focus();
+        }
+
+        private void DealCards(Run run)
+        {
+            _shownOffers = run.Offers;
+            _cardsTitle.text = $"Level {run.Experience.Level}!";
+            _cardRow.Clear();
+            for (int i = 0; i < run.Offers.Length; i++)
+            {
+                int index = i;
+                var card = new Button(() => PickCard(index)) { text = "" };
+                card.AddToClassList("card");
+                FillCard(card, run.Offers[i]);
+                _cardRow.Add(card);
+            }
+        }
+
+        private void FillCard(VisualElement card, in Offer offer)
+        {
+            Texture2D picture;
+            string name, tag, blurb;
+            if (offer.Treat != Treat.None)
+            {
+                picture = _heart;
+                tag = "Treat";
+                (name, blurb) = offer.Treat switch
+                {
+                    Treat.Nibble => ("Nibble", "Heals one heart"),
+                    Treat.BigSneeze => ("Big Sneeze", "Blows everyone nearby away"),
+                    _ => ("Fresh Paws", "Thump is ready again")
+                };
+            }
+            else if (offer.Kind == ItemKind.Weapon)
+            {
+                WeaponData weapon = _driver.Content.Weapons[offer.Id];
+                (picture, name, blurb) = (weapon.Icon, weapon.Title, weapon.DescribeLevel(offer.NextLevel));
+                tag = Tag(offer);
+            }
+            else
+            {
+                CharmData charm = _driver.Content.Charms[offer.Id];
+                (picture, name, blurb) = (charm.Icon, charm.Title, charm.Blurb);
+                tag = Tag(offer);
+            }
+
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("card-icon");
+            icon.style.backgroundImage = picture;
+            if (offer.Treat != Treat.None) icon.style.unityBackgroundImageTintColor = new Color(0.93f, 0.25f, 0.33f);
+            card.Add(icon);
+            card.Add(Text(name, "card-title"));
+            Label tagLabel = Text(tag, "card-tag");
+            tagLabel.EnableInClassList("card-new", offer.Treat == Treat.None && offer.NextLevel == 1);
+            card.Add(tagLabel);
+            card.Add(Text(blurb, "card-blurb"));
+        }
+
+        private static string Tag(in Offer offer) =>
+            offer.NextLevel == 1 ? "New!" : offer.NextLevel == Loadout.MaxLevel ? "Level 5, the best!" : $"Level {offer.NextLevel}";
+
+        private static Label Text(string text, string style)
+        {
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList(style);
+            return label;
+        }
+
+        private void UnlockCards()
+        {
+            if (_cardRow[0].ClassListContains("card-ready")) return;
+            foreach (VisualElement card in _cardRow.Children()) card.AddToClassList("card-ready");
+            _cardRow[0].Focus();
+        }
+
+        private void PickCard(int index)
+        {
+            if (Time.unscaledTime - _shownSince < CardLockSeconds || _driver.Run.Phase != RunPhase.Choosing) return;
+            _driver.Run.Choose(index);
+        }
+
+        private void SumUp(Run run)
+        {
+            _overTitle.text = run.Hearts > 0 ? "Home for tea!" : "Radish flopped!";
+            string ending = run.BossBeaten ? "Big Brother is salad" : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
+            _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
+
+            _damage.Clear();
+            float most = 1f;
+            for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++) most = math.max(most, run.DamageBy(slot));
+            for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("damage-row");
+                row.Add(Text(_driver.Content.Weapons[run.Loadout.Weapons[slot].Id].Title, "damage-name"));
+                var track = new VisualElement();
+                track.AddToClassList("damage-track");
+                var bar = new VisualElement();
+                bar.AddToClassList("damage-bar");
+                bar.style.width = Length.Percent(100f * run.DamageBy(slot) / most);
+                track.Add(bar);
+                row.Add(track);
+                _damage.Add(row);
+            }
+        }
+
+        private void UpdateHud(Run run)
+        {
+            _clock.text = Clock(run.Clock);
+            _clock.EnableInClassList("clock-stampede", run.IsStampede);
+            _level.text = $"Level {run.Experience.Level}";
+            _splats.text = run.Defeats == 1 ? "1 splat" : $"{run.Defeats} splats";
+            _xpFill.style.width = Length.Percent(100f * run.Experience.Crumbs / run.Experience.Needed);
+
+            bool boss = run.Boss != null && !run.BossBeaten;
+            _bossBar.style.display = boss ? DisplayStyle.Flex : DisplayStyle.None;
+            if (boss) _bossFill.style.width = Length.Percent(100f * run.Boss.Health / run.Boss.MaxHealth);
+
+            ShowHearts(run);
+            ShowItems(run);
+            if (_driver.Stepped) Announce(run.Events);
+            _banner.EnableInClassList("banner-shown", Time.unscaledTime < _bannerUntil);
+        }
+
+        private void ShowHearts(Run run)
+        {
+            int state = run.MaxHearts * 100 + run.Hearts;
+            if (state == _heartsShown) return;
+            _heartsShown = state;
+            _hearts.Clear();
+            for (int i = 0; i < run.MaxHearts; i++)
+            {
+                var heart = new VisualElement { pickingMode = PickingMode.Ignore };
+                heart.AddToClassList("heart");
+                heart.EnableInClassList("heart-empty", i >= run.Hearts);
+                heart.style.backgroundImage = _heart;
+                _hearts.Add(heart);
+            }
+        }
+
+        private void ShowItems(Run run)
+        {
+            int state = 0;
+            foreach (HeldItem item in run.Loadout.Weapons) state = state * 7 + item.Level;
+            foreach (HeldItem item in run.Loadout.Charms) state = state * 7 + item.Level;
+            state = state * 7 + run.Loadout.Weapons.Count;
+            if (state == _itemsShown) return;
+            _itemsShown = state;
+            _items.Clear();
+            foreach (HeldItem item in run.Loadout.Weapons) AddItem(_driver.Content.Weapons[item.Id].Icon, item.Level);
+            foreach (HeldItem item in run.Loadout.Charms) AddItem(_driver.Content.Charms[item.Id].Icon, item.Level);
+        }
+
+        private void AddItem(Texture2D icon, int level)
+        {
+            var item = new VisualElement { pickingMode = PickingMode.Ignore };
+            item.AddToClassList("item");
+            item.style.backgroundImage = icon;
+            item.Add(Text(level.ToString(), "item-level"));
+            _items.Add(item);
+        }
+
+        private void Announce(RunEvents events)
+        {
+            if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
+            else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
+        }
+
+        private void Banner(string text)
+        {
+            _banner.text = text;
+            _bannerUntil = Time.unscaledTime + BannerSeconds;
+        }
+
+        private static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+    }
+}

@@ -1,0 +1,76 @@
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace RadishRampage
+{
+    /// <summary>Follows Radish at the <see cref="CameraOrbit"/> angle, and stays above the ground.</summary>
+    [RequireComponent(typeof(Camera))]
+    [DefaultExecutionOrder(50)]
+    public sealed class FollowCamera : MonoBehaviour
+    {
+        [SerializeField] private HillWorld _world;
+        [SerializeField] private RabbitSource _rabbit;
+        [SerializeField] private PlayerInput _input;
+        [SerializeField] private float _distance = 8f;
+        [SerializeField] private float _lookHeight = 1.4f;
+        [SerializeField] private float _groundClearance = 0.8f;
+        [SerializeField] private float _heightSmoothing = 0.12f;
+        [SerializeField] private float _fieldOfView = 58f;
+        [SerializeField] private float _speedFieldOfView = 12f;
+
+        private CameraOrbit _orbit = CameraOrbit.Default;
+        private Camera _camera;
+        private float _height;
+        private float _heightSpeed;
+        private float _shake;
+
+        public CameraOrbit Orbit => _orbit;
+
+        private void Awake() => _camera = GetComponent<Camera>();
+
+        // Only the height: the run may already have chosen an angle.
+        private void Start() => _height = _rabbit.State.Position.y;
+
+        /// <summary>Goes back to the starting angle, for a new run.</summary>
+        public void Restart()
+        {
+            _orbit = CameraOrbit.Default;
+            _height = _rabbit.State.Position.y;
+            _heightSpeed = _shake = 0f;
+        }
+
+        /// <summary>Looks Radish in the face, for the title.</summary>
+        public void FaceRabbit()
+        {
+            Restart();
+            _orbit.Yaw = math.radians(205f);
+            _orbit.Pitch = 0.2f;
+        }
+
+        /// <summary>Rattles the camera. 1 is a big thump.</summary>
+        public void Shake(float amount) => _shake = math.max(_shake, amount);
+
+        private void LateUpdate()
+        {
+            RabbitState state = _rabbit.State;
+            float walk = _rabbit.WalkSpeed;
+            _orbit.Turn(_input.Look);
+            _orbit.Drift(state.Velocity.xz, walk, _rabbit.DeltaTime);
+
+            _height = Mathf.SmoothDamp(_height, state.Position.y, ref _heightSpeed, _heightSmoothing);
+            var focus = new float3(state.Position.x, _height + _lookHeight, state.Position.z);
+            math.sincos(_orbit.Pitch, out float up, out float along);
+            float2 back = -_orbit.Forward * along;
+            float3 eye = focus + new float3(back.x, up, back.y) * _distance;
+            eye.y = math.max(eye.y, _world.Ground.Height(eye.xz) + _groundClearance);
+            _shake = math.max(0f, _shake - Time.deltaTime * 2.5f);
+            float rattle = _shake * _shake * 0.5f;
+            var jolt = new float3(math.sin(Time.time * 71f), math.sin(Time.time * 83f), 0f) * rattle;
+            Quaternion view = Quaternion.LookRotation(focus - eye);
+            transform.SetPositionAndRotation(eye + (float3)(view * jolt), view);
+
+            float fast = math.saturate((math.length(state.Velocity.xz) - walk) / walk);
+            _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView + fast * _speedFieldOfView, 1f - math.exp(-5f * Time.deltaTime));
+        }
+    }
+}

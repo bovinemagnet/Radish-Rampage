@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using RadishRampage.Rules;
+
+namespace RadishRampage.Tests
+{
+    public class LevelUpTests
+    {
+        private const int Weapons = 10;
+        private const int Charms = 10;
+
+        private static Loadout Full(int level)
+        {
+            var loadout = new Loadout();
+            for (int id = 0; id < Loadout.SlotsPerKind; id++)
+                for (int i = 0; i < level; i++)
+                {
+                    loadout.Take(ItemKind.Weapon, id);
+                    loadout.Take(ItemKind.Charm, id);
+                }
+            return loadout;
+        }
+
+        [Test]
+        public void AlwaysOffersThreeDifferentChoices()
+        {
+            var loadout = new Loadout();
+            loadout.Take(ItemKind.Weapon, 0);
+
+            for (int level = 2; level < 200; level++)
+            {
+                Offer[] offers = LevelUps.Roll(5, level, loadout, Weapons, Charms);
+                Assert.AreEqual(3, offers.Length);
+                Assert.AreEqual(3, offers.Select(o => (o.Treat, o.Kind, o.Id)).Distinct().Count());
+            }
+        }
+
+        [Test]
+        public void WithAllSlotsFullOnlyUpgradesAreOffered()
+        {
+            Loadout loadout = Full(1);
+
+            for (int level = 2; level < 500; level++)
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Weapons, Charms))
+                {
+                    Assert.AreEqual(Treat.None, offer.Treat);
+                    Assert.Greater(loadout.LevelOf(offer.Kind, offer.Id), 0);
+                    Assert.AreEqual(loadout.LevelOf(offer.Kind, offer.Id) + 1, offer.NextLevel);
+                }
+        }
+
+        [Test]
+        public void AFullWeaponRackStillOffersNewCharms()
+        {
+            var loadout = new Loadout();
+            for (int id = 0; id < Loadout.SlotsPerKind; id++) loadout.Take(ItemKind.Weapon, id);
+
+            var fresh = new HashSet<ItemKind>();
+            for (int level = 2; level < 200; level++)
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Weapons, Charms))
+                    if (offer.NextLevel == 1) fresh.Add(offer.Kind);
+
+            CollectionAssert.AreEquivalent(new[] { ItemKind.Charm }, fresh);
+        }
+
+        [Test]
+        public void WhenEverythingIsMaxedTreatsFillTheCards()
+        {
+            Offer[] offers = LevelUps.Roll(1, 60, Full(Loadout.MaxLevel), Weapons, Charms);
+
+            Assert.IsTrue(offers.All(o => o.Treat != Treat.None));
+            Assert.AreEqual(3, offers.Select(o => o.Treat).Distinct().Count());
+        }
+
+        [Test]
+        public void ChoicesDependOnlyOnSeedLevelAndLoadout()
+        {
+            Loadout loadout = Full(2);
+
+            CollectionAssert.AreEqual(LevelUps.Roll(77, 12, loadout, Weapons, Charms), LevelUps.Roll(77, 12, loadout, Weapons, Charms));
+            bool everDiffers = Enumerable.Range(2, 20).Any(level =>
+                !LevelUps.Roll(77, level, loadout, Weapons, Charms).SequenceEqual(LevelUps.Roll(78, level, loadout, Weapons, Charms)));
+            Assert.IsTrue(everDiffers);
+        }
+
+        [Test]
+        public void CannotTakeAFifthWeaponOrPassTheTopLevel()
+        {
+            Loadout loadout = Full(Loadout.MaxLevel);
+
+            Assert.IsFalse(loadout.CanTake(ItemKind.Weapon, 5));
+            Assert.IsFalse(loadout.CanTake(ItemKind.Weapon, 0));
+            Assert.Throws<System.InvalidOperationException>(() => loadout.Take(ItemKind.Weapon, 5));
+        }
+
+        [Test]
+        public void ExperienceCarriesOverAndCanGainSeveralLevels()
+        {
+            var experience = new Experience();
+            int first = experience.Needed;
+
+            Assert.AreEqual(0, experience.Add(first - 1));
+            Assert.AreEqual(1, experience.Add(2));
+            Assert.AreEqual(1, experience.Crumbs);
+            Assert.AreEqual(2, experience.Level);
+            Assert.Greater(experience.Add(1000), 3);
+            Assert.Less(experience.Crumbs, experience.Needed);
+        }
+
+        [Test]
+        public void DifficultyOnlyEverRises()
+        {
+            for (float t = 0; t < 1200; t += 5)
+            {
+                Assert.GreaterOrEqual(Difficulty.CrowdWanted(t + 5, 480), Difficulty.CrowdWanted(t, 480));
+                Assert.GreaterOrEqual(Difficulty.HealthScale(t + 5, 480), Difficulty.HealthScale(t, 480));
+                Assert.GreaterOrEqual(Difficulty.SpeedScale(t + 5, 480), Difficulty.SpeedScale(t, 480));
+                Assert.LessOrEqual(Difficulty.CrowdWanted(t, 480), Difficulty.MostEnemies);
+            }
+            Assert.IsFalse(Difficulty.IsStampede(479.9f, 480));
+            Assert.IsTrue(Difficulty.IsStampede(480f, 480));
+        }
+    }
+}

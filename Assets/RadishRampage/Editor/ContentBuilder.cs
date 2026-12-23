@@ -1,0 +1,151 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace RadishRampage.EditorTools
+{
+    /// <summary>
+    /// Creates the first data files. A file that already exists keeps its numbers and words, so tuning
+    /// is never lost: only its missing mesh and picture are filled in.
+    /// </summary>
+    public static class ContentBuilder
+    {
+        public const string Folder = "Assets/RadishRampage/Content";
+        public const string ContentPath = Folder + "/Run content.asset";
+
+        [MenuItem("Radish Rampage/Create missing content")]
+        public static RunContent Build()
+        {
+            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(GardenArt.Folder);
+            Material garden = GardenArt.GardenMaterial();
+
+            WeaponData[] weapons =
+            {
+                Weapon("Carrot Boomerang", garden, GardenArt.Carrot, w =>
+                {
+                    w.Blurb = "Flies out and back, hitting twice";
+                    w.BonusBlurb = "One more carrot!";
+                    w.Spin = 900f;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 10f, Cooldown = 1.1f, Count = 1, Spread = 24f, Radius = 0.75f, Speed = 17f, Range = 10f, Push = 3f, Returns = true };
+                }),
+                Weapon("Watering Can", garden, GardenArt.Splash, w =>
+                {
+                    w.Blurb = "A short splash that shoves enemies back";
+                    w.BonusBlurb = "One more splash!";
+                    w.Spin = 200f;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 7f, Cooldown = 1.7f, Count = 1, Spread = 40f, Radius = 0.7f, Widening = 2.6f, Speed = 12f, Range = 6.5f, Push = 11f };
+                }),
+                Weapon("Muddy Paws", garden, GardenArt.PawPrint, w =>
+                {
+                    w.Blurb = "Leaves footprints that hurt whoever follows";
+                    w.BonusBlurb = "Much bigger paws!";
+                    w.DrawHeight = 0.06f;
+                    w.Behaviour = WeaponBehaviour.Trail;
+                    w.BonusRadius = 0.3f;
+                    w.LevelOne = new WeaponStats { Damage = 8f, Cooldown = 0.3f, Count = 1, Radius = 1.1f, Lifetime = 3.2f, Tick = 0.5f };
+                })
+            };
+
+            CharmData[] charms =
+            {
+                Charm("Alarm Clock", garden, CharmStat.FireRate, 0.14f, "Weapons fire faster"),
+                Charm("Spring Boots", garden, CharmStat.Binky, 0.1f, "Higher binkies"),
+                Charm("Second Breakfast", garden, CharmStat.Hearts, 1f, "One more heart")
+            };
+
+            EnemyData[] enemies =
+            {
+                Load<EnemyData>("Pea", e =>
+                {
+                    e.Title = "Pea";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Pea];
+                    e.Weight = 10;
+                }),
+                Load<EnemyData>("Leek", e =>
+                {
+                    e.Title = "Leek";
+                    e.Salad = Sculptor.Palette[(int)Swatch.LeekWhite];
+                    e.Weight = 1;
+                    e.FirstSeen = 0.12f;
+                    e.Stats = new EnemyStats
+                    {
+                        Trick = EnemyTrick.Charge, Speed = 3.4f, Health = 28f, Size = 1.15f, Crumbs = 3,
+                        ChargeRange = 10f, WindUpSeconds = 1f, ChargeSpeed = 13f, ChargeSeconds = 0.8f, RestSeconds = 1.2f
+                    };
+                })
+            };
+            Fill(enemies[0], () => enemies[0].Mesh, m => enemies[0].Mesh = m, GardenArt.Pea);
+            Fill(enemies[1], () => enemies[1].Mesh, m => enemies[1].Mesh = m, GardenArt.Leek);
+
+            var boss = Load<BossData>("The Marrow's Big Brother", b =>
+            {
+                b.Title = "The Marrow's Big Brother";
+                b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
+                b.Stats = new BossStats
+                {
+                    Health = 1600f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
+                    SlamJumpSeconds = 0.7f, SlamReach = 9f, RingSpeed = 9f, RingReach = 15f,
+                    RollSpeed = 15f, RollSeconds = 1.3f, DizzySeconds = 1.8f, Crumbs = 60
+                };
+            });
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, GardenArt.Marrow);
+
+            var content = Load<RunContent>("Run content", _ => { });
+            content.Weapons = weapons;
+            content.Charms = charms;
+            content.Enemies = enemies;
+            content.Boss = boss;
+            EditorUtility.SetDirty(content);
+            AssetDatabase.SaveAssets();
+            return content;
+        }
+
+        private static WeaponData Weapon(string title, Material garden, Func<Mesh> mesh, Action<WeaponData> first)
+        {
+            var weapon = Load<WeaponData>(title, w =>
+            {
+                w.Title = title;
+                first(w);
+            });
+            Fill(weapon, () => weapon.Mesh, m => weapon.Mesh = m, mesh);
+            Fill(weapon, () => weapon.Icon, i => weapon.Icon = i, () => GardenArt.Icon(title, garden));
+            return weapon;
+        }
+
+        private static CharmData Charm(string title, Material garden, CharmStat stat, float amount, string blurb)
+        {
+            var charm = Load<CharmData>(title, c =>
+            {
+                c.Title = title;
+                c.Blurb = blurb;
+                c.Stat = stat;
+                c.AmountPerLevel = amount;
+            });
+            Fill(charm, () => charm.Icon, i => charm.Icon = i, () => GardenArt.Icon(title, garden));
+            return charm;
+        }
+
+        private static T Load<T>(string name, Action<T> first) where T : ScriptableObject
+        {
+            string path = $"{Folder}/{name}.asset";
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            first(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static void Fill<T>(ScriptableObject owner, Func<T> get, Action<T> set, Func<T> make) where T : UnityEngine.Object
+        {
+            if (get() != null) return;
+            set(make());
+            EditorUtility.SetDirty(owner);
+        }
+    }
+}

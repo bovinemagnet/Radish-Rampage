@@ -1,0 +1,14 @@
+{
+    "name": "RadishRampage.Editor",
+    "rootNamespace": "RadishRampage.EditorTools",
+    "references": [
+        "RadishRampage.Rules",
+        "RadishRampage.Runtime",
+        "Unity.Mathematics",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

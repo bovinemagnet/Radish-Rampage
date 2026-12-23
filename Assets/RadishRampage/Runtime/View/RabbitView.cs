@@ -1,0 +1,82 @@
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace RadishRampage
+{
+    /// <summary>Squash, lean, twist and floppy ears. Looks only: nothing here changes how Radish moves.</summary>
+    public sealed class RabbitView : MonoBehaviour
+    {
+        private const float TwistSeconds = 0.45f;
+
+        [SerializeField] private RabbitSource _rabbit;
+        [SerializeField] private Transform _body;
+        [SerializeField] private Transform _uprightEar;
+        [SerializeField] private Transform _floppyEar;
+
+        private float _heading;
+        private float _twistLeft;
+        private float _stretch;
+        private float _stretchSpeed;
+        private float _earSwing;
+        private float _earSpeed;
+        private float _hop;
+        private Quaternion _uprightRest;
+        private Quaternion _floppyRest;
+        private float _flop;
+
+        private void Awake()
+        {
+            _uprightRest = _uprightEar.localRotation;
+            _floppyRest = _floppyEar.localRotation;
+        }
+
+        private void LateUpdate()
+        {
+            float dt = math.min(_rabbit.DeltaTime, 0.05f);
+            if (dt <= 0f) return;
+            RabbitState state = _rabbit.State;
+            float speed = _rabbit.IsFlopped ? 0f : math.length(state.Velocity.xz);
+
+            RabbitEvents events = _rabbit.TakeEvents();
+            if ((events & RabbitEvents.Binky) != 0) _stretchSpeed = 5f;
+            if ((events & RabbitEvents.Twist) != 0) _twistLeft = TwistSeconds;
+            if ((events & RabbitEvents.Landed) != 0) _stretchSpeed = -math.min(state.LandingSpeed * 0.6f, 7f);
+
+            Spring(ref _stretch, ref _stretchSpeed, state.Sliding ? -0.3f : _rabbit.IsLoafing ? -0.38f : 0f, 260f, 18f, dt);
+            Spring(ref _earSwing, ref _earSpeed, math.clamp(speed * 3f - state.Velocity.y * 3f, -40f, 70f), 120f, 9f, dt);
+
+            if (speed > 0.3f)
+            {
+                float wanted = math.degrees(math.atan2(state.Velocity.x, state.Velocity.z));
+                _heading = Mathf.LerpAngle(_heading, wanted, 1f - math.exp(-14f * dt));
+            }
+            _twistLeft = math.max(0f, _twistLeft - dt);
+            float spin = 360f * math.smoothstep(0f, 1f, 1f - _twistLeft / TwistSeconds);
+
+            bool running = state.Grounded && !state.Sliding && speed > 0.3f;
+            _hop = running ? _hop + dt * (6f + speed * 1.4f) : 0f;
+            float lift = running ? math.abs(math.sin(_hop)) * 0.18f : 0f;
+
+            float tall = math.clamp(1f + _stretch, 0.45f, 1.5f);
+            float wide = 1f / math.sqrt(tall);
+            _body.localPosition = new Vector3(0f, lift, 0f);
+            _body.localScale = new Vector3(wide, tall, wide);
+            float lean = state.Sliding ? -18f : math.min(speed * 1.6f, 16f);
+            // A dramatic flop: a spin, then flat on her back.
+            _flop = _rabbit.IsFlopped ? math.min(1f, _flop + dt * 1.6f) : 0f;
+            float fall = math.smoothstep(0f, 1f, _flop);
+            float wobble = _rabbit.IsWobbling && !_rabbit.IsFlopped ? math.sin(Time.time * 26f) * 14f : 0f;
+            _body.localPosition += new Vector3(0f, math.sin(_flop * math.PI) * 1.6f + fall * 0.35f, 0f);
+            _body.localRotation = Quaternion.Euler(0f, _heading + spin + fall * 540f, 0f) * Quaternion.Euler(lean - fall * 90f, 0f, wobble);
+
+            _uprightEar.localRotation = _uprightRest * Quaternion.Euler(-_earSwing * 0.6f, 0f, 0f);
+            _floppyEar.localRotation = _floppyRest * Quaternion.Euler(-_earSwing, 0f, 0f);
+        }
+
+        private static void Spring(ref float value, ref float speed, float target, float stiffness, float damping, float dt)
+        {
+            speed += ((target - value) * stiffness - speed * damping) * dt;
+            value += speed * dt;
+        }
+    }
+}
