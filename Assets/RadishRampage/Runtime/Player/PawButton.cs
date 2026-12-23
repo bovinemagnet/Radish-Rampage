@@ -9,7 +9,7 @@ namespace RadishRampage
         private bool _spent;
         private float _held;
 
-        public (bool thump, bool dig) Read(bool down, bool grounded, float dt)
+        public (bool thump, bool dig) Read(bool down, bool canDig, float dt)
         {
             bool pressed = down && !_wasDown;
             bool released = !down && _wasDown;
@@ -17,8 +17,8 @@ namespace RadishRampage
             if (pressed)
             {
                 _held = 0f;
-                // In the air there is nothing to dig, so there is no need to wait and see.
-                _spent = !grounded;
+                // In the air, or out of tunnels, there is no need to wait and see.
+                _spent = !canDig;
                 return (_spent, false);
             }
             if (_spent) return (false, false);

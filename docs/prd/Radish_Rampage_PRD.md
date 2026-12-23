@@ -77,7 +77,7 @@ Touch control of a 3D camera is the biggest design risk, so it is prototyped bef
 - The camera drifts behind Radish as she moves, so a player who never touches it can still finish a run.
 - Walls and trees between the camera and Radish fade out.
 - Off-screen threats show as arrows at the screen edge.
-- Buttons can be resized and swapped for left-handers.
+- Buttons can be resized and swapped for left-handers, in Settings.
 - Bluetooth controllers work without setup.
 
 ## Gameplay requirements
@@ -102,6 +102,7 @@ The Must rows make up the smallest version worth releasing.
 | G14 | Grazing: standing still drops small bunny poos that burst when an enemy touches them | Should | A dropping defeats an enemy, never hurts Radish, and standing still for a whole run still loses |
 | G15 | Pick a bunny to play as, on the title screen | Should | The choice is remembered, and the same seed plays the same for every bunny |
 | G16 | Digging: a tunnel gets Radish out of a crowd | Should | She comes up unhurt and well away from the crowd, and digging for a whole run still loses |
+| G17 | Settings: one page for help, tunnels, buttons and sound | Must | Every choice counts at once, is still there after closing the game, and never changes the map or the cards of a seed |
 
 ## Launch content
 

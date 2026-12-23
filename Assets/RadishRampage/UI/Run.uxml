@@ -40,9 +40,9 @@
             <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
             <ui:Button name="title-burrow" class="big-button quiet-button short-button" text="Burrow" />
         </ui:VisualElement>
-        <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Tap the paw to thump, hold it to dig" />
+        <ui:Label name="title-moves" class="hint small-hint" />
         <ui:Button name="title-family" class="big-button quiet-button corner-button corner-left" text="Family seed" />
-        <ui:Button name="title-help" class="big-button quiet-button short-button corner-button" text="Help" />
+        <ui:Button name="title-settings" class="big-button quiet-button short-button corner-button" text="Settings" />
         <ui:Button name="title-grown-ups" class="big-button quiet-button corner-button grown-ups-button" text="For grown-ups" />
         <ui:VisualElement name="picker" class="picker" picking-mode="Ignore">
             <ui:Button name="bunny-before" class="big-button quiet-button picker-button picker-before" />
@@ -56,20 +56,20 @@
         <ui:Label name="paused-seed" class="hint" />
         <ui:VisualElement class="button-row">
             <ui:Button name="carry-on" class="big-button" text="Carry on" />
-            <ui:Button name="paused-help" class="big-button quiet-button short-button" text="Help" />
-            <ui:Button name="paused-sliders" class="big-button quiet-button short-button" text="Sliders" />
+            <ui:Button name="paused-settings" class="big-button quiet-button short-button" text="Settings" />
             <ui:Button name="give-up" class="big-button quiet-button" text="Go home" />
         </ui:VisualElement>
     </ui:VisualElement>
 
-    <ui:VisualElement name="help" class="layer overlay hidden">
-        <ui:Label class="heading" text="Want some help?" />
-        <ui:Label class="hint" text="Switch these on or off whenever you like" />
-        <ui:Button name="more-hearts" class="big-button switch" />
-        <ui:Button name="slower" class="big-button switch" />
-        <ui:Button name="jump-for-me" class="big-button switch" />
+    <ui:VisualElement name="settings" class="layer overlay hidden">
+        <ui:Label class="heading" text="Settings" />
+        <ui:VisualElement class="settings-columns">
+            <ui:VisualElement name="settings-left" class="settings-column" />
+            <ui:VisualElement name="settings-right" class="settings-column" />
+        </ui:VisualElement>
         <ui:VisualElement class="button-row">
-            <ui:Button name="help-done" class="big-button" text="Done" />
+            <ui:Button name="settings-done" class="big-button" text="Done" />
+            <ui:Button name="settings-sliders" class="big-button quiet-button short-button" text="Sliders" />
         </ui:VisualElement>
     </ui:VisualElement>
 

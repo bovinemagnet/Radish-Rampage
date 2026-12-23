@@ -1,4 +1,5 @@
 using System;
+using RadishRampage.Rules;
 using UnityEngine;
 
 namespace RadishRampage
@@ -30,6 +31,7 @@ namespace RadishRampage
         [Tooltip("Seconds of digging before Radish is out of reach.")] public float DigInSeconds;
         [Tooltip("The longest she stays under.")] public float DigSeconds;
         [Tooltip("How fast she tunnels, in metres a second.")] public float DigSpeed;
+        [Tooltip("What tunnels do until a player changes it in Settings. Most In A Run is -1 for no limit, and Length Percent is a share of Dig Seconds.")] public TunnelRules Tunnels;
         [Tooltip("Extra hearts for a player who asks for them.")] public int AssistHearts;
         [Tooltip("How fast time runs for enemies when a player asks for slower ones. 1 is normal.")] public float AssistEnemyPace;
 
@@ -59,6 +61,7 @@ namespace RadishRampage
             DigInSeconds = 0.3f,
             DigSeconds = 2f,
             DigSpeed = 11f,
+            Tunnels = new TunnelRules { After = TunnelEnd.FillsIn, MostInARun = TunnelRules.NoLimit, LengthPercent = 100 },
             AssistHearts = 5,
             AssistEnemyPace = 0.7f
         };

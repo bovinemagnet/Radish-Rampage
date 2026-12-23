@@ -34,7 +34,10 @@ namespace RadishRampage.Tests
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
             ulong seed = FamilySeed.From(12, 3, 18, 17);
             using var one = new Run(content, seed, Run.FullLength, Assists.None, Burrow.FreeItems(content));
-            using var two = new Run(content, seed, Run.FullLength, Assists.SlowerEnemies, Burrow.FreeItems(content));
+            using var two = new Run(content, seed, Run.FullLength, Assists.SlowerEnemies, Burrow.FreeItems(content))
+            {
+                Tunnels = new TunnelRules { After = TunnelEnd.CavesIn, MostInARun = 3, LengthPercent = 50 }
+            };
 
             Assert.AreEqual(one.Map.Fingerprint, two.Map.Fingerprint);
             for (int level = 2; level < 60; level++)

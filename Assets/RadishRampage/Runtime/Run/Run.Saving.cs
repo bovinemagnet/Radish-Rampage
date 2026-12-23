@@ -75,6 +75,7 @@ namespace RadishRampage
                 Write(to, _swarm.Positions[i]);
                 to.Write(_swarm.Health[i]);
             }
+            to.Write(TunnelsDug);
             return stream.ToArray();
         }
 
@@ -145,6 +146,9 @@ namespace RadishRampage
                 int kind = kinds[from.ReadByte()];
                 _swarm.Add(kind, ReadFloat2(from), from.ReadSingle() / _content.Enemies[kind].Stats.Health);
             }
+
+            // Runs put away before tunnels were counted stop here.
+            if (from.BaseStream.Position < from.BaseStream.Length) TunnelsDug = from.ReadInt32();
 
             if (Phase == RunPhase.Choosing) OpenCards();
             return true;

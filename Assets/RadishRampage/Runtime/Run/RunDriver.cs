@@ -131,15 +131,26 @@ namespace RadishRampage
             OnTitle = Paused = false;
         }
 
-        /// <summary>The help the player has asked for. A change is kept, and counts at once.</summary>
-        public Assists Assists
+        /// <summary>What the player has chosen. After changing anything, call <see cref="KeepSettings"/>.</summary>
+        public Settings Settings => _settings;
+
+        /// <summary>The player's own rules, or the usual ones.</summary>
+        public TunnelRules Tunnels => _settings.Tunnels ?? _content.Tuning.Tunnels;
+
+        /// <summary>Keeps the settings on the device, and makes them count at once.</summary>
+        public void KeepSettings()
         {
-            get => _settings.Assists;
-            set
-            {
-                _settings.Assists = _run.Assists = value;
-                _settings.Save();
-            }
+            _settings.Save();
+            UseSettings();
+        }
+
+        private void UseSettings()
+        {
+            _run.Assists = _settings.Assists;
+            _run.Tunnels = Tunnels;
+            _input.LeftHanded = _settings.LeftHanded;
+            _input.ButtonScale = _settings.ButtonPercent / 100f;
+            AudioListener.volume = _settings.VolumePercent / 100f;
         }
 
         /// <summary>Changes bunny, going round and round the list. Looks only, so it is no part of a run or its seed.</summary>
@@ -164,7 +175,7 @@ namespace RadishRampage
         {
             Run last = _run;
             _run = run;
-            _run.Assists = _settings.Assists;
+            UseSettings();
             _run.Dials = Dials;
             _savedAt = run.Clock;
             _world.Show(run.Map.Ground);
@@ -206,7 +217,7 @@ namespace RadishRampage
             if (Bot != null) return Bot.Think();
 #endif
             CameraOrbit orbit = _camera.Orbit;
-            (bool thump, bool dig) = _paw.Read(_input.PawHeld, _run.Radish.Grounded, Time.deltaTime);
+            (bool thump, bool dig) = _paw.Read(_input.PawHeld, _run.CanDig, Time.deltaTime);
             return new RunInput
             {
                 Move = orbit.Right * _input.Move.x + orbit.Forward * _input.Move.y,

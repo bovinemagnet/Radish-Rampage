@@ -3,14 +3,16 @@ using Unity.Mathematics;
 namespace RadishRampage
 {
     /// <summary>
-    /// Decides what each finger is doing: left half moves, the buttons jump, slide, thump and dig, and the rest
-    /// of the right half turns the camera. A finger keeps the job it started with. Positions are pixels.
+    /// Decides what each finger is doing: one half moves, the buttons jump, slide, thump and dig, and the rest
+    /// of the other half turns the camera. A finger keeps the job it started with. Positions are pixels.
     /// </summary>
     public sealed class TouchZones
     {
         private const int NoFinger = -1;
 
         public float2 ScreenSize;
+        /// <summary>For left-handers, with the buttons on the left.</summary>
+        public bool StickOnRight;
         public float StickRadius;
         public float2 ButtonCentre;
         public float ButtonRadius;
@@ -34,6 +36,8 @@ namespace RadishRampage
         public bool ButtonHeld => _buttonFinger != NoFinger;
         public bool PawHeld => _pawFinger != NoFinger;
 
+        public bool IsStickSide(float2 position) => position.x < ScreenSize.x * 0.5f != StickOnRight;
+
         public void Began(int finger, float2 position)
         {
             if (!ButtonHeld && math.distance(position, ButtonCentre) <= ButtonRadius)
@@ -46,7 +50,7 @@ namespace RadishRampage
                 _pawFinger = finger;
                 _thumpedSinceRead = true;
             }
-            else if (position.x < ScreenSize.x * 0.5f)
+            else if (IsStickSide(position))
             {
                 if (StickActive) return;
                 _stickFinger = finger;

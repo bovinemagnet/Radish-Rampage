@@ -50,7 +50,9 @@ namespace RadishRampage
         Combined = 8192,
         /// <summary>Radish went underground.</summary>
         Dug = 16384,
-        PoppedUp = 32768
+        PoppedUp = 32768,
+        /// <summary>The roof of <see cref="Run.Tunnel"/> fell in.</summary>
+        CavedIn = 65536
     }
 
     public struct Splat
@@ -92,6 +94,12 @@ namespace RadishRampage
         private const float HopSeconds = 0.12f;
         /// <summary>How far she clears after a hit, and when she pops out of the ground.</summary>
         public const float ShoveReach = 4f;
+        /// <summary>How far apart the places in <see cref="Tunnel"/> are.</summary>
+        private const float TunnelStep = 0.8f;
+        // Long enough to see her get clear first.
+        private const float CaveInDelay = 0.4f;
+        private const float CaveInReach = 1.8f;
+        private const float CaveInStun = 1.6f;
         private const float SlideReach = 1.6f;
         private const float SlidePush = 11f;
         private const int ShrineCrowd = 14;
@@ -128,6 +136,8 @@ namespace RadishRampage
         private float _digging;
         // One press, one tunnel: she must stop wanting to dig before she can again.
         private bool _dugAlready;
+        private readonly List<float2> _tunnel = new List<float2>();
+        private float _caveInLeft;
         private bool _shove;
         private bool _snoozed;
         private int _slideSerial;
@@ -145,6 +155,7 @@ namespace RadishRampage
         {
             _content = content;
             _assists = assists;
+            Tunnels = content.Tuning.Tunnels;
             Open = open ?? Burrow.FreeItems(content);
             Map = new GardenMap(content.Map.Lay(seed));
             _ground = Map.Ground;
@@ -240,6 +251,16 @@ namespace RadishRampage
         public float DigDepth => IsUnder ? 1f : _digging / _content.Tuning.DigInSeconds;
         /// <summary>Where the last tunnel starts. Everyone looks for her here until she comes up.</summary>
         public float2 Hole { get; private set; }
+        /// <summary>The way the last tunnel went, from the hole on.</summary>
+        public IReadOnlyList<float2> Tunnel => _tunnel;
+        /// <summary>As the content says, until a player asks for something else. A change counts at once.</summary>
+        public TunnelRules Tunnels { get; set; }
+        public int TunnelsDug { get; private set; }
+        public int TunnelsLeft => Tunnels.MostInARun < 0 ? int.MaxValue : math.max(0, Tunnels.MostInARun - TunnelsDug);
+        /// <summary>True when there is ground to dig here. The charge is another matter.</summary>
+        public bool CanDig => _radish.Grounded && TunnelsLeft > 0 && LongestDig > 0f;
+        // The Stampede tramples the ground harder and harder, so tunnels get shorter until there are none.
+        private float LongestDig => _content.Tuning.DigSeconds * Tunnels.LengthPercent / 100f * Difficulty.PushLeft(Clock, Length);
         public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
         public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay && _safe <= 0f;
         /// <summary>Where Radish's droppings lie, oldest first.</summary>
@@ -488,33 +509,34 @@ namespace RadishRampage
         /// <summary>Where everyone thinks Radish is.</summary>
         private float3 LastSeen => IsUnder ? new float3(Hole.x, _ground.Height(Hole), Hole.y) : _radish.Position;
 
-        /// <summary>
-        /// In at one place and up at another, for the price of a Thump. The Stampede tramples the ground harder and
-        /// harder, so tunnels get shorter until there are none.
-        /// </summary>
+        /// <summary>In at one place and up at another, for the price of a Thump.</summary>
         private void Dig(bool wanted, float dt)
         {
-            RunTuning rules = _content.Tuning;
-            float longest = rules.DigSeconds * Difficulty.PushLeft(Clock, Length);
             if (IsUnder)
             {
+                if (math.distance(_tunnel[^1], _radish.Position.xz) >= TunnelStep) _tunnel.Add(_radish.Position.xz);
                 _digging += dt;
-                if (!wanted || _digging >= longest) PopUp();
+                if (!wanted || _digging >= LongestDig) PopUp();
                 return;
             }
+            CaveIn(dt);
             _dugAlready &= wanted;
-            if (!wanted || _dugAlready || !_radish.Grounded || _thumpCharge < 1f || longest <= 0f)
+            if (!wanted || _dugAlready || !CanDig || _thumpCharge < 1f)
             {
                 _digging = 0f;
                 return;
             }
 
             _digging += dt;
-            if (_digging < rules.DigInSeconds) return;
+            if (_digging < _content.Tuning.DigInSeconds) return;
             IsUnder = true;
             _digging = 0f;
             _thumpCharge = 0f;
             Hole = _radish.Position.xz;
+            TunnelsDug++;
+            _tunnel.Clear();
+            _tunnel.Add(Hole);
+            _caveInLeft = 0f;
             Events |= RunEvents.Dug;
         }
 
@@ -524,9 +546,20 @@ namespace RadishRampage
             IsUnder = false;
             _digging = 0f;
             _dugAlready = true;
+            if (Tunnels.After == TunnelEnd.CavesIn) _caveInLeft = CaveInDelay;
             _shove = true;
             RabbitMotor.Hop(ref _radish, RabbitTuning);
             Events |= RunEvents.PoppedUp;
+        }
+
+        /// <summary>Down goes the roof, and whoever came to look down the hole is stuck in the earth for a moment.</summary>
+        private void CaveIn(float dt)
+        {
+            if (_caveInLeft <= 0f || (_caveInLeft -= dt) > 0f) return;
+            Events |= RunEvents.CavedIn;
+            int serial = NextSerial();
+            for (int i = 0; i < _tunnel.Count; i += 2)
+                AddHit(new HitCircle { Centre = _tunnel[i], Radius = CaveInReach, Stun = CaveInStun, Source = ShoveSource, Serial = serial });
         }
 
         private void MoveRadish(in RunInput input, float dt)

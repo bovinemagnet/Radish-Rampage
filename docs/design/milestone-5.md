@@ -11,6 +11,7 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | For grown-ups | A page off the title screen that says what the full game adds, and unlocks it |
 | Recipes (G11) | A weapon at level 5 joins up with the right charm and turns into something new. There are six |
 | Digging (G16) | Hold the paw and Radish tunnels under the crowd, then pops up somewhere else |
+| Settings (G17) | One page for help, tunnels, buttons and sound, from the title and from a pause |
 
 **Still to do in this milestone:** a better look for the whole game, five animal and machine bosses, Compost Canyon, the Midnight Greenhouse, a real shop, and hats if there is time.
 
@@ -84,15 +85,42 @@ Does it break the balance? From the bot, over 15 gardens or more each time:
 | --- | --- |
 | Holding the paw down and nothing else | The middle run lasts 150 s, and the luckiest 326 s |
 | Digging whenever she can and nothing else | The middle run lasts 188 s, and the luckiest 533 s |
-| Tunnelling out of every crowd, eight strong builds starting in the Stampede | The longest lasts 246 s. 15:00 is 420 s |
+| Tunnelling out of every crowd, eight strong builds starting in the Stampede | The longest lasts 246 s, or 252 s with long tunnels that cave in, no limit and all the help. 15:00 is 420 s |
 
 The numbers are *Dig In Seconds*, *Dig Seconds* and *Dig Speed* in `Run content`.
+
+## Settings
+
+| Setting | Choices, the usual one first |
+| --- | --- |
+| 5 more hearts, slower vegetables, jump the rings for me | Off, on |
+| Volume | Loud, quiet, off |
+| Old tunnels | Fill in, cave in |
+| How many tunnels in a run | No limit, 10, 5, 3, none |
+| Length of a tunnel | Normal, long, short |
+| Buttons on the | Right, left |
+| Size of the buttons | Normal, big, small |
+
+- A tap moves a button on to its next choice. It counts at once, even in the middle of a run, and is kept on the device.
+- Anything that is not as usual is pink.
+- With *Cave in*, the whole tunnel drops 0.4 s after Radish is out. Whoever stands on it is stuck for 1.6 s, and that includes everyone looking down the hole.
+- With a limit, the screen says how many tunnels are left each time she comes up. When there are none left, the paw thumps at once.
+- In the family's build, the sliders are on this page too.
+
+### How to change what is usual
+
+1. Open `Assets/RadishRampage/Content/Run content`, and find *Tunnels*.
+2. Set *After*, *Most In A Run* (-1 for no limit) and *Length Percent*.
+
+It reaches every player who has not changed a tunnel setting. A number that is not on the page, such as 7 tunnels, shows as that number.
 
 ## Choices
 
 | Decision | Chosen | Why |
 | --- | --- | --- |
 | Which button digs | The paw, held | The PRD allows two buttons in play, and both were taken |
+| How many tunnels were dug | The last thing in the save, and optional | Runs put away before it was counted still load |
+| Tunnel settings and seeds | They never touch the map or the cards | Two phones on the same family seed still match |
 | A run put away in a tunnel | Carries on above ground, with the charge spent | No new part in the save, so waiting runs still load |
 | Whether a recipe has been made | Worked out from what Radish holds, never stored | Old saves still load, and it cannot disagree with her weapons |
 | The charm afterwards | She keeps it | Taking it away would take its hearts or speed too, in the middle of a fight |

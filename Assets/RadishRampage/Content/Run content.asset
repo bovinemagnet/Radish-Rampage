@@ -90,5 +90,9 @@ MonoBehaviour:
     DigInSeconds: 0.3
     DigSeconds: 2
     DigSpeed: 11
+    Tunnels:
+      After: 0
+      MostInARun: -1
+      LengthPercent: 100
     AssistHearts: 5
     AssistEnemyPace: 0.7

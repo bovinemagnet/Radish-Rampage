@@ -92,6 +92,9 @@ namespace RadishRampage.Tests
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, (byte)Assists.ExtraHearts });
                 Assert.AreEqual(Assists.ExtraHearts, Settings.Load().Assists);
                 Assert.AreEqual(0, Settings.Load().Bunny);
+                // And from before there were any other settings.
+                SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, 0, 1 });
+                Assert.AreEqual((1, 100, 100), (Settings.Load().Bunny, Settings.Load().ButtonPercent, Settings.Load().VolumePercent));
             }
             finally
             {

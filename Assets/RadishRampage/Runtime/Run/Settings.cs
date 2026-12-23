@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using RadishRampage.Rules;
 using UnityEngine;
@@ -8,10 +9,17 @@ namespace RadishRampage
     public sealed class Settings
     {
         private const byte Version = 1;
+        private const byte NoLimit = 255;
 
         public Assists Assists;
         /// <summary>Which of the content's bunnies to play as.</summary>
         public int Bunny;
+        /// <summary>Buttons on the left, stick on the right.</summary>
+        public bool LeftHanded;
+        public int ButtonPercent = 100;
+        public int VolumePercent = 100;
+        /// <summary>Null until the player changes something, so that a change to the game's data still reaches them.</summary>
+        public TunnelRules? Tunnels;
 
         private static string FilePath => Path.Combine(SavedRun.Folder ?? Application.persistentDataPath, "settings.save");
 
@@ -23,9 +31,23 @@ namespace RadishRampage
             settings.Assists = (Assists)data[1];
             // The first settings files stop here.
             if (data.Length > 2) settings.Bunny = data[2];
+            if (data.Length > 5)
+            {
+                settings.LeftHanded = data[3] != 0;
+                settings.ButtonPercent = data[4];
+                settings.VolumePercent = data[5];
+            }
+            if (data.Length > 8)
+                settings.Tunnels = new TunnelRules { After = (TunnelEnd)data[6], MostInARun = data[7] == NoLimit ? TunnelRules.NoLimit : data[7], LengthPercent = data[8] };
             return settings;
         }
 
-        public void Save() => SavedRun.TryWrite(FilePath, new[] { Version, (byte)Assists, (byte)Bunny });
+        public void Save()
+        {
+            var data = new List<byte> { Version, (byte)Assists, (byte)Bunny, (byte)(LeftHanded ? 1 : 0), (byte)ButtonPercent, (byte)VolumePercent };
+            if (Tunnels is TunnelRules rules)
+                data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent });
+            SavedRun.TryWrite(FilePath, data.ToArray());
+        }
     }
 }

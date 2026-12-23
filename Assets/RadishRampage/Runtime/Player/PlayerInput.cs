@@ -35,6 +35,10 @@ namespace RadishRampage
         public float2 Look { get; private set; }
         public bool ButtonHeld { get; private set; }
         public bool PawHeld { get; private set; }
+        /// <summary>Puts the buttons on the left and the stick on the right.</summary>
+        public bool LeftHanded { get; set; }
+        /// <summary>1 is the usual size.</summary>
+        public float ButtonScale { get; set; } = 1f;
         /// <summary>Android's back gesture, Escape, or Start on a controller.</summary>
         public bool PausePressed => _pause.WasPressedThisFrame();
 
@@ -52,7 +56,7 @@ namespace RadishRampage
                 Zones.ReleaseAll();
                 if (!value) return;
                 foreach (Touch touch in Touch.activeTouches)
-                    if (touch.isInProgress && touch.screenPosition.x < Screen.width * 0.5f) Zones.Began(touch.touchId, touch.screenPosition);
+                    if (touch.isInProgress && Zones.IsStickSide(touch.screenPosition)) Zones.Began(touch.touchId, touch.screenPosition);
             }
         }
 
@@ -108,10 +112,16 @@ namespace RadishRampage
             float height = Screen.height;
             Zones.ScreenSize = new float2(Screen.width, height);
             Zones.StickRadius = height * StickShare;
-            Zones.ButtonRadius = height * ButtonShare;
-            Zones.ButtonCentre = new float2(safe.xMax - height * 0.22f, safe.yMin + height * 0.24f);
-            Zones.ThumpRadius = _hasThump ? height * ThumpShare : 0f;
-            Zones.ThumpCentre = new float2(safe.xMax - height * 0.17f, safe.yMin + height * 0.54f);
+            Zones.StickOnRight = LeftHanded;
+            // Bigger buttons move away from the corner too, so they never touch each other or the edge.
+            float unit = height * ButtonScale;
+            Zones.ButtonRadius = unit * ButtonShare;
+            Zones.ButtonCentre = FromCorner(0.22f, 0.24f);
+            Zones.ThumpRadius = _hasThump ? unit * ThumpShare : 0f;
+            Zones.ThumpCentre = FromCorner(0.17f, 0.54f);
+
+            float2 FromCorner(float across, float up) =>
+                new float2(LeftHanded ? safe.xMin + unit * across : safe.xMax - unit * across, safe.yMin + unit * up);
         }
 
         private void ReadTouches()

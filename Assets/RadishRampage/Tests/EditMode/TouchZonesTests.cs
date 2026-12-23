@@ -32,6 +32,21 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void LeftHandersSteerWithTheRightThumb()
+        {
+            TouchZones zones = Zones();
+            zones.StickOnRight = true;
+            zones.ButtonCentre.x = 180f;
+            zones.Began(1, new float2(1200f, 200f));
+            Assert.IsTrue(zones.StickActive);
+            zones.Began(2, new float2(180f, 150f));
+            Assert.IsTrue(zones.ButtonHeld);
+            zones.Began(3, new float2(400f, 500f));
+            zones.Moved(3, new float2(420f, 500f));
+            Assert.AreEqual(20f, zones.TakeLook().x, 1e-3f);
+        }
+
+        [Test]
         public void StickNeverExceedsOneAndFollowsAFarThumb()
         {
             TouchZones zones = Zones();

@@ -206,10 +206,114 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G16_DiggingAllRunStillLoses([Values(1, 7, 9)] int seed, [ValueSource(typeof(RunTests), nameof(RunTests.StrongBuilds))] string build)
+        public void ACaveInHoldsWhoeverIsOnTop()
+        {
+            Assert.Less(Wander(TunnelEnd.CavesIn), Wander(TunnelEnd.FillsIn) * 0.35f);
+
+            // How far those at the hole get in the second after she comes up.
+            float Wander(TunnelEnd after)
+            {
+                using var run = new Run(_content, 1, Run.FullLength) { Tunnels = Rules(after) };
+                Surround(run, 30, 5f);
+                StepUntilUnder(run);
+                PlayUntil(run, Dig, () => !run.IsUnder, 5f);
+                bool fell = false;
+                for (int i = 0; i < 15; i++)
+                {
+                    Play(run, default);
+                    fell |= (run.Events & RunEvents.CavedIn) != 0;
+                }
+                Assert.AreEqual(after == TunnelEnd.CavesIn, fell);
+
+                float2[] from = run.Swarm.Positions.ToArray();
+                for (int i = 0; i < 30; i++) Play(run, default);
+                float sum = 0f;
+                int near = 0;
+                for (int i = 0; i < 30; i++)
+                {
+                    if (math.distance(from[i], run.Hole) > 2f) continue;
+                    near++;
+                    sum += math.distance(from[i], run.Swarm.Positions[i]);
+                }
+                Assert.Greater(near, 5, "or this shows nothing");
+                return sum / near;
+            }
+        }
+
+        [Test]
+        public void ALimitIsCountedAndSurvivesASave()
+        {
+            RunContent quick = Object.Instantiate(_content);
+            quick.Tuning.ThumpDefeats = 1;
+            quick.Tuning.Hearts = 1000;
+            TunnelRules two = Rules(TunnelEnd.FillsIn, 2);
+            using var run = new Run(quick, 1, Run.FullLength) { Tunnels = two };
+            DigOne(run);
+            Assert.AreEqual(1, run.TunnelsLeft);
+
+            using Run again = Run.Load(quick, run.Save());
+            again.Tunnels = two;
+            Assert.AreEqual(1, again.TunnelsLeft);
+            DigOne(again);
+            Assert.AreEqual(0, again.TunnelsLeft);
+            PlayUntil(again, default, () => again.ThumpCharge >= 1f && again.Radish.Grounded, 60f);
+            Assert.IsFalse(again.CanDig);
+            for (int i = 0; i < 30; i++)
+            {
+                Play(again, Dig);
+                Assert.AreEqual(0f, again.DigDepth);
+            }
+            again.Tunnels = Rules(TunnelEnd.FillsIn);
+            Assert.IsTrue(again.CanDig, "a change counts at once");
+
+            void DigOne(Run digging)
+            {
+                PlayUntil(digging, default, () => digging.CanDig && digging.ThumpCharge >= 1f, 60f);
+                StepUntilUnder(digging);
+                PlayUntil(digging, Dig, () => !digging.IsUnder, 5f);
+            }
+        }
+
+        [Test]
+        public void ARunSavedBeforeTunnelsWereCountedStillLoads()
+        {
+            using var run = new Run(_content, 1, Run.FullLength);
+            byte[] now = run.Save(), before = new byte[now.Length - sizeof(int)];
+            System.Array.Copy(now, before, before.Length);
+            using Run again = Run.Load(_content, before);
+            Assert.AreEqual(0, again.TunnelsDug);
+        }
+
+        [Test]
+        public void ALongerTunnelGoesFurther()
+        {
+            Assert.Greater(Reach(150), Reach(50) + 12f);
+
+            float Reach(int percent)
+            {
+                using var run = new Run(_content, 1, Run.FullLength) { Tunnels = new TunnelRules { MostInARun = TunnelRules.NoLimit, LengthPercent = percent } };
+                StepUntilUnder(run);
+                float2 last = run.Hole;
+                float far = 0f;
+                for (int i = 0; i < 150 && run.IsUnder; i++)
+                {
+                    run.Step(Dig, RunBot.Dt);
+                    far += math.distance(last, run.Radish.Position.xz);
+                    last = run.Radish.Position.xz;
+                }
+                return far;
+            }
+        }
+
+        private static TunnelRules Rules(TunnelEnd after, int most = TunnelRules.NoLimit) => new TunnelRules { After = after, MostInARun = most, LengthPercent = 100 };
+
+        [Test]
+        public void G16_DiggingAllRunStillLoses([Values(1, 7, 9)] int seed, [ValueSource(typeof(RunTests), nameof(RunTests.StrongBuilds))] string build, [Values(false, true)] bool everythingUp)
         {
             // A one-second run puts the Stampede at the start, where 15:00 on the clock is 7 minutes in.
-            using var run = new Run(_content, (ulong)seed, 1f);
+            // Everything up is every setting turned the player's way, help included.
+            using var run = new Run(_content, (ulong)seed, 1f, everythingUp ? Assists.ExtraHearts | Assists.SlowerEnemies | Assists.AutoJump : Assists.None);
+            if (everythingUp) run.Tunnels = new TunnelRules { After = TunnelEnd.CavesIn, MostInARun = TunnelRules.NoLimit, LengthPercent = 150 };
             Autopilot.FillLoadout(run.Loadout, _content, build.Split(", "));
             using var bot = new RunBot(run) { Digs = true };
             int digs = 0;
@@ -219,7 +323,7 @@ namespace RadishRampage.Tests
                 run.StayForStampede();
                 return run.Phase == RunPhase.Over;
             }, 900f);
-            TestContext.WriteLine($"seed {seed}: {run.Phase} {run.Clock:0} s into the Stampede, {digs} digs, {build}");
+            TestContext.WriteLine($"seed {seed}: {run.Phase} {run.Clock:0} s into the Stampede, {digs} digs{(everythingUp ? ", long ones that cave in, with all the help" : "")}, {build}");
             Assert.Greater(digs, 0);
             Assert.AreEqual(RunPhase.Over, run.Phase);
             Assert.Less(run.Clock, 421f);

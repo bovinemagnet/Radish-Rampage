@@ -14,7 +14,6 @@ namespace RadishRampage
         private const int MostSplatsPerFrame = 14;
         private const int BitsPerSplat = 9;
         private const float MoveRingSeconds = 0.35f;
-        private const float RidgeGap = 0.8f;
         private const float RidgeFade = 1.2f;
         private const float EarthSeconds = 0.05f;
 
@@ -47,9 +46,9 @@ namespace RadishRampage
         private float _moveRingLeft;
         private float _moveRingReach;
         private float _roll;
-        // The earth pushed up along the last tunnel. It settles once she is out.
-        private readonly List<float2> _ridge = new List<float2>();
+        // How much is left of the earth pushed up along the last tunnel. It settles once she is out.
         private float _ridgeLeft;
+        private bool _cavedIn;
         private float _nextEarth;
         private BossMood _lastMood;
 
@@ -66,7 +65,6 @@ namespace RadishRampage
             _salad.Clear();
             _moveRingLeft = 0f;
             _roll = 0f;
-            _ridge.Clear();
             _ridgeLeft = 0f;
         }
 
@@ -191,7 +189,6 @@ namespace RadishRampage
 
             if (run.DigDepth > 0f && !run.IsUnder)
             {
-                _ridge.Clear();
                 _ridgeLeft = 0f;
                 Graphics.RenderMesh(draw, _hole, 0, Lying(radish, run.DigDepth));
                 return;
@@ -199,7 +196,7 @@ namespace RadishRampage
             if (run.IsUnder)
             {
                 _ridgeLeft = 1f;
-                if (_ridge.Count == 0 || math.distance(_ridge[^1], radish) > RidgeGap) _ridge.Add(radish);
+                _cavedIn = false;
                 Graphics.RenderMesh(draw, _molehill, 0, Lying(radish, 1.25f + 0.15f * math.sin(Time.time * 30f)));
             }
             else
@@ -209,8 +206,10 @@ namespace RadishRampage
             }
 
             Graphics.RenderMesh(draw, _hole, 0, Lying(run.Hole, math.sqrt(_ridgeLeft)));
-            for (int i = 0; i < _ridge.Count; i++) _matrices[i] = Lying(_ridge[i], 0.6f * _ridgeLeft);
-            if (_ridge.Count > 0) Graphics.RenderMeshInstanced(draw, _molehill, 0, _matrices, _ridge.Count);
+            // A tunnel that has fallen in is a row of holes. One that has not is a row of little hills.
+            float size = _cavedIn ? 0.75f * math.sqrt(_ridgeLeft) : 0.6f * _ridgeLeft;
+            for (int i = 0; i < run.Tunnel.Count; i++) _matrices[i] = Lying(run.Tunnel[i], size);
+            Graphics.RenderMeshInstanced(draw, _cavedIn ? _hole : _molehill, 0, _matrices, run.Tunnel.Count);
         }
 
         /// <summary>Flat on the ground, slope and all, and turned a different way in each place.</summary>
@@ -325,6 +324,13 @@ namespace RadishRampage
             {
                 StartMoveRing(Run.ShoveReach, 0.4f);
                 Burst(run.Radish.Position.xz, EarthColour, 32, 1.4f);
+            }
+            if ((events & RunEvents.CavedIn) != 0)
+            {
+                _cavedIn = true;
+                _ridgeLeft = 1f;
+                _camera.Shake(0.5f);
+                foreach (float2 place in run.Tunnel) Burst(place, EarthColour, 4, 0.9f);
             }
             if ((events & RunEvents.Plop) != 0) Burst(run.Radish.Position.xz, GrassColour, 5, 0.6f);
             foreach (float2 burst in run.Bursts)

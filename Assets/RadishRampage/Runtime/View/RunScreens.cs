@@ -15,6 +15,7 @@ namespace RadishRampage
         private const float CardLockSeconds = 0.4f;
         private const float FlopSeconds = 1.3f;
         private const float BannerSeconds = 2.6f;
+        private const string Moves = "Tap the big button to jump, tap again to twist, hold it to slide. Tap the paw to thump, hold it to dig";
 
         private bool _toldToDig;
 
@@ -24,12 +25,13 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help, _burrow, _family, _sliders, _grownUps;
+        private VisualElement _hud, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _grownUps;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
+        private SettingsScreen _settingsScreen;
         private VisualElement _showing;
-        // Help, the Burrow, the family seed or the sliders, opened from another menu.
+        // The settings, the Burrow, the family seed or the sliders, opened from another menu.
         private VisualElement _opened;
         private Offer[] _shownOffers;
         private float _shownSince;
@@ -48,7 +50,7 @@ namespace RadishRampage
             _paused = _root.Q("paused");
             _won = _root.Q("won");
             _over = _root.Q("over");
-            _help = _root.Q("help");
+            _settings = _root.Q("settings");
             _burrow = _root.Q("burrow");
             _family = _root.Q("family");
             _sliders = _root.Q("sliders");
@@ -82,13 +84,14 @@ namespace RadishRampage
             OnClick("go-home", () => _driver.Run.GoHome());
             OnClick("again", _driver.PlayAgain);
             OnClick("home", _driver.GoToTitle);
-            OnClick("title-help", () => _opened = _help);
-            OnClick("paused-help", () => _opened = _help);
-            OnClick("help-done", () => _opened = null);
-            _root.Q("paused-sliders").style.display = FamilyBuild.Is ? DisplayStyle.Flex : DisplayStyle.None;
+            _settingsScreen = new SettingsScreen(_settings, _driver);
+            OnClick("title-settings", () => _opened = _settings);
+            OnClick("paused-settings", () => _opened = _settings);
+            OnClick("settings-done", () => _opened = null);
+            _root.Q("settings-sliders").style.display = FamilyBuild.Is ? DisplayStyle.Flex : DisplayStyle.None;
             new DialScreen(_sliders, _driver.Dials);
-            OnClick("paused-sliders", () => _opened = _sliders);
-            OnClick("dials-done", () => _opened = null);
+            OnClick("settings-sliders", () => _opened = _sliders);
+            OnClick("dials-done", () => _opened = _settings);
             OnClick("title-burrow", () => _opened = _burrow);
             OnClick("over-burrow", () => _opened = _burrow);
             OnClick("burrow-done", () => _opened = null);
@@ -103,9 +106,6 @@ namespace RadishRampage
             OnClick("title-family", () => _opened = _family);
             OnClick("seed-back", () => _opened = null);
             new FamilySeedScreen(_family, _driver.PlayFamily);
-            OnClick("more-hearts", () => Switch(Assists.ExtraHearts));
-            OnClick("slower", () => Switch(Assists.SlowerEnemies));
-            OnClick("jump-for-me", () => Switch(Assists.AutoJump));
         }
 
         /// <summary>Closes the page on top. Returns false when there is none.</summary>
@@ -125,7 +125,7 @@ namespace RadishRampage
 
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders || _opened == _settings ? DisplayStyle.None : DisplayStyle.Flex;
             if (_driver.OnTitle) return;
 
             UpdateHud(run);
@@ -161,7 +161,7 @@ namespace RadishRampage
             if (screen == _over) SaySeed("over-seed", run);
             if (screen == _paused) SaySeed("paused-seed", run);
             if (screen == _title) SetTitle(run);
-            if (screen == _help) ShowSwitches();
+            if (screen == _settings) _settingsScreen.Show();
             if (screen == _burrow) FillShelf();
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
@@ -186,6 +186,7 @@ namespace RadishRampage
             play.EnableInClassList("quiet-button", waiting);
             _root.Q("picker").style.display = _driver.Content.Bunnies.Length > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             _root.Q<Label>("bunny-name").text = BunnyName;
+            _root.Q<Label>("title-moves").text = $"{(_driver.Settings.LeftHanded ? "Right" : "Left")} thumb runs. {Moves}";
         }
 
         private string BunnyName => _driver.Content.Bunnies[_driver.Bunny].Title;
@@ -194,27 +195,6 @@ namespace RadishRampage
         {
             _driver.SwapBunny(step);
             _root.Q<Label>("bunny-name").text = BunnyName;
-        }
-
-        private void Switch(Assists assist)
-        {
-            _driver.Assists ^= assist;
-            ShowSwitches();
-        }
-
-        private void ShowSwitches()
-        {
-            ShowSwitch("more-hearts", $"{_driver.Content.Tuning.AssistHearts} more hearts", Assists.ExtraHearts);
-            ShowSwitch("slower", "Slower vegetables", Assists.SlowerEnemies);
-            ShowSwitch("jump-for-me", "Jump the rings for me", Assists.AutoJump);
-        }
-
-        private void ShowSwitch(string name, string label, Assists assist)
-        {
-            bool on = (_driver.Assists & assist) != 0;
-            var button = _root.Q<Button>(name);
-            button.text = $"{label}:  {(on ? "On" : "Off")}";
-            button.EnableInClassList("quiet-button", !on);
         }
 
         private string NextOnTheShelf()
@@ -459,7 +439,9 @@ namespace RadishRampage
             else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
             else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");
             else if ((events & RunEvents.ChestOpened) != 0) Banner(Describe(run.LastFind));
-            else if ((events & RunEvents.Thump) != 0 && !_toldToDig)
+            else if ((events & RunEvents.PoppedUp) != 0 && run.Tunnels.MostInARun > 0)
+                Banner(run.TunnelsLeft == 0 ? "That was your last tunnel" : run.TunnelsLeft == 1 ? "1 tunnel left" : $"{run.TunnelsLeft} tunnels left");
+            else if ((events & RunEvents.Thump) != 0 && !_toldToDig && run.TunnelsLeft > 0)
             {
                 _toldToDig = true;
                 Banner("Next time, hold the paw to dig a tunnel!");

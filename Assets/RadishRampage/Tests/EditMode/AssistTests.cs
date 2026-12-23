@@ -103,8 +103,20 @@ namespace RadishRampage.Tests
             try
             {
                 Assert.AreEqual(Assists.None, Settings.Load().Assists);
-                new Settings { Assists = Assists.SlowerEnemies | Assists.AutoJump }.Save();
-                Assert.AreEqual(Assists.SlowerEnemies | Assists.AutoJump, Settings.Load().Assists);
+                Assert.IsNull(Settings.Load().Tunnels, "the game's data decides until a player does");
+                new Settings { Assists = Assists.SlowerEnemies | Assists.AutoJump, LeftHanded = true, ButtonPercent = 125, VolumePercent = 0 }.Save();
+                Settings kept = Settings.Load();
+                Assert.AreEqual(Assists.SlowerEnemies | Assists.AutoJump, kept.Assists);
+                Assert.IsTrue(kept.LeftHanded);
+                Assert.AreEqual((125, 0), (kept.ButtonPercent, kept.VolumePercent));
+                Assert.IsNull(kept.Tunnels);
+
+                foreach (int most in new[] { TunnelRules.NoLimit, 0, 10 })
+                {
+                    kept.Tunnels = new TunnelRules { After = TunnelEnd.CavesIn, MostInARun = most, LengthPercent = 150 };
+                    kept.Save();
+                    Assert.AreEqual(kept.Tunnels, Settings.Load().Tunnels);
+                }
             }
             finally
             {

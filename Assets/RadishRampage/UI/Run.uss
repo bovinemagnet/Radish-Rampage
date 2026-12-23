@@ -94,10 +94,30 @@
     min-width: 150px;
 }
 
-.switch {
-    width: 640px;
-    height: 84px;
-    margin: 6px 0;
+/* Settings, in two columns */
+.settings-columns {
+    flex-direction: row;
+}
+
+.settings-column {
+    width: 560px;
+    margin: 0 16px;
+}
+
+.settings-heading {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(255, 224, 130);
+    margin: 6px 0 2px 8px;
+}
+
+.setting {
+    height: 66px;
+    margin: 4px 0;
+    padding: 0 16px;
+    font-size: 30px;
+    border-bottom-width: 6px;
+    border-radius: 20px;
 }
 
 .big-button:focus {

@@ -18,7 +18,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought |
 | Full-game charms | Slippery Soap, Angry Compost, Giant Seeds, Extra Helping and Snooze Button, hidden in the same way |
 | Sounds | Every weapon, vegetable and move has a noise. They are computer-made stand-ins until the family records its own |
-| Sliders | Eight things to turn up or down in the middle of a run, from the pause screen |
+| Sliders | Eight things to turn up or down in the middle of a run, from *Settings* |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
@@ -64,7 +64,7 @@ The arrows appear once there is more than one bunny.
 | A weapon | Its name, such as `Wheelie Bin` |
 | A vegetable bursting | Its name, such as `Pea` |
 | The boss waking, and before each attack | `The Marrow's Big Brother` |
-| Radish | `Binky`, `Twist`, `Thump`, `Dig`, `Pop up`, `Plop`, `Ouch`, `Flop`, `Snooze` |
+| Radish | `Binky`, `Twist`, `Thump`, `Dig`, `Pop up`, `Cave in`, `Plop`, `Ouch`, `Flop`, `Snooze` |
 | Everything else | `Burst` (a dropping or a dandelion), `Heart`, `Level up`, `Recipe`, `Crate`, `Scarecrow`, `Stampede`, `Boss beaten`, `Button` |
 
 - For several versions of one noise, number them: `Pea 1`, `Pea 2`. The game picks one each time.
@@ -81,7 +81,7 @@ The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and ch
 
 ## How to balance the game with sliders
 
-1. Pause a run and choose *Sliders*.
+1. Pause a run, then choose *Settings* and *Sliders*.
 2. When somebody says "too hard" or "boring", move one slider, then carry on. It counts at once.
 3. Write down what worked. Anything changed is shown in gold.
 4. Put the new numbers in the files in `Assets/RadishRampage/Content`. If 80% was right for how tough vegetables are, multiply the health of each one by 0.8.

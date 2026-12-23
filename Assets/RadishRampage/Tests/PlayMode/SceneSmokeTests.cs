@@ -233,17 +233,56 @@ namespace RadishRampage.Tests
             int hearts = driver.Run.MaxHearts;
             yield return null;
             driver.Pause();
-            yield return Submit("paused-help");
+            yield return Submit("paused-settings");
             yield return Submit("more-hearts");
             Assert.Greater(driver.Run.MaxHearts, hearts);
-            yield return Submit("help-done");
+            yield return Submit("settings-done");
             Assert.IsTrue(driver.Paused);
 
             yield return Load("Run");
             driver = Object.FindAnyObjectByType<RunDriver>();
-            Assert.AreEqual(Assists.ExtraHearts, driver.Assists);
+            Assert.AreEqual(Assists.ExtraHearts, driver.Settings.Assists);
             driver.Play(Run.FullLength);
             Assert.Greater(driver.Run.Hearts, hearts);
+        }
+
+        [UnityTest]
+        public IEnumerator G17_SettingsCountAtOnceAndAreRemembered()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var input = Object.FindAnyObjectByType<PlayerInput>();
+            driver.Play(Run.FullLength);
+            yield return null;
+            float before = input.Zones.ButtonCentre.x, size = input.Zones.ButtonRadius;
+            driver.Pause();
+            yield return Submit("paused-settings");
+            yield return Submit("tunnel-after");
+            yield return Submit("tunnel-most");
+            yield return Submit("tunnel-length");
+            yield return Submit("hand");
+            yield return Submit("button-size");
+            yield return Submit("volume");
+            Check();
+            Assert.Less(input.Zones.ButtonCentre.x, before);
+            Assert.Greater(input.Zones.ButtonRadius, size);
+            yield return Submit("settings-done");
+            Assert.IsTrue(driver.Paused);
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            Check();
+            driver.Settings.VolumePercent = 100;
+            driver.KeepSettings();
+
+            void Check()
+            {
+                Assert.AreEqual(TunnelEnd.CavesIn, driver.Run.Tunnels.After);
+                Assert.AreEqual(10, driver.Run.Tunnels.MostInARun);
+                Assert.AreEqual(150, driver.Run.Tunnels.LengthPercent);
+                Assert.IsTrue(driver.Settings.LeftHanded);
+                Assert.AreEqual(0.35f, AudioListener.volume, 1e-3f);
+            }
         }
 
         [UnityTest]
@@ -362,7 +401,7 @@ namespace RadishRampage.Tests
             yield return null;
             driver.Pause();
             yield return null;
-            yield return Submit("paused-help");
+            yield return Submit("paused-settings");
 
             yield return Press(GamepadButton.Start);
             Assert.IsTrue(driver.Paused);

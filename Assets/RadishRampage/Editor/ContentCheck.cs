@@ -134,6 +134,7 @@ namespace RadishRampage.EditorTools
             RunTuning rules = content.Tuning;
             Need(rules.GrazeSeconds > 0f && rules.MostDroppings > 0 && rules.DroppingBlast > 0f && rules.DroppingDamage > 0f, content, "needs graze seconds, most droppings, blast and damage above 0");
             Need(rules.DigInSeconds > 0f && rules.DigSeconds > 0f && rules.DigSpeed > 0f, content, "needs dig-in seconds, dig seconds and dig speed above 0");
+            Need(rules.Tunnels.LengthPercent > 0 && rules.Tunnels.MostInARun >= TunnelRules.NoLimit, content, "needs a tunnel length percent above 0, and -1 or more tunnels in a run");
             Need(rules.AssistHearts > 0 && rules.AssistEnemyPace > 0f && rules.AssistEnemyPace < 1f, content, "needs assist hearts above 0, and an assist enemy pace between 0 and 1");
 
             Need(content.Boss != null, content, "has no boss");
