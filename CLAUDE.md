@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Radish Rampage (working title) is a 3D survival roguelike for Android and iOS, made by a family with their children. `docs/prd/Radish_Rampage_PRD.md` is the source of truth for scope, requirement IDs (G1–G13), milestones and gates. Read it before designing any feature.
+Radish Rampage (working title) is a 3D survival roguelike for Android and iOS, made by a family with their children. `docs/prd/Radish_Rampage_PRD.md` is the source of truth for scope, requirement IDs (G1–G15), milestones and gates. Read it before designing any feature.
 
 **Current state:** milestones 1 to 3 are built and playable on Android, and milestone 4 is under way; `docs/design` records the design, the measurements and which gates still need people or devices. All game code is in `Assets/RadishRampage`. `Assets/TutorialInfo` and `Assets/Readme.asset` are template leftovers.
 

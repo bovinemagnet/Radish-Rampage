@@ -67,6 +67,7 @@ namespace RadishRampage
         public EnemyData[] Enemies;
         public BossData Boss;
         public MapData Map;
+        [Tooltip("Who can be played. Add new ones at the end, because a player's choice is kept by number.")] public BunnyData[] Bunnies;
         public RabbitTuning Rabbit = RabbitTuning.Default;
         public RunTuning Tuning = RunTuning.Default;
     }

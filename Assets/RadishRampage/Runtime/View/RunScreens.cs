@@ -66,6 +66,8 @@ namespace RadishRampage
             OnClick("resume", _driver.CarryOn);
             OnClick("play", () => _driver.Play(Run.FullLength));
             OnClick("quick", () => _driver.Play(Run.QuickHopLength));
+            OnClick("bunny-before", () => SwapBunny(-1));
+            OnClick("bunny-after", () => SwapBunny(1));
             OnClick("carry-on", _driver.CarryOn);
             OnClick("give-up", _driver.GoToTitle);
             OnClick("stay", () => _driver.Run.StayForStampede());
@@ -138,6 +140,16 @@ namespace RadishRampage
             resume.text = $"Carry on  {Clock(run.Clock)}";
             play.text = waiting ? "New run" : "Play";
             play.EnableInClassList("quiet-button", waiting);
+            _root.Q("picker").style.display = _driver.Content.Bunnies.Length > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            _root.Q<Label>("bunny-name").text = BunnyName;
+        }
+
+        private string BunnyName => _driver.Content.Bunnies[_driver.Bunny].Title;
+
+        private void SwapBunny(int step)
+        {
+            _driver.SwapBunny(step);
+            _root.Q<Label>("bunny-name").text = BunnyName;
         }
 
         private void Switch(Assists assist)
@@ -241,7 +253,7 @@ namespace RadishRampage
 
         private void SumUp(Run run)
         {
-            _overTitle.text = run.Hearts > 0 ? "Home for tea!" : "Radish flopped!";
+            _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
             string ending = run.BossBeaten ? "Big Brother is salad" : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
             _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
 

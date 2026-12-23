@@ -30,6 +30,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b8e7f0463468e4ec38b46b38d554e8e0, type: 2}
   Boss: {fileID: 11400000, guid: df48e58dffe8d46bcb41b9dcbffabc15, type: 2}
   Map: {fileID: 11400000, guid: 9f593b9a7272141c88c17e3bcc609730, type: 2}
+  Bunnies:
+  - {fileID: 11400000, guid: 5b05f59de1a314efb86998112def4aba, type: 2}
   Rabbit:
     WalkSpeed: 7
     GroundAcceleration: 45

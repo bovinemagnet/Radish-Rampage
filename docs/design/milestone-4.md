@@ -15,6 +15,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Saves (G8) | An unfinished run waits on the title screen |
 | Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
+| Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 
 **Still to do in this milestone:** dropping in a sound file, and sliders for the numbers while playing.
 
@@ -37,6 +38,14 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 - A mistake fails the build and says in plain words which line is wrong.
 - A test builds 1,000 maps and checks that every crate, shrine and gate can be reached.
 
+## How to add a bunny
+
+1. Put a model and its picture in `Assets/RadishRampage/Art/Bunnies` as `Name.fbx` and `Name.png`. It should face +Z, stand on the ground, and have ear bones called `Ear_L_01` to `Ear_L_03` and `Ear_R_01` to `Ear_R_03`.
+2. Add a line for it at the end of the bunny list in `ContentBuilder.cs`, then choose *Radish Rampage > Create missing content*. The end matters, because a player's choice is kept by its place in the list.
+3. Its name is in `Assets/RadishRampage/Content/Bunnies`, and can be changed there at any time.
+
+The arrows appear once there is more than one bunny.
+
 ## Choices
 
 | Decision | Chosen | Why |
@@ -48,6 +57,8 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 | Slower vegetables | Enemies are given 70% of real time | One number slows walking, rolling, charging, the boss and his rings alike |
 | Recharging Thump | Vegetables splatted by a Thump do not charge the next one | In a big enough crowd each Thump paid for the next, and Radish could stand still for ever |
 | Boss health | 2,400, up from 1,600 | Four weapons beat him in about 20 seconds |
+| Bunnies | Looks only. A run is never told which bunny is playing | No bunny is better than another, and seeds still match |
+| Bunny coats | A lit material that glows with its picture | The shading is painted on. The unlit shader would look the same but casts no shadow, and players judge jumps by the shadow |
 | Help and seeds | Help never touches the map or the cards | Two phones with the same seed still match when one player has help |
 
 ## Balance, from the bot

@@ -251,58 +251,9 @@ namespace RadishRampage.EditorTools
 
             Wire(follow, ("_world", world), ("_rabbit", radish), ("_input", input));
             Wire(radish, ("_world", world), ("_input", input), ("_camera", follow));
-            BuildRadishBody(radish);
+            Wire(radish.gameObject.AddComponent<RabbitView>(), ("_rabbit", radish), ("_content", ContentBuilder.Build()));
             BuildOverlay(input);
             return radish;
-        }
-
-        private static void BuildRadishBody(RabbitSource radish)
-        {
-            Material fur = Colour("Fur", new Color(0.93f, 0.90f, 0.86f));
-            Material pink = Colour("EarPink", new Color(0.95f, 0.45f, 0.55f));
-            Material dark = Colour("Eye", new Color(0.12f, 0.10f, 0.12f));
-
-            Transform body = new GameObject("Body").transform;
-            body.SetParent(radish.transform, false);
-            Part(PrimitiveType.Capsule, "Torso", body, new Vector3(0f, 0.6f, 0f), new Vector3(0.75f, 0.6f, 0.75f), fur);
-            Part(PrimitiveType.Sphere, "Tail", body, new Vector3(0f, 0.35f, -0.4f), Vector3.one * 0.28f, fur);
-            Part(PrimitiveType.Sphere, "Nose", body, new Vector3(0f, 0.8f, 0.37f), Vector3.one * 0.1f, pink);
-            Part(PrimitiveType.Sphere, "Eye L", body, new Vector3(-0.17f, 0.92f, 0.3f), Vector3.one * 0.11f, dark);
-            Part(PrimitiveType.Sphere, "Eye R", body, new Vector3(0.17f, 0.92f, 0.3f), Vector3.one * 0.11f, dark);
-
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Part(PrimitiveType.Sphere, "Foot", body, new Vector3(side * 0.22f, 0.08f, 0.14f), new Vector3(0.24f, 0.16f, 0.46f), fur);
-                Part(PrimitiveType.Sphere, "Paw", body, new Vector3(side * 0.27f, 0.56f, 0.3f), new Vector3(0.16f, 0.16f, 0.2f), fur);
-            }
-
-            Transform upright = Ear("Upright ear", body, new Vector3(-0.17f, 1.1f, 0f), Quaternion.Euler(0f, 0f, 8f), fur, pink);
-            Transform floppy = Ear("Floppy ear", body, new Vector3(0.2f, 1.08f, 0f), Quaternion.Euler(0f, 0f, -115f), fur, pink);
-
-            var view = radish.gameObject.AddComponent<RabbitView>();
-            Wire(view, ("_rabbit", radish), ("_body", body), ("_uprightEar", upright), ("_floppyEar", floppy));
-        }
-
-        private static Transform Ear(string name, Transform body, Vector3 position, Quaternion rotation, Material fur, Material pink)
-        {
-            Transform pivot = new GameObject(name).transform;
-            pivot.SetParent(body, false);
-            pivot.localPosition = position;
-            pivot.localRotation = rotation;
-            Part(PrimitiveType.Capsule, "Fur", pivot, new Vector3(0f, 0.3f, 0f), new Vector3(0.2f, 0.36f, 0.12f), fur);
-            Part(PrimitiveType.Capsule, "Inside", pivot, new Vector3(0f, 0.3f, 0.035f), new Vector3(0.12f, 0.28f, 0.1f), pink);
-            return pivot;
-        }
-
-        private static void Part(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale, Material material)
-        {
-            GameObject part = GameObject.CreatePrimitive(type);
-            Object.DestroyImmediate(part.GetComponent<Collider>());
-            part.name = name;
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            part.GetComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         private static void BuildOverlay(PlayerInput input)

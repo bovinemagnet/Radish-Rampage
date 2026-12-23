@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using RadishRampage.Rules;
 using Unity.Mathematics;
@@ -205,6 +206,31 @@ namespace RadishRampage.Tests
             Assert.AreEqual(Assists.ExtraHearts, driver.Assists);
             driver.Play(Run.FullLength);
             Assert.Greater(driver.Run.Hearts, hearts);
+        }
+
+        [UnityTest]
+        public IEnumerator G15_ThePickedBunnyIsDrawnAndRemembered()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            BunnyData[] bunnies = driver.Content.Bunnies;
+            Assert.AreEqual(0, driver.Bunny);
+
+            yield return Submit("bunny-before");
+            Assert.AreEqual(bunnies.Length - 1, driver.Bunny, "round to the last one");
+            AssertDrawn(bunnies[driver.Bunny]);
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            Assert.AreEqual(bunnies.Length - 1, driver.Bunny);
+            AssertDrawn(bunnies[driver.Bunny]);
+            Assert.AreEqual(bunnies[driver.Bunny].Title, Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("bunny-name").text);
+
+            yield return Submit("bunny-after");
+            Assert.AreEqual(0, driver.Bunny);
+
+            static void AssertDrawn(BunnyData bunny) =>
+                StringAssert.StartsWith(bunny.Body.name, Object.FindObjectsByType<BunnyBody>(FindObjectsSortMode.None).Single().name);
         }
 
         // Sent straight to the button: menus ignore devices while the editor is in the background.

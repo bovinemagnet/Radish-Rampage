@@ -1,0 +1,103 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using RadishRampage.EditorTools;
+using RadishRampage.Rules;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace RadishRampage.Tests
+{
+    public class BunnyTests
+    {
+        private RunContent _content;
+
+        [SetUp]
+        public void SetUp() => _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+
+        [Test]
+        public void RadishComesFirstAndEveryNameIsDifferent()
+        {
+            Assert.AreEqual("Radish", _content.Bunnies[0].Title);
+            CollectionAssert.AllItemsAreUnique(_content.Bunnies.Select(b => b.Title));
+        }
+
+        [Test]
+        public void EveryBunnyIsTheRightSizeAndCastsAShadow()
+        {
+            // Players judge jumps by the shadow, and by where the feet are.
+            foreach (BunnyData bunny in _content.Bunnies)
+            {
+                BunnyBody body = Object.Instantiate(bunny.Body);
+                try
+                {
+                    var bounds = new Bounds(new Vector3(0f, 0.5f, 0f), Vector3.zero);
+                    foreach (Renderer part in body.GetComponentsInChildren<Renderer>())
+                    {
+                        bounds.Encapsulate(part.bounds);
+                        Assert.AreEqual(ShadowCastingMode.On, part.shadowCastingMode, bunny.Title);
+                        Assert.GreaterOrEqual(part.sharedMaterial.FindPass("ShadowCaster"), 0, bunny.Title);
+                    }
+                    Assert.AreEqual(0f, bounds.min.y, 0.12f, $"{bunny.Title}'s feet");
+                    Assert.That(bounds.max.y, Is.InRange(1f, 2f), $"{bunny.Title}'s height");
+                    Assert.Less(bounds.size.x, 1.8f, $"{bunny.Title}'s width");
+                    Assert.IsEmpty(body.GetComponentsInChildren<Collider>(), bunny.Title);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(body.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void EarsStreamBackwardsAndComeToRestAgain()
+        {
+            foreach (BunnyData bunny in _content.Bunnies)
+            {
+                BunnyBody body = Object.Instantiate(bunny.Body);
+                try
+                {
+                    foreach (BunnyBody.Ear ear in body.Ears)
+                    {
+                        // Somewhere along the ear, away from where it joins on.
+                        Transform along = ear.Pivot.GetChild(0);
+                        Vector3 rest = along.position;
+                        body.SwingEars(50f);
+                        Assert.Less(along.position.z, rest.z - 0.02f, $"{bunny.Title}, {ear.Pivot.name}");
+                        body.SwingEars(0f);
+                        Assert.Less(Vector3.Distance(along.position, rest), 1e-3f, $"{bunny.Title}, {ear.Pivot.name}");
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(body.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void TheChosenBunnyIsKeptAndOlderSettingsStillLoad()
+        {
+            SavedRun.Folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())).FullName;
+            try
+            {
+                Assert.AreEqual(0, Settings.Load().Bunny);
+                new Settings { Bunny = 2, Assists = Assists.AutoJump }.Save();
+                Assert.AreEqual(2, Settings.Load().Bunny);
+                Assert.AreEqual(Assists.AutoJump, Settings.Load().Assists);
+
+                // From before there were bunnies to choose from.
+                SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, (byte)Assists.ExtraHearts });
+                Assert.AreEqual(Assists.ExtraHearts, Settings.Load().Assists);
+                Assert.AreEqual(0, Settings.Load().Bunny);
+            }
+            finally
+            {
+                Directory.Delete(SavedRun.Folder, true);
+                SavedRun.Folder = null;
+            }
+        }
+    }
+}

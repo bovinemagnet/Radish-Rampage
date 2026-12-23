@@ -108,6 +108,44 @@
     scale: 0.95 0.95;
 }
 
+/* Either side of the bunny on the title screen */
+.picker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 280px;
+    height: 180px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.picker-name {
+    width: 260px;
+    height: 180px;
+    font-size: 34px;
+    -unity-font-style: bold;
+    -unity-text-align: upper-center;
+    color: rgb(255, 250, 238);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(40, 60, 40);
+}
+
+.picker-button {
+    min-width: 96px;
+    width: 96px;
+    background-image: url("../Art/Arrow.png");
+    background-size: 44px 44px;
+}
+
+.picker-before {
+    rotate: -90deg;
+}
+
+.picker-after {
+    rotate: 90deg;
+}
+
 /* The run display */
 .xp-bar {
     position: absolute;

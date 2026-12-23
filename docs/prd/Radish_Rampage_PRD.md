@@ -99,6 +99,7 @@ The Must rows make up the smallest version worth releasing.
 | G12 | The run summary shows damage by weapon and the closest unlock | Should | A player can name their best weapon afterwards |
 | G13 | Hats for Radish, earned by silly achievements | Could | Hats never change stats |
 | G14 | Grazing: standing still drops small bunny poos that burst when an enemy touches them | Should | A dropping defeats an enemy, never hurts Radish, and standing still for a whole run still loses |
+| G15 | Pick a bunny to play as, on the title screen | Should | The choice is remembered, and the same seed plays the same for every bunny |
 
 ## Launch content
 

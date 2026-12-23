@@ -81,6 +81,15 @@ namespace RadishRampage.EditorTools
                 foreach (MapPieceData piece in content.Map.Pieces) CheckPiece(piece, false);
             }
 
+            Need(content.Bunnies.Length > 0, content, "needs a bunny to play as");
+            foreach (BunnyData b in content.Bunnies)
+            {
+                Need(b != null, content, "has an empty bunny slot");
+                if (b == null) continue;
+                Named(b, b.Title, "-");
+                Need(b.Body != null, b, "has no body");
+            }
+
             RunTuning rules = content.Tuning;
             Need(rules.GrazeSeconds > 0f && rules.MostDroppings > 0 && rules.DroppingBlast > 0f && rules.DroppingDamage > 0f, content, "needs graze seconds, most droppings, blast and damage above 0");
             Need(rules.AssistHearts > 0 && rules.AssistEnemyPace > 0f && rules.AssistEnemyPace < 1f, content, "needs assist hearts above 0, and an assist enemy pace between 0 and 1");

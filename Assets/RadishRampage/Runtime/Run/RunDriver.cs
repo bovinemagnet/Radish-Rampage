@@ -34,6 +34,7 @@ namespace RadishRampage
         public override ref readonly RabbitState State => ref _run.Radish;
         public override float WalkSpeed => _content.Rabbit.WalkSpeed;
         public override float DeltaTime => Moving || OnTitle || _run.Phase == RunPhase.Over ? Time.deltaTime : 0f;
+        public override int Bunny => math.min(_settings.Bunny, _content.Bunnies.Length - 1);
         public override bool IsLoafing => _run.IsLoafing;
         public override bool IsGrazing => _run.IsGrazing;
         public override bool IsFlopped => _run.Phase == RunPhase.Over && _run.Hearts <= 0;
@@ -106,6 +107,14 @@ namespace RadishRampage
                 _settings.Assists = _run.Assists = value;
                 _settings.Save();
             }
+        }
+
+        /// <summary>Changes bunny, going round and round the list. Looks only, so it is no part of a run or its seed.</summary>
+        public void SwapBunny(int step)
+        {
+            int count = _content.Bunnies.Length;
+            _settings.Bunny = (Bunny + step + count) % count;
+            _settings.Save();
         }
 
         private void NewRun(float length)

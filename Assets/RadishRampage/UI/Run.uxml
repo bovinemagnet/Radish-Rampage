@@ -41,6 +41,11 @@
             <ui:Button name="title-help" class="big-button quiet-button short-button" text="Help" />
         </ui:VisualElement>
         <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Stop to graze" />
+        <ui:VisualElement name="picker" class="picker" picking-mode="Ignore">
+            <ui:Button name="bunny-before" class="big-button quiet-button picker-button picker-before" />
+            <ui:Label name="bunny-name" class="picker-name" picking-mode="Ignore" />
+            <ui:Button name="bunny-after" class="big-button quiet-button picker-button picker-after" />
+        </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="paused" class="layer overlay hidden">

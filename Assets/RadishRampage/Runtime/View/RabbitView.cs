@@ -9,10 +9,11 @@ namespace RadishRampage
         private const float TwistSeconds = 0.45f;
 
         [SerializeField] private RabbitSource _rabbit;
-        [SerializeField] private Transform _body;
-        [SerializeField] private Transform _uprightEar;
-        [SerializeField] private Transform _floppyEar;
+        [SerializeField] private RunContent _content;
 
+        private BunnyData _bunny;
+        private BunnyBody _bunnyBody;
+        private Transform _body;
         private float _heading;
         private float _twistLeft;
         private float _stretch;
@@ -20,18 +21,11 @@ namespace RadishRampage
         private float _earSwing;
         private float _earSpeed;
         private float _hop;
-        private Quaternion _uprightRest;
-        private Quaternion _floppyRest;
         private float _flop;
-
-        private void Awake()
-        {
-            _uprightRest = _uprightEar.localRotation;
-            _floppyRest = _floppyEar.localRotation;
-        }
 
         private void LateUpdate()
         {
+            Wear(_content.Bunnies[_rabbit.Bunny]);
             float dt = math.min(_rabbit.DeltaTime, 0.05f);
             if (dt <= 0f) return;
             RabbitState state = _rabbit.State;
@@ -71,8 +65,18 @@ namespace RadishRampage
             _body.localPosition += new Vector3(0f, math.sin(_flop * math.PI) * 1.6f + fall * 0.35f, 0f);
             _body.localRotation = Quaternion.Euler(0f, _heading + spin + fall * 540f, 0f) * Quaternion.Euler(lean - fall * 90f, 0f, wobble);
 
-            _uprightEar.localRotation = _uprightRest * Quaternion.Euler(-_earSwing * 0.6f, 0f, 0f);
-            _floppyEar.localRotation = _floppyRest * Quaternion.Euler(-_earSwing, 0f, 0f);
+            _bunnyBody.SwingEars(_earSwing);
+        }
+
+        private void Wear(BunnyData bunny)
+        {
+            if (bunny == _bunny) return;
+            if (_bunnyBody != null) Destroy(_bunnyBody.gameObject);
+            _bunny = bunny;
+            _bunnyBody = Instantiate(bunny.Body, transform, false);
+            _body = _bunnyBody.transform;
+            // Arrives with a bounce.
+            _stretchSpeed = 5f;
         }
 
         private static void Spring(ref float value, ref float speed, float target, float stiffness, float damping, float dt)

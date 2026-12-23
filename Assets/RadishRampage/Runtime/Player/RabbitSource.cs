@@ -7,6 +7,8 @@ namespace RadishRampage
     {
         public abstract ref readonly RabbitState State { get; }
         public abstract float WalkSpeed { get; }
+        /// <summary>Which of the content's bunnies to draw.</summary>
+        public virtual int Bunny => 0;
 
         /// <summary>Seconds that passed for Radish this frame: 0 while a card or menu is open.</summary>
         public virtual float DeltaTime => Time.deltaTime;

@@ -19,6 +19,7 @@ namespace RadishRampage.EditorTools
         public static RunContent Build()
         {
             Directory.CreateDirectory(Folder + "/Allotment");
+            Directory.CreateDirectory(Folder + "/Bunnies");
             Directory.CreateDirectory(GardenArt.Folder);
             Material garden = GardenArt.GardenMaterial();
 
@@ -123,15 +124,28 @@ namespace RadishRampage.EditorTools
             });
             Fill(boss, () => boss.Mesh, m => boss.Mesh = m, GardenArt.Marrow);
 
+            BunnyData[] bunnies =
+            {
+                Bunny("Radish", "Radish", BunnyArt.Radish)
+            };
+
             var content = Load<RunContent>("Run content", _ => { });
             content.Weapons = weapons;
             content.Charms = charms;
             content.Enemies = enemies;
             content.Boss = boss;
+            content.Bunnies = bunnies;
             if (content.Map == null) content.Map = Allotment();
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;
+        }
+
+        private static BunnyData Bunny(string file, string title, Func<BunnyBody> body)
+        {
+            var bunny = Load<BunnyData>($"Bunnies/{file}", b => b.Title = title);
+            Fill(bunny, () => bunny.Body, b => bunny.Body = b, body);
+            return bunny;
         }
 
         private static MapData Allotment()
