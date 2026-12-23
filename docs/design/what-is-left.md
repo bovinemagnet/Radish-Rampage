@@ -39,6 +39,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 ## Phones
 
 - [ ] A mid-range phone at 60 fps with 300 enemies
+- [ ] What makes the Galaxy S9+ drop to about 56 fps for [a few minutes at a time](look.md), and whether it still does with no cable plugged in
 - [ ] An iPhone 11, or something like it. This needs a signing identity
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
 - [ ] Two fingers pinching to zoom, tried by the children. So far only tests have done it. If a stray finger zooms by mistake, the game remembers that too
