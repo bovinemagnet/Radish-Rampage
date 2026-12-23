@@ -9,6 +9,8 @@ namespace RadishRampage
     public sealed class Autopilot : MonoBehaviour
     {
         private const float CardSeconds = 1f;
+        /// <summary>The build that puts the most on the screen.</summary>
+        private static readonly string[] Busiest = { "Bee Escort", "Garden Gnome", "Wheelie Bin", "Extra Helping", "Giant Seeds", "Alarm Clock" };
 
         private RunDriver _driver;
         private float _choosing;
@@ -26,7 +28,7 @@ namespace RadishRampage
         public void Play(float length, bool fullBuild)
         {
             _driver.Play(length);
-            if (fullBuild) FillLoadout(_driver.Run.Loadout, _driver.Content);
+            if (fullBuild) FillLoadout(_driver.Run.Loadout, _driver.Content, Busiest);
             _driver.Bot?.Dispose();
             _driver.Bot = new RunBot(_driver.Run) { SeekGateAt = length * 0.25f };
         }

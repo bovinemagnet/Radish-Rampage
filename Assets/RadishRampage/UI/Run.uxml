@@ -56,6 +56,7 @@
         <ui:VisualElement class="button-row">
             <ui:Button name="carry-on" class="big-button" text="Carry on" />
             <ui:Button name="paused-help" class="big-button quiet-button short-button" text="Help" />
+            <ui:Button name="paused-sliders" class="big-button quiet-button short-button" text="Sliders" />
             <ui:Button name="give-up" class="big-button quiet-button" text="Go home" />
         </ui:VisualElement>
     </ui:VisualElement>
@@ -68,6 +69,16 @@
         <ui:Button name="jump-for-me" class="big-button switch" />
         <ui:VisualElement class="button-row">
             <ui:Button name="help-done" class="big-button" text="Done" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="sliders" class="layer overlay hidden">
+        <ui:Label class="heading" text="Too hard? Too easy?" />
+        <ui:Label class="hint" text="Change it, then carry on. Write down what works, because closing the game puts it all back" />
+        <ui:VisualElement name="dials" class="dials" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="dials-done" class="big-button" text="Done" />
+            <ui:Button name="dials-reset" class="big-button quiet-button" text="Back to normal" />
         </ui:VisualElement>
     </ui:VisualElement>
 

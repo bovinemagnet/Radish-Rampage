@@ -187,6 +187,23 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator SlidersChangeTheRunBeingPlayedAndTheNextOne()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Play(Run.FullLength);
+            yield return null;
+            driver.Pause();
+            yield return null;
+
+            root.Q<SliderInt>(nameof(Dial.WeaponDamage)).value = 203;
+            Assert.AreEqual(200, driver.Run.Dials[Dial.WeaponDamage], "it moves in tens");
+            driver.PlayAgain();
+            Assert.AreEqual(200, driver.Run.Dials[Dial.WeaponDamage]);
+        }
+
+        [UnityTest]
         public IEnumerator ARunCanBeHeard()
         {
             yield return Load("Run");

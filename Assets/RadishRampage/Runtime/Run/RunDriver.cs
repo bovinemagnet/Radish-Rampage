@@ -25,6 +25,8 @@ namespace RadishRampage
         public Run Run => _run;
         public RunContent Content => _content;
         public Burrow Burrow => _burrow;
+        /// <summary>Kept from run to run until the game is closed.</summary>
+        public Dials Dials { get; } = new Dials();
         public bool OnTitle { get; private set; } = true;
         public bool Paused { get; private set; }
         /// <summary>True on frames when the run has just taken a step.</summary>
@@ -154,6 +156,7 @@ namespace RadishRampage
             Run last = _run;
             _run = run;
             _run.Assists = _settings.Assists;
+            _run.Dials = Dials;
             _savedAt = run.Clock;
             _world.Show(run.Map.Ground);
             last?.Dispose();

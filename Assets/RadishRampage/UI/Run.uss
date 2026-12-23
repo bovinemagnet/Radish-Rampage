@@ -578,3 +578,60 @@
     border-radius: 12px;
     background-color: rgb(242, 131, 43);
 }
+
+/* Sliders, in two columns */
+.dials {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 1240px;
+}
+
+.dial {
+    width: 580px;
+    height: 88px;
+    margin: 0 20px;
+}
+
+.dial-name {
+    font-size: 27px;
+    color: rgb(255, 250, 238);
+    margin: 0;
+}
+
+.dial-changed {
+    color: rgb(255, 224, 130);
+    -unity-font-style: bold;
+}
+
+.dial-slider {
+    height: 48px;
+    margin: 0;
+}
+
+.dial-slider .unity-base-slider__tracker {
+    height: 14px;
+    top: 24px;
+    border-radius: 7px;
+    border-width: 0;
+    background-color: rgb(84, 122, 74);
+}
+
+/* Big enough for a thumb */
+.dial-slider .unity-base-slider__dragger {
+    width: 44px;
+    height: 44px;
+    top: 9px;
+    margin: 0;
+    border-radius: 22px;
+    border-width: 0;
+    background-color: rgb(214, 66, 112);
+}
+
+.dial-slider .unity-base-slider__dragger-border {
+    display: none;
+}
+
+.dial-slider:focus .unity-base-slider__dragger {
+    background-color: rgb(255, 224, 130);
+}

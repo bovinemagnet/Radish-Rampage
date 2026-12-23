@@ -11,7 +11,7 @@ namespace RadishRampage.EditorTools
         public static void AndroidFeel() => Android(SceneBuilder.FeelScene, "Builds/radish-feel.apk");
 
         [MenuItem("Radish Rampage/Build Run for Android")]
-        public static void AndroidRun() => Android(SceneBuilder.RunScene, "Builds/radish-run.apk");
+        public static void AndroidRun() => Android(SceneBuilder.RunScene, "Builds/radish-run.apk", "RADISH_SLIDERS");
 
         [MenuItem("Radish Rampage/Build Swarm for Android")]
         public static void AndroidSwarm() => Android(SceneBuilder.SwarmScene, "Builds/radish-swarm.apk");

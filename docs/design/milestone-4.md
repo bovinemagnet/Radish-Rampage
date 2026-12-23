@@ -18,12 +18,13 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought, and there is no way to buy it yet |
 | Full-game charms | Slippery Soap, Angry Compost, Giant Seeds, Extra Helping and Snooze Button, hidden in the same way |
 | Sounds | Every weapon, vegetable and move has a noise. They are computer-made stand-ins until the family records its own |
+| Sliders | Eight things to turn up or down in the middle of a run, from the pause screen |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
 | Closest unlock (half of G12) | The end of a run says what it paid and how much more the next thing needs |
 
-**Still to do in this milestone:** sliders for the numbers while playing.
+Every part of this milestone is now built. Its gate still needs the family.
 
 ## How to draw a map piece
 
@@ -77,6 +78,28 @@ The arrows appear once there is more than one bunny.
 **A parent says yes first.** Every build lists the family's recordings that are in it, because a recorded voice needs a parent's approval before it ships.
 
 The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and choose *Radish Rampage > Make stand-in sounds*.
+
+## How to balance the game with sliders
+
+1. Pause a run and choose *Sliders*.
+2. When somebody says "too hard" or "boring", move one slider, then carry on. It counts at once.
+3. Write down what worked. Anything changed is shown in gold.
+4. Put the new numbers in the files in `Assets/RadishRampage/Content`. If 80% was right for how tough vegetables are, multiply the health of each one by 0.8.
+
+| Slider | The numbers it stands for |
+| --- | --- |
+| How many vegetables | The crowd, in `Difficulty.cs` |
+| How tough, and how fast, they are | *Health* and *Speed* on each vegetable |
+| How tough the boss is | *Health* on the boss |
+| How hard weapons hit | *Damage* on each weapon |
+| How much crumbs are worth | *Crumbs* on each vegetable |
+| How fast Radish runs | *Walk Speed*, under *Rabbit* in `Run content` |
+| How high she binkies | *Binky Speed*, in the same place. For 200% of the height, multiply it by 1.41, the square root |
+
+- Sliders go from 30% to 300%. They last from run to run, and closing the game puts them back.
+- More or tougher vegetables count from the next ones to arrive.
+- They are in Unity and in the Android build that the family plays. A build for the stores must leave out `RADISH_SLIDERS`, and then the button is not there.
+- Two phones on the same family seed get different games if their sliders differ.
 
 ## How to add a weapon
 

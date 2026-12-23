@@ -22,12 +22,12 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help, _burrow, _family;
+        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help, _burrow, _family, _sliders;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private VisualElement _showing;
-        // Help, the Burrow or the family seed, opened from another menu.
+        // Help, the Burrow, the family seed or the sliders, opened from another menu.
         private VisualElement _opened;
         private Offer[] _shownOffers;
         private float _shownSince;
@@ -49,6 +49,7 @@ namespace RadishRampage
             _help = _root.Q("help");
             _burrow = _root.Q("burrow");
             _family = _root.Q("family");
+            _sliders = _root.Q("sliders");
             _hearts = _root.Q("hearts");
             _items = _root.Q("items");
             _cardRow = _root.Q("card-row");
@@ -80,6 +81,10 @@ namespace RadishRampage
             OnClick("title-help", () => _opened = _help);
             OnClick("paused-help", () => _opened = _help);
             OnClick("help-done", () => _opened = null);
+            _root.Q("paused-sliders").style.display = DialScreen.Allowed ? DisplayStyle.Flex : DisplayStyle.None;
+            new DialScreen(_sliders, _driver.Dials);
+            OnClick("paused-sliders", () => _opened = _sliders);
+            OnClick("dials-done", () => _opened = null);
             OnClick("title-burrow", () => _opened = _burrow);
             OnClick("over-burrow", () => _opened = _burrow);
             OnClick("burrow-done", () => _opened = null);
@@ -100,7 +105,7 @@ namespace RadishRampage
 
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle || _opened == _burrow ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders ? DisplayStyle.None : DisplayStyle.Flex;
             if (_driver.OnTitle) return;
 
             UpdateHud(run);

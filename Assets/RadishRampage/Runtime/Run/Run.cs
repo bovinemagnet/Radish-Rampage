@@ -118,6 +118,7 @@ namespace RadishRampage
         private bool _shove;
         private bool _snoozed;
         private int _slideSerial;
+        private float _spareCrumbs;
         private readonly bool[] _chestsOpened;
         private readonly float[] _shrineCharge;
         private float _spawnDebt;
@@ -189,12 +190,16 @@ namespace RadishRampage
             return events;
         }
 
+        /// <summary>What the family has turned up or down. A change counts at once.</summary>
+        public Dials Dials { get; set; } = new Dials();
+
         public RabbitTuning RabbitTuning
         {
             get
             {
                 RabbitTuning tuning = _content.Rabbit;
-                tuning.BinkySpeed *= 1f + CharmTotal(CharmStat.Binky);
+                tuning.WalkSpeed *= Dials.Share(Dial.RadishSpeed);
+                tuning.BinkySpeed *= (1f + CharmTotal(CharmStat.Binky)) * math.sqrt(Dials.Share(Dial.BinkyHeight));
                 float soap = 1f + CharmTotal(CharmStat.Slide);
                 tuning.SlideGravity *= soap;
                 tuning.MaxSlideSpeed *= soap;
@@ -239,6 +244,7 @@ namespace RadishRampage
             stats.Radius *= size;
             stats.Widening *= size;
             stats.Blast *= size;
+            stats.Damage *= Dials.Share(Dial.WeaponDamage);
             return stats;
         }
 
@@ -283,7 +289,7 @@ namespace RadishRampage
             BowlOver();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
-            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt * EnemyPace, Map.NearestReachable(_radish.Position.xz));
+            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace, Map.NearestReachable(_radish.Position.xz));
             JobHandle.ScheduleBatchedJobs();
         }
 
@@ -618,7 +624,11 @@ namespace RadishRampage
 
         private void Eat()
         {
-            int levels = _experience.Add(_crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius * (1f + CharmTotal(CharmStat.PickUp)), _dt));
+            // Part of a crumb is kept for the next one.
+            _spareCrumbs += _crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius * (1f + CharmTotal(CharmStat.PickUp)), _dt) * Dials.Share(Dial.Crumbs);
+            int whole = (int)_spareCrumbs;
+            _spareCrumbs -= whole;
+            int levels = _experience.Add(whole);
             if (levels == 0) return;
             for (int level = _experience.Level - levels + 1; level <= _experience.Level; level++) _cardsToOpen.Enqueue(level);
             // Not for a Radish who has just flopped: that hit already landed.
@@ -687,7 +697,7 @@ namespace RadishRampage
                 {
                     math.sincos(enemy * math.PI2 / ShrineCrowd, out float s, out float c);
                     float2 place = _radish.Position.xz + new float2(c, s) * ShrineCrowdDistance;
-                    if (_swarm.CanStandAt(place)) _swarm.Add(PickKind(), place, ShrineCrowdHealth * Difficulty.HealthScale(Clock, Length));
+                    if (_swarm.CanStandAt(place)) _swarm.Add(PickKind(), place, ShrineCrowdHealth * VegetableHealth);
                 }
             }
         }
@@ -706,21 +716,23 @@ namespace RadishRampage
             if (GateOpen || math.distance(_radish.Position.xz, Gate) > GateReach) return;
             float2 place = Gate + math.normalizesafe(Gate - _radish.Position.xz, new float2(0f, 1f)) * 4f;
             // He grows with the clock, but not as fast as the crowd: waiting is still a fair choice.
-            float health = _content.Boss.Stats.Health * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length));
+            float health = _content.Boss.Stats.Health * Dials.Share(Dial.BossHealth) * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length));
             Boss = new Boss(_content.Boss.Stats, place, health, health);
             Events |= RunEvents.BossWoke;
         }
 
         private void Spawn()
         {
-            int wanted = math.min(Difficulty.MostEnemies, (int)(Difficulty.CrowdWanted(Clock, Length) * (1f + CharmTotal(CharmStat.Crowd))));
+            int wanted = math.min(Difficulty.MostEnemies, (int)(Difficulty.CrowdWanted(Clock, Length) * (1f + CharmTotal(CharmStat.Crowd)) * Dials.Share(Dial.HowMany)));
             _spawnDebt = math.min(_spawnDebt + wanted / 5f * _dt, 20f);
             while (_spawnDebt >= 1f && _swarm.Count < wanted)
             {
                 _spawnDebt -= 1f;
-                if (TryFindSpawn(out float2 place)) _swarm.Add(PickKind(), place, Difficulty.HealthScale(Clock, Length));
+                if (TryFindSpawn(out float2 place)) _swarm.Add(PickKind(), place, VegetableHealth);
             }
         }
+
+        private float VegetableHealth => Difficulty.HealthScale(Clock, Length) * Dials.Share(Dial.VegetableHealth);
 
         private int PickKind()
         {
