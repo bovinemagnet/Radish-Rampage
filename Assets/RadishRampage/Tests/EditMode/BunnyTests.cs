@@ -89,6 +89,8 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(Assists.AutoJump, Settings.Load().Assists);
                 new Settings { Map = 1 }.Save();
                 Assert.AreEqual(1, Settings.Load().Map);
+                new Settings { CameraDistance = 11.3f }.Save();
+                Assert.AreEqual(11.3f, Settings.Load().CameraDistance, 1e-3f);
 
                 // From before there were bunnies to choose from.
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, (byte)Assists.ExtraHearts });
@@ -97,6 +99,7 @@ namespace RadishRampage.Tests
                 // And from before there were any other settings.
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, 0, 1 });
                 Assert.AreEqual((1, 100, 100), (Settings.Load().Bunny, Settings.Load().ButtonPercent, Settings.Load().VolumePercent));
+                Assert.AreEqual(CameraOrbit.Usual, Settings.Load().CameraDistance);
             }
             finally
             {

@@ -34,6 +34,8 @@ namespace RadishRampage
             // And the newest map has had the least measuring.
             _driver.Burrow.HasFullGame = true;
             while (_driver.NextMap != _driver.Content.Maps.Last()) _driver.SwapMap();
+            // Zoomed right out there is more to draw.
+            _driver.Settings.CameraDistance = CameraOrbit.Furthest;
             _pilot = Autopilot.Begin(StampedeFromTheStart, true);
             Debug.Log($"RADISH_BENCH start run device={SystemInfo.deviceModel} screen={Screen.width}x{Screen.height}");
         }
@@ -42,7 +44,7 @@ namespace RadishRampage
         {
             if (_driver.Paused) _driver.CarryOn();
             if (_driver.Run.Phase == RunPhase.Over) _pilot.Play(StampedeFromTheStart, true);
-            _log.Tick(() => $"mode=stampede map={_driver.Run.MapKind.Title} patches={_driver.Run.Patches.Count} enemies={_driver.Run.Swarm.Count} thrown={_driver.Run.Projectiles.Count} crumbs={_driver.Run.Crumbs.Count} splats={_driver.Run.Defeats} level={_driver.Run.Experience.Level}");
+            _log.Tick(() => $"mode=stampede away={Vector3.Distance(Camera.main.transform.position, _driver.State.Position):0.0} map={_driver.Run.MapKind.Title} patches={_driver.Run.Patches.Count} enemies={_driver.Run.Swarm.Count} thrown={_driver.Run.Projectiles.Count} crumbs={_driver.Run.Crumbs.Count} splats={_driver.Run.Defeats} level={_driver.Run.Experience.Level}");
         }
     }
 }
