@@ -37,7 +37,7 @@ namespace RadishRampage
         private bool _hatsShown;
         private Offer[] _shownOffers;
         private float _shownSince;
-        private const float HudMargin = 30f;
+        private const float Margin = 30f;
 
         private float _overSince = -1f;
         private float _bannerUntil;
@@ -127,9 +127,9 @@ namespace RadishRampage
             return open;
         }
 
-        /// <summary>How far in from each side the hearts and the score are drawn, to stay clear of a notch.</summary>
-        public static (float left, float right) HudMargins(Rect safe, float screenWidth, float panelWidth) =>
-            (math.max(HudMargin, safe.xMin * panelWidth / screenWidth), math.max(HudMargin, (screenWidth - safe.xMax) * panelWidth / screenWidth));
+        /// <summary>How far in from each side things are drawn, to stay clear of a notch.</summary>
+        public static (float left, float right) Margins(Rect safe, float screenWidth, float panelWidth) =>
+            (math.max(Margin, safe.xMin * panelWidth / screenWidth), math.max(Margin, (screenWidth - safe.xMax) * panelWidth / screenWidth));
 
         private void OnClick(string button, Action action) => _root.Q<Button>(button).clicked += action;
 
@@ -141,12 +141,16 @@ namespace RadishRampage
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
             _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders || _opened == _settings ? DisplayStyle.None : DisplayStyle.Flex;
-            if (_driver.OnTitle) return;
 
-            // The phone can be turned round in the middle of a run.
-            (float left, float right) = HudMargins(Screen.safeArea, Screen.width, _root.layout.width);
+            // The phone can be turned round at any time.
+            (float left, float right) = Margins(Screen.safeArea, Screen.width, _root.layout.width);
             _hudRow.style.marginLeft = left;
             _hudRow.style.marginRight = right;
+            // The title's corner buttons are a margin in from its sides already.
+            _title.style.left = left - Margin;
+            _title.style.right = right - Margin;
+            if (_driver.OnTitle) return;
+
             UpdateHud(run);
             _arrows.Update(_driver, _camera);
             if (_showing == _cards && Time.unscaledTime - _shownSince >= CardLockSeconds) UnlockCards();
