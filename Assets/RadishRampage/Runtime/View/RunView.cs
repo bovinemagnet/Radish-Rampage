@@ -18,6 +18,10 @@ namespace RadishRampage
         private const float EarthSeconds = 0.05f;
         private const float StalkStepsPerSecond = 3.5f;
         private const float RushStepsPerSecond = 9f;
+        private const int Zeds = 3;
+        // A vegetable this near the camera hides Radish, and it is never near enough to her to matter.
+        private const float CrowdTooNear = 3f;
+        private const float CrowdFullSize = 5f;
 
         private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
         private static readonly Color EarthColour = new Color(0.48f, 0.32f, 0.2f);
@@ -38,6 +42,7 @@ namespace RadishRampage
         [SerializeField] private Transform _gate;
         [SerializeField] private Transform _boss;
         [SerializeField] private GroundRing _bossRing;
+        [SerializeField] private Mesh _zed;
         [SerializeField] private GroundRing _moveRing;
         [SerializeField] private GroundRing _shrineRing;
         [SerializeField] private ParticleSystem _salad;
@@ -53,6 +58,8 @@ namespace RadishRampage
         private bool _cavedIn;
         private float _nextEarth;
         private MeshFilter _bossShape;
+        // Seconds of play, so that nobody trots on the spot while the cards are open.
+        private float _bossClock;
         private BossMood _lastMood;
 
         private void Start()
@@ -100,12 +107,17 @@ namespace RadishRampage
         private void DrawCrowd(Run run, in RenderParams draw)
         {
             NativeArray<Matrix4x4> poses = run.Swarm.PosesByKind;
+            Vector3 eye = _eye.transform.position;
             for (int kind = 0; kind < _driver.Content.Enemies.Length; kind++)
             {
                 (int start, int count) = run.Swarm.RangeOf(kind);
                 int seen = 0;
                 for (int i = start; i < start + count; i++)
-                    if (_sight.Sees(poses[i].GetPosition())) _matrices[seen++] = poses[i];
+                {
+                    Vector3 place = poses[i].GetPosition();
+                    float size = math.saturate(math.unlerp(CrowdTooNear, CrowdFullSize, Vector3.Distance(place, eye)));
+                    if (size > 0f && _sight.Sees(place)) _matrices[seen++] = size < 1f ? poses[i] * Matrix4x4.Scale(Vector3.one * size) : poses[i];
+                }
                 if (seen > 0) Graphics.RenderMeshInstanced(draw, _driver.Content.Enemies[kind].Mesh, 0, _matrices, seen);
             }
         }
@@ -286,6 +298,7 @@ namespace RadishRampage
             if (_lastMood == BossMood.Act && boss.Mood != BossMood.Act && move.Trick == BossTrick.Leap) _camera.Shake(1f);
             _lastMood = boss.Mood;
 
+            _bossClock += _driver.DeltaTime;
             bool rolls = kind.Steps.Length == 0;
             float lean = 0f, sway = 0f, squash = 1f + math.sin(Time.time * 6f) * 0.03f;
             Mesh pose = kind.Mesh;
@@ -327,12 +340,26 @@ namespace RadishRampage
             _boss.SetPositionAndRotation(foot + middle - turn * middle, turn);
             _boss.localScale = new Vector3(boss.Radius / math.sqrt(squash), boss.Radius * squash, boss.Radius / math.sqrt(squash));
 
+            if (boss.Mood == BossMood.Defeated) Snore(_boss.TransformPoint(new Vector3(0f, 1.3f, 0.9f)), boss.Radius);
+
             if (boss.RingRadius > 0f) _bossRing.Show(_world.Ground, boss.RingCentre, boss.RingRadius, new Color(1f, 0.35f, 0.2f, 0.95f));
             else _bossRing.Hide();
         }
 
+        /// <summary>Letters floating up, so that nobody thinks he is hurt.</summary>
+        private void Snore(Vector3 head, float size)
+        {
+            for (int i = 0; i < Zeds; i++)
+            {
+                float t = math.frac(_bossClock * 0.35f + i / (float)Zeds);
+                Vector3 place = head + (_eye.transform.right * (0.6f + t + math.sin(t * 6f) * 0.15f) + Vector3.up * t * 1.4f) * size;
+                float grown = size * 0.45f * math.sin(math.PI * math.sqrt(t));
+                Graphics.RenderMesh(new RenderParams(_material), _zed, 0, Matrix4x4.TRS(place, _eye.transform.rotation, Vector3.one * grown));
+            }
+        }
+
         /// <summary>One of the two steps, in turn.</summary>
-        private static Mesh Stepping(BossData kind, float perSecond) => kind.Steps[(int)(Time.time * perSecond) % kind.Steps.Length];
+        private Mesh Stepping(BossData kind, float perSecond) => kind.Steps[(int)(_bossClock * perSecond) % kind.Steps.Length];
 
         private void Celebrate(Run run)
         {

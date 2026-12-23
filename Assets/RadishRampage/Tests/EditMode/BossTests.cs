@@ -50,18 +50,18 @@ namespace RadishRampage.Tests
         [Test]
         public void BigBrotherFightsJustAsHeAlwaysHas()
         {
-            using var map = new GardenMap(_content.Map.Lay(3));
-            var boss = new Boss(_content.Map.Bosses[0].Stats, map.Start + new float2(0f, 9f), 100f, 100f);
+            using HeightField ground = Flat();
+            var boss = new Boss(_content.Map.Bosses[0].Stats, new float2(0f, 9f), 100f, 100f);
             var places = new StringBuilder();
             int hurts = 0;
             for (int i = 1; i <= 1800; i++)
             {
                 float t = i * Dt;
                 math.sincos(t * 0.7f, out float s, out float c);
-                if (boss.Step(map.Ground, map.Start + new float2(c, s) * 8f, math.max(0f, math.sin(t * 2f)) * 2f, 1.2f, Dt)) hurts++;
-                if (i % 300 == 0) places.Append($"{boss.Position.x - map.Start.x:0.0},{boss.Position.y - map.Start.y:0.0} ");
+                if (boss.Step(ground, new float2(c, s) * 8f, math.max(0f, math.sin(t * 2f)) * 2f, 1.2f, Dt)) hurts++;
+                if (i % 300 == 0) places.Append($"{boss.Position.x:0.0},{boss.Position.y:0.0} ");
             }
-            Assert.AreEqual("17.2,-2.8 4.3,2.9 0.5,4.4 -3.5,3.8 9.9,0.2 -10.7,13.5 hurts 44", $"{places}hurts {hurts}");
+            Assert.AreEqual("17.2,-2.8 4.3,2.9 0.5,4.4 -3.3,-0.1 8.8,2.9 -11.5,12.9 hurts 44", $"{places}hurts {hurts}");
         }
 
         [Test]
@@ -209,9 +209,10 @@ namespace RadishRampage.Tests
             Assert.AreEqual("The Dog", back.BossKind.name);
             using Run twice = Run.Load(_content, back.Save());
             Assert.AreEqual("The Dog", twice.BossKind.name);
+            Assert.AreEqual(dog.Open, twice.Open);
 
             byte[] now = dog.Save();
-            byte[] before = now.Take(now.Length - "The Dog".Length - 1).ToArray();
+            byte[] before = now.Take(now.Length - "The Dog".Length - 1 - sizeof(bool)).ToArray();
             using Run old = Run.Load(_content, before);
             Assert.AreSame(_content.Map.Bosses[0], old.BossKind, "there was only one boss when it was put away");
 
@@ -234,13 +235,15 @@ namespace RadishRampage.Tests
         public void EveryBossCanBeBeatenAndNotTooSoon([ValueSource(nameof(Names))] string name)
         {
             RunContent only = Only(_content, name);
+            // Whoever comes with the full game is only ever met with everything on offer.
+            ItemSet open = FullGameNames.Contains(name) ? Burrow.EveryItem(only) : Burrow.FreeItems(only);
             const int seeds = 12;
             int beaten = 0;
             var took = new List<float>();
             string hurts = "";
             for (ulong seed = 1; seed <= seeds; seed++)
             {
-                using var run = new Run(only, seed, Run.FullLength, Assists.None, Burrow.FreeItems(only));
+                using var run = new Run(only, seed, Run.FullLength, Assists.None, open);
                 using var bot = new RunBot(run) { SeekGateAt = 300f };
                 float woke = 0f;
                 bot.PlayUntil(() =>

@@ -155,7 +155,7 @@ namespace RadishRampage.Tests
         public void G9_HelpIsEnoughForTheBossesOfTheFullGameToo([ValueSource(typeof(BossTests), nameof(BossTests.FullGameNames))] string name)
         {
             const int seeds = 8;
-            int helped = BossesBeaten(BossTests.Only(_content, name), seeds, Everything, Burrow.FreeItems(_content));
+            int helped = BossesBeaten(BossTests.Only(_content, name), seeds, Everything, Burrow.EveryItem(_content));
             TestContext.WriteLine($"{name}: stick only and slow to react: {helped} of {seeds} beaten with help");
             Assert.GreaterOrEqual(helped, seeds - 1);
         }

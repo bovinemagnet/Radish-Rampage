@@ -278,8 +278,8 @@ namespace RadishRampage.Tests
         public void ARunSavedBeforeTunnelsWereCountedStillLoads()
         {
             using var run = new Run(_content, 1, Run.FullLength);
-            // A name is kept as its length and then its letters.
-            byte[] now = run.Save(), before = new byte[now.Length - sizeof(int) - 1 - run.BossKind.name.Length];
+            // The boss came later still: the length of his name, its letters, and whether it is the full game.
+            byte[] now = run.Save(), before = new byte[now.Length - sizeof(int) - 1 - run.BossKind.name.Length - sizeof(bool)];
             System.Array.Copy(now, before, before.Length);
             using Run again = Run.Load(_content, before);
             Assert.AreEqual(0, again.TunnelsDug);

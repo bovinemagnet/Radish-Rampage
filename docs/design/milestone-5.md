@@ -127,15 +127,18 @@ A boss goes round and round a list of moves. It follows Radish, warns, does its 
 
 - The seed decides who is behind the gate. In the full game that is the Dog about half the time.
 - A family seed always has the Marrow, so phones with and without the full game still match.
-- An animal is never salad. A beaten Dog lies down where he is and has a nap, and he is still there in the Stampede. He does not count as a splat.
+- An animal is never salad. A beaten Dog lies down where he is and snores, and he is still there in the Stampede. He does not count as a splat.
 
 From the bot:
 
 | | The Marrow | The Dog |
 | --- | --- | --- |
-| Gate opened at 5:00, everything in the free game on offer | Beaten in 11 of 12 gardens, the middle one in 20 s | 10 of 12, the middle one in 20 s |
+| Gate opened at 5:00, the free game's things on offer | Beaten in 20 of 24 gardens | 20 of 24 |
+| The same, with the full game's things as well | 11 of 24 | 11 of 24 |
 | Alone with him, 4 minutes in all, with only a stick | Hit 27 times dodging, 90 standing still | Hit 24 times dodging, 76 standing still |
 | Stick only, slow to react, with all the help | 8 of 8 | 8 of 8 |
+
+So he is no harder than the Marrow. What makes the full game harder is its longer list of things, and that still needs fixing.
 
 The bot has only just learnt to step out of a rush, so the figures in [milestone 4](milestone-4.md) are lower than it would manage now.
 

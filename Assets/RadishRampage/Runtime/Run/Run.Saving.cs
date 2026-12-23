@@ -77,6 +77,7 @@ namespace RadishRampage
             }
             to.Write(TunnelsDug);
             to.Write(BossKind.name);
+            to.Write(Open.FullGame);
             return stream.ToArray();
         }
 
@@ -160,6 +161,7 @@ namespace RadishRampage
                 int kind = IndexOf(_content.Map.Bosses, from.ReadString());
                 if (kind < 0) return false;
                 BossKind = _content.Map.Bosses[kind];
+                if (from.ReadBoolean()) Open = Open.WithFullGame();
             }
             if (gateOpen)
             {

@@ -58,6 +58,14 @@ namespace RadishRampage.EditorTools
             Drop = 0.42f, FrontLegs = 84f, BackLegs = 84f, Head = new Vector3(0f, 0.62f, 1.1f), HeadTurn = new Vector3(6f, 0f, 10f), Tail = new Vector3(-105f, 25f, 0f), Asleep = true
         });
 
+        /// <summary>One of the letters that float up from somebody fast asleep. It looks along -Z.</summary>
+        public static Mesh Zed() => new Sculptor()
+            .Box(new Vector3(0f, 0.4f, 0f), new Vector3(0.8f, 0.2f, 0.16f), Swatch.White)
+            .Box(new Vector3(0f, -0.4f, 0f), new Vector3(0.8f, 0.2f, 0.16f), Swatch.White)
+            .At(Vector3.zero, new Vector3(0f, 0f, -45f)).Box(Vector3.zero, new Vector3(0.2f, 0.95f, 0.15f), Swatch.White)
+            .Outline(0.07f)
+            .Save($"{GardenArt.Folder}/Zed.asset");
+
         private static Mesh Dog(string file, DogPose pose)
         {
             var hips = new Vector3(0f, 0.75f, -0.6f);
