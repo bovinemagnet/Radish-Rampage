@@ -328,7 +328,9 @@ namespace RadishRampage
                 float charge = run.ShrineCharge(i);
                 // Shakes as it wakes, and slumps once it has been used.
                 float hop = charge > 0f && charge < 1f ? math.abs(math.sin(Time.time * 30f)) * 0.2f * charge : 0f;
-                if (_sight.Sees(OnGround(run.Map.Shrines[i]))) Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f));
+                Vector3 place = OnGround(run.Map.Shrines[i]);
+                float size = OutOfTheWay(place, 0f);
+                if (size > 0f && _sight.Sees(place)) Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f) * Matrix4x4.Scale(Vector3.one * size));
             }
 
             float awake = run.ShrineCharge(nearest);

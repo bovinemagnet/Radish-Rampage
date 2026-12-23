@@ -35,6 +35,26 @@ namespace RadishRampage
         /// <summary>Brings Radish this many times closer, or further away for less than 1.</summary>
         public void Zoom(float times) => Distance = math.clamp(Distance / times, Nearest, Furthest);
 
+        /// <summary>Whether the ground covers any of Radish, seen from the camera.</summary>
+        public static bool Hides(in HeightField ground, float3 feet, float3 eye)
+        {
+            const int samples = 40;
+            const float halfWidth = 0.35f;
+            float2 towards = math.normalizesafe(eye.xz - feet.xz);
+            var side = new float3(-towards.y, 0f, towards.x) * halfWidth;
+            return Covers(ground, new float3(0f, 1.1f, 0f)) || Covers(ground, side + new float3(0f, 0.5f, 0f)) || Covers(ground, new float3(0f, 0.5f, 0f) - side);
+
+            bool Covers(in HeightField land, float3 part)
+            {
+                for (int i = 1; i < samples; i++)
+                {
+                    float3 at = math.lerp(feet + part, eye, i / (float)samples);
+                    if (land.Height(at.xz) > at.y) return true;
+                }
+                return false;
+            }
+        }
+
         /// <summary>
         /// How much higher the camera must be for nothing on the ground to hide Radish, now or in a moment's
         /// time. Climbing takes a moment too, so a camera that waits for the wall is always late.

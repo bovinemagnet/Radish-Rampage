@@ -400,6 +400,8 @@ namespace RadishRampage.Tests
             driver.Play(Run.FullLength);
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(CameraOrbit.Usual, Away(), 0.4f, "the title does not zoom");
+            Vector4 hole = Shader.GetGlobalVector("_Radish");
+            Assert.Less(math.distance(new float3(hole.x, hole.y, hole.z), driver.State.Position), 0.01f, "a wall fades where she is");
 
             for (int i = 0; i < 8; i++) yield return Scroll(1f);
             Assert.AreEqual(CameraOrbit.Nearest, Away(), 0.4f);

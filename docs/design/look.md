@@ -14,8 +14,8 @@ Compost Canyon is the same toy box at sunset: striped walls of rotted layers, du
 | Everyone with a face has a dark edge, and nothing else does | A player sees at a glance who is alive |
 | Radish is the only white and radish-red thing on the lawn | Her scarf shows from behind, which is where the camera is |
 | Distant things fade to the colour of the horizon | It gives depth, and hides where the garden ends |
-| Nothing stands in front of Radish. Trees, vegetables and thrown things right by the camera shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
-| The camera climbs over a wall that is about to hide Radish, and [mostly gets there in time](#walls) | The PRD asks for walls to fade out. A solid one also shows where she cannot go |
+| Nothing else stands in front of Radish. Trees between her and the camera, and vegetables, chests, scarecrows and thrown things right by it, shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
+| [A wall that hides Radish fades](#walls), just round her | She can always be seen, and the rest of the wall still shows where she cannot go |
 | Gold means "pick this up" | So no flower is yellow |
 
 ## Light
@@ -75,20 +75,31 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 
 ## Walls
 
-Radish's head is behind a wall for this much of a run. The bot played 12 gardens of each map for up to 5 minutes, and never turned the camera, which a player can.
+Two things keep Radish in sight.
 
-| | Before | Now | Now, zoomed right out |
+1. **The camera climbs** over a wall that is about to come between them.
+2. **The wall fades** whenever some of her is still covered. A hole opens round her in about a sixth of a second, and closes again behind her.
+
+How it fades:
+
+- `Land.shader` is Unity's Simple Lit with a hole in it. Every map's ground and walls use it, and the content check fails a map whose do not.
+- The hole is made of fine dots. A wall that was really see-through would have to be drawn after everything else.
+- It is the same size on the screen however near the camera the wall is, and it stops at the ground just in front of her feet.
+- It only opens when the ground covers some of her. Otherwise it would nibble at the hillside she runs along.
+- **It costs nothing that can be measured.** Four runs on the Galaxy S9+, with solid and fading walls taking turns every 10 seconds, gave 55.9 fps solid and 56.8 fading. Two of the runs fell in a slow spell. The other two gave 59.5 to 59.9 for both.
+- After an update of Unity's render pipeline, compare the first pass with Simple Lit's again, because it is a copy.
+
+The climb came first, and still does most of the work. This is how much of a run Radish's head would be behind a wall without the fading. The bot played 12 gardens of each map for up to 5 minutes, and never turned the camera, which a player can.
+
+| | A camera that climbs late | As it is now | As it is now, zoomed right out |
 | --- | --- | --- | --- |
 | The Allotment | 1.4% | 0.6% | 1.3% |
 | Compost Canyon | 1.6% | 0.6% | 1.6% |
 | The Midnight Greenhouse | 1.8% | 1.0% | 1.8% |
 
 - Only play counts. Once a run is won the game stands still, and so does whatever the camera sees.
-- The camera used to start climbing once a wall was in the way, and was always late. Now it looks 0.3 seconds ahead of her, but not past a wall that would stop her.
+- The camera looks 0.3 seconds ahead of her, but not past a wall that would stop her. Looking further ahead helps no more, and keeps it higher than it needs to be.
 - The price is that it climbs more than 1.5 m about twice a minute, where it used to be once.
-- At the usual distance she is never hidden for longer than 1.3 seconds at a time. Zoomed right out it is 2.1.
-- Looking further ahead helps no more, and keeps the camera higher than it needs to be.
-- A wall that turns see-through would close the rest of the gap. It is not built, because it is more to draw and to keep working, for about one second in a hundred.
 
 ## Score
 

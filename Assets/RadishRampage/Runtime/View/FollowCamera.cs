@@ -19,6 +19,7 @@ namespace RadishRampage
         [Tooltip("Highest the camera climbs to see over a rock.")] [SerializeField] private float _mostLift = 9f;
         [SerializeField] private float _liftSmoothing = 0.22f;
         [SerializeField] private float _zoomSmoothing = 0.08f;
+        [SerializeField] private float _holeSpeed = 9f;
 
         private CameraOrbit _orbit = CameraOrbit.Default;
         private Camera _camera;
@@ -29,6 +30,12 @@ namespace RadishRampage
         private float _liftSpeed;
         private float _distance = CameraOrbit.Usual;
         private float _zoomSpeed;
+        private float _hole;
+
+        /// <summary>How far from her middle a wall in front of Radish fades, in metres.</summary>
+        public const float HoleRadius = 1.4f;
+
+        private static readonly int RadishId = Shader.PropertyToID("_Radish");
 
         public CameraOrbit Orbit => _orbit;
 
@@ -36,6 +43,10 @@ namespace RadishRampage
 
         // Only the height: the run may already have chosen an angle.
         private void Start() => _height = _rabbit.State.Position.y;
+
+        /// <summary>Tells the ground's shader where to fade. A radius of 0 fades nothing.</summary>
+        public static void SeeThroughTo(Vector3 feet, float radius) =>
+            Shader.SetGlobalVector(RadishId, new Vector4(feet.x, feet.y, feet.z, radius));
 
         /// <summary>Goes back to the starting angle, for a new run, this far away.</summary>
         public void Restart(float distance = CameraOrbit.Usual)
@@ -74,6 +85,8 @@ namespace RadishRampage
             float lift = math.min(CameraOrbit.Climb(_world.Ground, focus, eye, state.Velocity.xz), _mostLift);
             _lift = Mathf.SmoothDamp(_lift, lift, ref _liftSpeed, _liftSmoothing);
             eye.y = math.max(eye.y + _lift, _world.Ground.Height(eye.xz) + _groundClearance);
+            _hole = Mathf.MoveTowards(_hole, CameraOrbit.Hides(_world.Ground, state.Position, eye) ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);
+            SeeThroughTo(state.Position, _hole);
             _shake = math.max(0f, _shake - Time.deltaTime * 2.5f);
             float rattle = _shake * _shake * 0.5f;
             var jolt = new float3(math.sin(Time.time * 71f), math.sin(Time.time * 83f), 0f) * rattle;

@@ -61,6 +61,24 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void OnlyGroundThatCoversSomeOfHerCounts()
+        {
+            Assert.IsFalse(Hidden(p => 0f), "open ground");
+            Assert.IsTrue(Hidden(p => p.y > -5f && p.y < -2f ? 6f : 0f), "a wall between them");
+            Assert.IsFalse(Hidden(p => p.y > 2f ? 6f : 0f), "a wall behind her");
+            Assert.IsTrue(Hidden(p => p.x > 0f && p.y > -5f && p.y < -2f ? 14f : 0f), "a wall that covers half of her");
+            Assert.IsFalse(Hidden(p => p.x), "a hillside that she runs along");
+            Assert.IsFalse(Hidden(p => p.y * 0.4f), "running uphill");
+            Assert.IsFalse(Hidden(p => p.y * -0.4f), "running downhill");
+
+            static bool Hidden(System.Func<float2, float> height)
+            {
+                using HeightField ground = TestGround.From(height);
+                return CameraOrbit.Hides(ground, float3.zero, new float3(0f, 4.6f, -7.3f));
+            }
+        }
+
+        [Test]
         public void ZoomingBringsHerCloserAndStopsAtBothEnds()
         {
             CameraOrbit orbit = CameraOrbit.Default;

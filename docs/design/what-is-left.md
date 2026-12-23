@@ -38,7 +38,6 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 
 ## Choices for the family
 
-- [ ] **Walls do not fade.** The PRD asks for walls between the camera and Radish to fade out. The camera climbs over them instead, and she is hidden for [about 1% of a run](look.md#walls). Is that good enough?
 - [ ] **How far out to zoom.** 12 m is the limit now. It runs a little slower than 8 m when the phone is already having a slow spell. The limit is `Furthest` in `CameraOrbit.cs`
 
 ## Phones

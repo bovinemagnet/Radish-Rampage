@@ -7,6 +7,8 @@ namespace RadishRampage.EditorTools
     /// <summary>Paints the big things that everything else is seen against: the ground, the cliffs and the sky of each map.</summary>
     internal static class LandArt
     {
+        public const string LandShader = "Radish Rampage/Land";
+
         /// <summary>A sunny morning: warm sun and cool shade.</summary>
         public static MapLook Allotment()
         {
@@ -97,7 +99,7 @@ namespace RadishRampage.EditorTools
             }
 
             Texture2D compost = GardenArt.Draw("Compost", size, size, (x, y) => paint[y * size + x], false, TextureWrapMode.Repeat);
-            return GardenArt.SaveMaterial("Compost", m => m.SetTexture("_BaseMap", compost));
+            return Land("Compost", m => m.SetTexture("_BaseMap", compost));
         }
 
         /// <summary>Paving, two metres a slab, with moss in the cracks. One picture covers 32 metres.</summary>
@@ -117,7 +119,7 @@ namespace RadishRampage.EditorTools
                 if (edge < crack + (mossy > 0.6f ? 2 : 0)) return mossy > 0.55f ? moss : gap;
                 return Color.Lerp(stone[tones[row * (size / slab) + across / slab]], gap, Edge(Noise(u, v, 40, 33) - 0.2f, 0.02f) * 0.35f);
             }, false, TextureWrapMode.Repeat);
-            return GardenArt.SaveMaterial("Slabs", m => m.SetTexture("_BaseMap", paving));
+            return Land("Slabs", m => m.SetTexture("_BaseMap", paving));
         }
 
         /// <summary>The sides of the raised beds, 8 metres high and wide.</summary>
@@ -134,7 +136,7 @@ namespace RadishRampage.EditorTools
                 int row = y / tall, across = (x + row % 2 * wide / 2) & (size - 1);
                 return y % tall < 3 || across % wide < 3 ? mortar : bricks[tones[row * (size / wide) + across / wide]];
             }, false, TextureWrapMode.Repeat);
-            return GardenArt.SaveMaterial("Bricks", m =>
+            return Land("Bricks", m =>
             {
                 m.SetTexture("_BaseMap", wall);
                 m.SetColor("_BaseColor", Color.white);
@@ -182,10 +184,17 @@ namespace RadishRampage.EditorTools
             }
 
             Texture2D lawn = GardenArt.Draw("Grass", size, size, (x, y) => paint[y * size + x], false, TextureWrapMode.Repeat);
-            return GardenArt.SaveMaterial("Grass", m => m.SetTexture("_BaseMap", lawn));
+            return Land("Grass", m => m.SetTexture("_BaseMap", lawn));
         }
 
         public static Material Soil() => Layers("Cliff", "Soil", Hex(0xB47D56), Hex(0xCD976A), Hex(0xBE885F), Hex(0xDCAF7E), Hex(0xC69065), Hex(0xB47D56), Hex(0xD6A373));
+
+        /// <summary>A material for ground or walls, which fades where it would hide Radish.</summary>
+        private static Material Land(string name, Action<Material> set) => GardenArt.SaveMaterial(name, m =>
+        {
+            m.shader = Shader.Find(LandShader);
+            set(m);
+        });
 
         /// <summary>Layers of soil, 8 metres high and wide.</summary>
         private static Material Layers(string picture, string name, params Color[] layers)
@@ -198,7 +207,7 @@ namespace RadishRampage.EditorTools
                 int layer = Mathf.Min((int)height, layers.Length - 1);
                 return Color.Lerp(layers[(layer + layers.Length - 1) % layers.Length], layers[layer], Mathf.Clamp01((height - layer) * 8f));
             }, false, TextureWrapMode.Repeat);
-            return GardenArt.SaveMaterial(name, m =>
+            return Land(name, m =>
             {
                 m.SetTexture("_BaseMap", soil);
                 m.SetColor("_BaseColor", Color.white);

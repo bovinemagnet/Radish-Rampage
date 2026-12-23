@@ -19,8 +19,8 @@ namespace RadishRampage
         private const float TreesApart = 7f;
         // Middle of the bank behind the fence.
         private const float TreeInset = 2.2f;
-        // A tree nearer than this would only be in the way, so it shrinks to nothing.
-        private const float TreeTooNear = 10f;
+        // A tree nearer the camera than Radish, or just behind her, would only be in the way. It shrinks to nothing.
+        private const float TreeBehindHer = 1.5f;
         private const float FenceInset = 4.8f;
         private const float PanelWidth = 3f;
         // Beyond this a tuft of grass is a few dots in the haze.
@@ -120,8 +120,9 @@ namespace RadishRampage
             MapLook look = _driver.Run.MapKind.Look;
             Draw(draw, look.Tuft, _tufts, PlantsSeenWithin);
             for (int i = 0; i < _flowers.Length; i++) Draw(draw, look.Flowers[i], _flowers[i], PlantsSeenWithin);
-            Draw(draw, look.Tree, _trees, FenceSeenWithin, TreeTooNear);
-            Draw(draw, look.OtherTree, _otherTrees, FenceSeenWithin, TreeTooNear);
+            float treeTooNear = Vector3.Distance(_camera.transform.position, _driver.State.Position) + TreeBehindHer;
+            Draw(draw, look.Tree, _trees, FenceSeenWithin, treeTooNear);
+            Draw(draw, look.OtherTree, _otherTrees, FenceSeenWithin, treeTooNear);
             Draw(draw, look.Fence, _panels, FenceSeenWithin);
         }
 
