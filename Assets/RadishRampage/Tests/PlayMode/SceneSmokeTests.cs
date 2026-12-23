@@ -382,6 +382,18 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheLawnGoesOnFurtherThanTheCameraCan()
+        {
+            yield return Load("Run");
+            var world = Object.FindAnyObjectByType<HillWorld>();
+            Object.FindAnyObjectByType<RunDriver>().Play(Run.FullLength);
+            yield return null;
+
+            Bounds drawn = world.GetComponent<MeshRenderer>().bounds;
+            Assert.Greater(math.min(drawn.extents.x, drawn.extents.z), world.Ground.HalfSize + CameraOrbit.Furthest);
+        }
+
+        [UnityTest]
         public IEnumerator TheWheelZoomsInPlayOnlyAndIsRemembered()
         {
             var mouse = InputSystem.AddDevice<Mouse>();

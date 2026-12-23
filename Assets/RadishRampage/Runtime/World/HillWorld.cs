@@ -14,6 +14,8 @@ namespace RadishRampage
         private const float WallSteepness = 1.3f;
         private const float LawnPicture = 32f;
         private const float CliffPicture = 8f;
+        // The lawn is drawn this much further than the garden goes, so the camera never sees where it ends.
+        private const float Beyond = 25f;
 
         private HeightField _greyHill;
         private HeightField _ground;
@@ -63,6 +65,7 @@ namespace RadishRampage
                 for (int x = 0; x < side; x++, i++)
                 {
                     float2 p = ground.PointPosition(x, z);
+                    p += new float2(Outward(x), Outward(z)) * Beyond;
                     vertices.Add(new Vector3(p.x, ground.Heights[i], p.y));
                     uvs.Add(new Vector2(p.x, p.y) / LawnPicture);
                 }
@@ -90,6 +93,8 @@ namespace RadishRampage
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);
             return mesh;
+
+            float Outward(int point) => point == 0 ? -1f : point == side - 1 ? 1f : 0f;
 
             void AddTriangle(float steepness, int first, int second, int third)
             {

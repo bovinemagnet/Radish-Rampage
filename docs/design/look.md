@@ -14,6 +14,7 @@ Compost Canyon is the same toy box at sunset: striped walls of rotted layers, du
 | Everyone with a face has a dark edge, and nothing else does | A player sees at a glance who is alive |
 | Radish is the only white and radish-red thing on the lawn | Her scarf shows from behind, which is where the camera is |
 | Distant things fade to the colour of the horizon | It gives depth, and hides where the garden ends |
+| The lawn is drawn 25 m further than the garden goes | Beside the fence the camera is past it, and would see where the world stops |
 | Nothing else stands in front of Radish. Trees between her and the camera, and vegetables, chests, scarecrows and thrown things right by it, shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
 | [A wall that hides Radish fades](#walls), just round her | She can always be seen, and the rest of the wall still shows where she cannot go |
 | Gold means "pick this up" | So no flower is yellow |
