@@ -397,7 +397,7 @@ namespace RadishRampage.Tests
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
             var button = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Button>("title-map");
-            MapData home = driver.Content.Map, away = driver.Content.FullGameMaps[0];
+            MapData home = driver.Content.Map, away = driver.Content.FullGameMaps.Last();
             yield return null;
             Assert.AreEqual(DisplayStyle.None, button.resolvedStyle.display, "nobody is told about what they do not have");
 
@@ -406,10 +406,13 @@ namespace RadishRampage.Tests
             yield return Submit("gate-back");
             Assert.AreEqual(DisplayStyle.Flex, button.resolvedStyle.display);
             StringAssert.Contains(home.Title, button.text);
-            yield return Submit("title-map");
-            StringAssert.Contains(away.Title, button.text);
-            Assert.AreSame(away, driver.Run.MapKind, "it is there to see behind the title");
-            Assert.AreSame(away.Look.Sky, RenderSettings.skybox);
+            foreach (MapData map in driver.Content.FullGameMaps)
+            {
+                yield return Submit("title-map");
+                StringAssert.Contains(map.Title, button.text);
+                Assert.AreSame(map, driver.Run.MapKind, "it is there to see behind the title");
+                Assert.AreSame(map.Look.Sky, RenderSettings.skybox);
+            }
 
             driver.Play(Run.QuickHopLength);
             Assert.AreSame(away, driver.Run.MapKind);
@@ -425,7 +428,7 @@ namespace RadishRampage.Tests
             StringAssert.Contains(home.Title, button.text);
             Assert.AreEqual(clock, driver.Run.Clock, "the run that is waiting is left alone");
             Assert.AreSame(away, driver.Run.MapKind);
-            yield return Submit("title-map");
+            foreach (MapData _ in driver.Content.FullGameMaps) yield return Submit("title-map");
 
             driver.PlayFamily(FamilySeed.From(3, 1, 4, 1));
             Assert.AreSame(home, driver.Run.MapKind, "a family seed is the same garden for everybody");
