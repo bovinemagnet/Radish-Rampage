@@ -1,4 +1,5 @@
 #if RADISH_BENCHMARK
+using System.Linq;
 using UnityEngine;
 
 namespace RadishRampage
@@ -30,6 +31,9 @@ namespace RadishRampage
             _driver = FindAnyObjectByType<RunDriver>();
             // The last bunny has a full model, when there is one.
             while (_driver.Bunny < _driver.Content.Bunnies.Length - 1) _driver.SwapBunny(1);
+            // And the newest map has had the least measuring.
+            _driver.Burrow.HasFullGame = true;
+            while (_driver.NextMap != _driver.Content.Maps.Last()) _driver.SwapMap();
             _pilot = Autopilot.Begin(StampedeFromTheStart, true);
             Debug.Log($"RADISH_BENCH start run device={SystemInfo.deviceModel} screen={Screen.width}x{Screen.height}");
         }
@@ -38,7 +42,7 @@ namespace RadishRampage
         {
             if (_driver.Paused) _driver.CarryOn();
             if (_driver.Run.Phase == RunPhase.Over) _pilot.Play(StampedeFromTheStart, true);
-            _log.Tick(() => $"mode=stampede enemies={_driver.Run.Swarm.Count} thrown={_driver.Run.Projectiles.Count} crumbs={_driver.Run.Crumbs.Count} splats={_driver.Run.Defeats} level={_driver.Run.Experience.Level}");
+            _log.Tick(() => $"mode=stampede map={_driver.Run.MapKind.Title} patches={_driver.Run.Patches.Count} enemies={_driver.Run.Swarm.Count} thrown={_driver.Run.Projectiles.Count} crumbs={_driver.Run.Crumbs.Count} splats={_driver.Run.Defeats} level={_driver.Run.Experience.Level}");
         }
     }
 }
