@@ -87,10 +87,17 @@ namespace RadishRampage.Rules
             }
 
             read.SetLevels();
-            int trapped = read.FirstTrappedTile();
+            int trapped = read.FirstTrappedTile(-1, -1);
+            string when = "";
+            // At a corner of the garden the fence stands on two of the piece's edges.
+            for (int corner = 0; corner < 4 && trapped < 0; corner++)
+            {
+                trapped = read.FirstTrappedTile(corner % 2 * (Side - 1), corner / 2 * (Side - 1));
+                when = " when the fence is beside it";
+            }
             if (trapped >= 0)
             {
-                problem = $"line {Side - trapped / Side}, character {trapped % Side + 1} cannot be walked to";
+                problem = $"line {Side - trapped / Side}, character {trapped % Side + 1} cannot be walked to{when}";
                 return false;
             }
             piece = read;
@@ -120,12 +127,15 @@ namespace RadishRampage.Rules
             }
         }
 
-        private int FirstTrappedTile()
+        /// <param name="fenceX">The column the fence stands on, or -1.</param>
+        /// <param name="fenceZ">The row the fence stands on, or -1.</param>
+        private int FirstTrappedTile(int fenceX, int fenceZ)
         {
             var reached = new bool[_tiles.Length];
             var next = new Queue<int>();
-            reached[0] = true;
-            next.Enqueue(0);
+            int start = (fenceZ == 0 ? Side - 1 : 0) * Side + (fenceX == 0 ? Side - 1 : 0);
+            reached[start] = true;
+            next.Enqueue(start);
             while (next.Count > 0)
             {
                 int at = next.Dequeue();
@@ -137,14 +147,16 @@ namespace RadishRampage.Rules
             }
 
             for (int i = 0; i < reached.Length; i++)
-                if (!reached[i] && _tiles[i] != '#') return i;
+                if (!reached[i] && !IsShut(i % Side, i / Side)) return i;
             return -1;
+
+            bool IsShut(int x, int z) => x == fenceX || z == fenceZ || _tiles[z * Side + x] == '#';
 
             void Visit(int from, int x, int z)
             {
                 if (x < 0 || z < 0 || x >= Side || z >= Side) return;
                 int to = z * Side + x;
-                if (reached[to] || _tiles[to] == '#' || System.Math.Abs(_levels[to] - _levels[from]) > SteepestStep) return;
+                if (reached[to] || IsShut(x, z) || System.Math.Abs(_levels[to] - _levels[from]) > SteepestStep) return;
                 reached[to] = true;
                 next.Enqueue(to);
             }

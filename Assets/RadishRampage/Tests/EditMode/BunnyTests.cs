@@ -87,6 +87,8 @@ namespace RadishRampage.Tests
                 new Settings { Bunny = 2, Assists = Assists.AutoJump }.Save();
                 Assert.AreEqual(2, Settings.Load().Bunny);
                 Assert.AreEqual(Assists.AutoJump, Settings.Load().Assists);
+                new Settings { Map = 1 }.Save();
+                Assert.AreEqual(1, Settings.Load().Map);
 
                 // From before there were bunnies to choose from.
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, (byte)Assists.ExtraHearts });

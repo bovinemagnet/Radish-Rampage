@@ -43,8 +43,9 @@ namespace RadishRampage
 
             WeaponData[] weapons = driver.Content.Weapons.Where(weapon => weapon.FullGame).ToArray();
             CharmData[] charms = driver.Content.Charms.Where(charm => charm.FullGame).ToArray();
-            int bosses = driver.Content.Map.Bosses.Count(boss => boss.FullGame);
-            root.Q<Label>("offer-what").text = $"{weapons.Length} more weapons, {charms.Length} more charms and {(bosses == 1 ? "another boss" : $"{bosses} more bosses")}";
+            MapData[] maps = driver.Content.FullGameMaps;
+            int bosses = driver.Content.Map.Bosses.Count(boss => boss.FullGame) + maps.Sum(map => map.Bosses.Length);
+            root.Q<Label>("offer-what").text = $"{More(maps.Length, "map")}, {More(bosses, "boss", "es")}, {More(weapons.Length, "weapon")} and {More(charms.Length, "charm")}";
             VisualElement icons = root.Q("offer-icons");
             foreach (UnityEngine.Texture2D icon in weapons.Select(weapon => weapon.Icon).Concat(charms.Select(charm => charm.Icon)))
             {
@@ -57,6 +58,8 @@ namespace RadishRampage
             _buy.clicked += () => Ask(_driver.Shop.Buy, "Nothing was bought");
             _restore.clicked += () => Ask(_driver.Shop.Restore, "The shop has no record of it for this account");
         }
+
+        private static string More(int count, string what, string plural = "s") => count == 1 ? $"another {what}" : $"{count} more {what}{plural}";
 
         /// <summary>Starts again from the sum.</summary>
         public void Open()

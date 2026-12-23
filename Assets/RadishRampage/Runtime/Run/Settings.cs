@@ -14,6 +14,8 @@ namespace RadishRampage
         public Assists Assists;
         /// <summary>Which of the content's bunnies to play as.</summary>
         public int Bunny;
+        /// <summary>Which of the content's maps to play on. Only the full game has more than one.</summary>
+        public int Map;
         /// <summary>Buttons on the left, stick on the right.</summary>
         public bool LeftHanded;
         public int ButtonPercent = 100;
@@ -37,16 +39,18 @@ namespace RadishRampage
                 settings.ButtonPercent = data[4];
                 settings.VolumePercent = data[5];
             }
-            if (data.Length > 8)
+            // A length of 0 means that the player has not changed the tunnels.
+            if (data.Length > 8 && data[8] > 0)
                 settings.Tunnels = new TunnelRules { After = (TunnelEnd)data[6], MostInARun = data[7] == NoLimit ? TunnelRules.NoLimit : data[7], LengthPercent = data[8] };
+            if (data.Length > 9) settings.Map = data[9];
             return settings;
         }
 
         public void Save()
         {
             var data = new List<byte> { Version, (byte)Assists, (byte)Bunny, (byte)(LeftHanded ? 1 : 0), (byte)ButtonPercent, (byte)VolumePercent };
-            if (Tunnels is TunnelRules rules)
-                data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent });
+            TunnelRules rules = Tunnels ?? default;
+            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map });
             SavedRun.TryWrite(FilePath, data.ToArray());
         }
     }

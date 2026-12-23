@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f250030187e7241bdab21036f70a7f97, type: 3}
+  m_Name: The Fox
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BossData
+  Title: The Fox
+  Hello: Tag! Watch which way he points, and jump his tail!
+  Ending: The Fox is worn out
+  FullGame: 0
+  Mesh: {fileID: 4300000, guid: 5e3c4cba848ba4201a4b5e1bed26bffe, type: 2}
+  Steps:
+  - {fileID: 4300000, guid: 5ae2dae03fcd14a4f8c2453cff85ef36, type: 2}
+  - {fileID: 4300000, guid: 2b81fe6b8e891423ab189e80536ce6dd, type: 2}
+  Nap: {fileID: 4300000, guid: 4a531f642c2434fa2bfff4b385e87473, type: 2}
+  Salad: {r: 0.9490196, g: 0.5137255, b: 0.16862746, a: 1}
+  Stats:
+    Health: 2300
+    Radius: 1.4
+    Speed: 5
+    StalkSeconds: 1.4
+    RingSpeed: 9
+    RingReach: 9
+    Crumbs: 60
+    Moves:
+    - Trick: 1
+      WindUpSeconds: 0.9
+      Seconds: 0.4
+      Speed: 18
+      Zigzag: 50
+      Reach: 0
+      Times: 4
+      AgainSeconds: 0.4
+      SkidSeconds: 0.15
+      DizzySeconds: 1.8
+      Ready: {fileID: 4300000, guid: 2b4e2feaafe624863879d938066ac516, type: 2}
+      Doing: {fileID: 0}
+    - Trick: 2
+      WindUpSeconds: 0.8
+      Seconds: 0.35
+      Speed: 0
+      Zigzag: 0
+      Reach: 0
+      Times: 2
+      AgainSeconds: 0.8
+      SkidSeconds: 0
+      DizzySeconds: 1.6
+      Ready: {fileID: 4300000, guid: fe85bf57444a84a868ef35177799d003, type: 2}
+      Doing: {fileID: 4300000, guid: 989582965d3dd489a8d1ed79ca16b3c3, type: 2}

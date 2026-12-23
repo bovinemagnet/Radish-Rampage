@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using RadishRampage.Rules;
 using Unity.Mathematics;
 using UnityEngine;
@@ -70,7 +71,7 @@ namespace RadishRampage
             _burrow = Burrow.Load();
             Run saved = SavedRun.Load(_content);
             if (saved != null) Use(saved);
-            else NewRun(Run.FullLength);
+            else NewRun(Run.FullLength, NextMap);
         }
 
         private void Start()
@@ -82,16 +83,33 @@ namespace RadishRampage
 
         private void OnDestroy() => _run?.Dispose();
 
-        public void Play(float length)
+        /// <summary>Where the next run will be.</summary>
+        public MapData NextMap => _burrow.HasFullGame && _settings.Map <= _content.FullGameMaps.Length ? _content.Maps.ElementAt(_settings.Map) : _content.Map;
+
+        /// <summary>Goes on to the next map, round and round the list.</summary>
+        public void SwapMap()
         {
-            NewRun(length);
+            _settings.Map = (Array.IndexOf(_content.FullGameMaps, NextMap) + 2) % (_content.FullGameMaps.Length + 1);
+            _settings.Save();
+            // A run that is waiting to be carried on stays where it is.
+            if (CanCarryOn) return;
+            NewRun(Run.FullLength, NextMap);
+            _camera.FaceRabbit();
+            RunStarted?.Invoke();
+        }
+
+        public void Play(float length) => Play(length, NextMap);
+
+        private void Play(float length, MapData map)
+        {
+            NewRun(length, map);
             SetOff();
         }
 
         /// <summary>Plays the run that belongs to a family seed.</summary>
         public void PlayFamily(ulong seed)
         {
-            NewRun(Run.FullLength, seed, Burrow.FreeItems(_content));
+            NewRun(Run.FullLength, seed, Burrow.FreeItems(_content), _content.Map);
             SetOff();
         }
 
@@ -99,7 +117,7 @@ namespace RadishRampage
         public void PlayAgain()
         {
             if (FamilySeed.Is(_run.Seed)) PlayFamily(_run.Seed);
-            else Play(_run.Length);
+            else Play(_run.Length, _run.MapKind);
         }
 
         private void SetOff()
@@ -112,7 +130,7 @@ namespace RadishRampage
         /// <summary>Leaves the run. One that is not over yet waits on the title screen, in case it was a slip.</summary>
         public void GoToTitle()
         {
-            if (_run.Phase == RunPhase.Over) NewRun(Run.FullLength);
+            if (_run.Phase == RunPhase.Over) NewRun(Run.FullLength, NextMap);
             else SavedRun.WriteNow(_run);
             OnTitle = true;
             Paused = false;
@@ -161,14 +179,14 @@ namespace RadishRampage
             _settings.Save();
         }
 
-        private void NewRun(float length) => NewRun(length, (ulong)DateTime.UtcNow.Ticks, _burrow.Open(_content));
+        private void NewRun(float length, MapData map) => NewRun(length, (ulong)DateTime.UtcNow.Ticks, _burrow.Open(_content), map);
 
-        private void NewRun(float length, ulong seed, ItemSet open)
+        private void NewRun(float length, ulong seed, ItemSet open, MapData map)
         {
             // A run left waiting still pays for what was played of it.
             if (_run != null && _run.Phase != RunPhase.Over) _burrow.Bank(_run.Clover);
             SavedRun.Delete();
-            Use(new Run(_content, seed, length, _settings.Assists, open));
+            Use(new Run(_content, seed, length, _settings.Assists, open, map));
         }
 
         private void Use(Run run)
@@ -178,7 +196,8 @@ namespace RadishRampage
             UseSettings();
             _run.Dials = Dials;
             _savedAt = run.Clock;
-            _world.Show(run.Map.Ground);
+            _world.Show(run.Map.Ground, run.MapKind.Look);
+            run.MapKind.Look.Light();
             last?.Dispose();
         }
 

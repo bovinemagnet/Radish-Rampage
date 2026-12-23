@@ -41,6 +41,7 @@
             <ui:Button name="title-burrow" class="big-button quiet-button short-button" text="Burrow" />
         </ui:VisualElement>
         <ui:Label name="title-moves" class="hint small-hint" />
+        <ui:Button name="title-map" class="big-button quiet-button corner-button map-button" />
         <ui:Button name="title-family" class="big-button quiet-button corner-button corner-left" text="Family seed" />
         <ui:Button name="title-settings" class="big-button quiet-button short-button corner-button" text="Settings" />
         <ui:Button name="title-grown-ups" class="big-button quiet-button corner-button grown-ups-button" text="For grown-ups" />
@@ -123,7 +124,7 @@
             <ui:Label name="offer-title" class="heading" />
             <ui:Label name="offer-what" class="hint" />
             <ui:VisualElement name="offer-icons" class="offer-icons" />
-            <ui:Label class="hint offer-terms" text="One payment, for good. The new things join the Burrow, where Clover earns them like the rest. Clover is never sold, and nothing you have is lost." />
+            <ui:Label class="hint offer-terms" text="One payment, for good. The maps and bosses are there straight away. The weapons and charms join the Burrow, where Clover earns them like the rest. Clover is never sold, and nothing you have is lost." />
             <ui:Label class="hint offer-terms" text="No ads, no accounts and no chat, and the game collects nothing about anybody." />
             <ui:Label name="offer-answer" class="hint offer-answer" />
             <ui:VisualElement class="button-row">

@@ -78,6 +78,11 @@ namespace RadishRampage
             OnClick("quick", () => _driver.Play(Run.QuickHopLength));
             OnClick("bunny-before", () => SwapBunny(-1));
             OnClick("bunny-after", () => SwapBunny(1));
+            OnClick("title-map", () =>
+            {
+                _driver.SwapMap();
+                SetTitle(_driver.Run);
+            });
             OnClick("carry-on", _driver.CarryOn);
             OnClick("give-up", _driver.GoToTitle);
             OnClick("stay", () => _driver.Run.StayForStampede());
@@ -187,7 +192,16 @@ namespace RadishRampage
             play.EnableInClassList("quiet-button", waiting);
             _root.Q("picker").style.display = _driver.Content.Bunnies.Length > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             _root.Q<Label>("bunny-name").text = BunnyName;
+            ShowMap();
             _root.Q<Label>("title-moves").text = $"{(_driver.Settings.LeftHanded ? "Right" : "Left")} thumb runs. {Moves}";
+        }
+
+        /// <summary>Whoever has only one map is not told that there are more.</summary>
+        private void ShowMap()
+        {
+            var map = _root.Q<Button>("title-map");
+            map.style.display = _driver.Burrow.HasFullGame ? DisplayStyle.Flex : DisplayStyle.None;
+            map.text = $"Map: {_driver.NextMap.Title}";
         }
 
         private string BunnyName => _driver.Content.Bunnies[_driver.Bunny].Title;

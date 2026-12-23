@@ -2,13 +2,15 @@
 
 **In one line:** a sunny toy allotment, cut from chunky blocks, with warm light, cool shade, and furious vegetables that are easy to see.
 
+Compost Canyon is the same toy box at sunset: striped walls of rotted layers, dusky mauve ground, and pale vegetables.
+
 ## Rules
 
 | Rule | Why |
 | --- | --- |
 | Every shape is cut in flat faces | One style for everything, including Radish. It also needs no detailed pictures |
 | Colours come from the palette, and new ones are added there | It is `Sculptor.Palette`. Every mesh shares one material, which is what lets a phone draw 300 enemies |
-| The ground is lighter and yellower than any vegetable | A green crowd must stand out on green ground. This matters more than anything else here |
+| The ground stands well apart from everything that grows on it | This matters more than anything else here. The Allotment is lighter and yellower than any green vegetable. The Canyon is darker and bluer than a Spud |
 | Everyone with a face has a dark edge, and nothing else does | A player sees at a glance who is alive |
 | Radish is the only white and radish-red thing on the lawn | Her scarf shows from behind, which is where the camera is |
 | Distant things fade to the colour of the horizon | It gives depth, and hides where the garden ends |
@@ -24,12 +26,12 @@
 | Haze | Starts at 45 m and is complete at 140 m |
 | Sky | A gradient, with hills and clouds from one picture |
 
-All of it is set in `SceneBuilder.Build`, and the lawn, cliffs and sky are painted in `LandArt`.
+These are the Allotment's. Every map has its own, under *Look* in its file, and `LandArt` paints the ground, walls and sky. The Canyon has a lower, orange sun and a peach haze.
 
 ## How to change a drawing
 
 1. Change it in `GardenArt.cs`, or in `LandArt.cs` for the lawn, cliffs and sky.
-2. For a mesh or an icon, choose *Radish Rampage > Draw the art again*. For the lawn, cliffs or sky, choose *Rebuild Run scene*.
+2. For a mesh or an icon, choose *Radish Rampage > Draw the art again*. For the ground, walls or sky of a map, choose *Rebuild Run scene*.
 3. Look at it in a crowd, not only close up.
 
 A mesh or icon that the family made, and put in the data in place of ours, is never drawn over.
@@ -54,6 +56,8 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 | **This look, as shipped** | **100%** | **4x** | **60.0 fps** | **12 of 4,807** |
 | This look, with soft shadows | 150% | 4x | 59.3 fps | 20 of 1,188 |
 
+- **Measured again on 24 December**, with the Dog, the last four recipes and Spuds added: 60.0 fps twice, with 23 and 27 slow frames of about 4,800. A Stampede of nothing but Spuds gave 59.9 and 60.0. Compost Canyon itself has not been on the phone yet.
+- Measure with Unity closed. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
 - A slow frame took more than 16.9 ms. The first row and the shipped one are whole 90 second runs. The rest come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
 - The last row is there to show how much room is left. Soft shadows hardly show at this size, so they are off, which is kinder to the battery.
 - The phone slows its graphics chip down until the work just fits, so its *GPU ms* figure stays near 16 whatever is drawn. It does not show how much room is left.

@@ -204,7 +204,9 @@ namespace RadishRampage
             float edge = _ground.HalfSize - 14f - math.cmax(math.abs(far));
             // Keep off the fence, unless the way to something good runs along it.
             if (edge < 0f && math.dot(direction, _toGoal) < 0.7f) score += edge * 0.8f;
-            if (math.length(_ground.Gradient(near)) > 1f) score -= 4f;
+            // The way to the gate never leads up a wall, however close the walls are.
+            bool onTheWay = SeekingGate && math.dot(direction, _toGoal) > 0.7f;
+            if (!onTheWay && math.length(_ground.Gradient(near)) > 1f) score -= 4f;
             return score;
         }
     }

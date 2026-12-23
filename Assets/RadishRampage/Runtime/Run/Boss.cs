@@ -102,7 +102,7 @@ namespace RadishRampage
                     break;
 
                 case BossMood.WindUp:
-                    if (Move.Trick != BossTrick.Rush || MoodLeft > RushAim) Heading = toRadish;
+                    if (Move.Trick != BossTrick.Rush || MoodLeft > RushAim) Heading = Aim(toRadish);
                     if (MoodLeft <= 0f) Begin(radish);
                     break;
 
@@ -132,6 +132,13 @@ namespace RadishRampage
             float gap = math.length(outwards) - RingRadius - RingThickness;
             float closing = _stats.RingSpeed * pace - math.dot(velocity, math.normalizesafe(outwards));
             return gap > -RingThickness && gap < closing * seconds;
+        }
+
+        private float2 Aim(float2 toRadish)
+        {
+            if (Move.Trick != BossTrick.Rush || Done == Move.Times - 1) return toRadish;
+            math.sincos(math.radians(Done % 2 == 0 ? Move.Zigzag : -Move.Zigzag), out float s, out float c);
+            return new float2(toRadish.x * c - toRadish.y * s, toRadish.x * s + toRadish.y * c);
         }
 
         private void Begin(float2 radish)

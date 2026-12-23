@@ -35,6 +35,7 @@ namespace RadishRampage.EditorTools
         public static RunContent Build()
         {
             Directory.CreateDirectory(Folder + "/Allotment");
+            Directory.CreateDirectory(Folder + "/Canyon");
             Directory.CreateDirectory(Folder + "/Bunnies");
             Directory.CreateDirectory(Folder + "/Recipes");
             Directory.CreateDirectory(GardenArt.Folder);
@@ -278,7 +279,7 @@ namespace RadishRampage.EditorTools
             Fill(enemies[3], () => enemies[3].SplitsInto, half => enemies[3].SplitsInto = half, () => enemies[4]);
             Fill(enemies[4], () => enemies[4].Mesh, m => enemies[4].Mesh = m, GardenArt.HalfSpud);
 
-            BossData[] bosses = { Marrow(), Dog() };
+            BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox() };
 
             BunnyData[] bunnies =
             {
@@ -286,11 +287,11 @@ namespace RadishRampage.EditorTools
             };
 
             var content = Load<RunContent>("Run content", _ => { });
-            content.Weapons = weapons;
-            content.Charms = charms;
-            content.Recipes = recipes;
-            content.Enemies = enemies;
-            content.Bunnies = bunnies;
+            content.Weapons = WithNew(content.Weapons, weapons);
+            content.Charms = WithNew(content.Charms, charms);
+            content.Recipes = WithNew(content.Recipes, recipes);
+            content.Enemies = WithNew(content.Enemies, enemies);
+            content.Bunnies = WithNew(content.Bunnies, bunnies);
             if (content.Map == null) content.Map = Allotment();
             if (content.Map.Bosses == null || content.Map.Bosses.Length == 0)
             {
@@ -302,7 +303,12 @@ namespace RadishRampage.EditorTools
                 content.Map.Enemies = allotment;
                 EditorUtility.SetDirty(content.Map);
             }
-            content.FullGameMaps ??= Array.Empty<MapData>();
+            if (content.Map.Look.Ground == null)
+            {
+                content.Map.Look = LandArt.Allotment();
+                EditorUtility.SetDirty(content.Map);
+            }
+            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3] }, canyonBosses) });
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;
@@ -362,6 +368,36 @@ namespace RadishRampage.EditorTools
             return boss;
         }
 
+        private static BossData Fox()
+        {
+            var boss = Load<BossData>("The Fox", b =>
+            {
+                b.Title = "The Fox";
+                b.Hello = "Tag! Watch which way he points, and jump his tail!";
+                b.Ending = "The Fox is worn out";
+                b.Salad = Sculptor.Palette[(int)Swatch.Carrot];
+                b.Steps = new Mesh[2];
+                b.Stats = new BossStats
+                {
+                    Health = 2300f, Radius = 1.4f, Speed = 5f, StalkSeconds = 1.4f, RingSpeed = 9f, RingReach = 9f, Crumbs = 60,
+                    Moves = new[]
+                    {
+                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 0.9f, Seconds = 0.4f, Speed = 18f, Times = 4, Zigzag = 50f, AgainSeconds = 0.4f, SkidSeconds = 0.15f, DizzySeconds = 1.8f },
+                        new BossMove { Trick = BossTrick.Bark, WindUpSeconds = 0.8f, Seconds = 0.35f, Times = 2, AgainSeconds = 0.8f, DizzySeconds = 1.6f }
+                    }
+                };
+            });
+            BossMove[] moves = boss.Stats.Moves;
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, AnimalArt.FoxStanding);
+            Fill(boss, () => boss.Steps[0], m => boss.Steps[0] = m, AnimalArt.FoxReaching);
+            Fill(boss, () => boss.Steps[1], m => boss.Steps[1] = m, AnimalArt.FoxGathered);
+            Fill(boss, () => boss.Nap, m => boss.Nap = m, AnimalArt.FoxNapping);
+            Fill(boss, () => moves[0].Ready, m => moves[0].Ready = m, AnimalArt.FoxCrouching);
+            Fill(boss, () => moves[1].Ready, m => moves[1].Ready = m, AnimalArt.FoxCoiled);
+            Fill(boss, () => moves[1].Doing, m => moves[1].Doing = m, AnimalArt.FoxSwishing);
+            return boss;
+        }
+
         private static BunnyData Bunny(string file, string title, Func<BunnyBody> body)
         {
             var bunny = Load<BunnyData>($"Bunnies/{file}", b => b.Title = title);
@@ -388,8 +424,29 @@ namespace RadishRampage.EditorTools
             return map;
         }
 
-        private static MapPieceData Piece(string name, string drawing) =>
-            Load<MapPieceData>($"Allotment/{name}", p => p.Drawing = drawing);
+        /// <summary>Passes, ledges and heaps. Everything is taller and closer together than on the Allotment.</summary>
+        private static MapData Canyon(EnemyData[] enemies, BossData[] bosses) => Load<MapData>("Compost Canyon", map =>
+        {
+            map.Title = "Compost Canyon";
+            map.Start = Piece("The bottom", "........\n.22..22.\n.2....1.\n...#....\n....r...\n.#....#.\n..1..1..\n........", "Canyon");
+            map.Pieces = new[]
+            {
+                Piece("Gorge", "........\n.##..##.\n.#c..s#.\n.##..##.\n.##..##.\n.#....#.\n.##.g##.\n........", "Canyon"),
+                Piece("Steaming heap", "........\n.222222.\n.244442.\n.24s642.\n.246c42.\n.2444g2.\n.222222.\n........", "Canyon"),
+                Piece("Zigzag", "........\n.#####..\n..c.....\n.#####..\n..#####.\n....s.g.\n..#####.\n........", "Canyon"),
+                Piece("High shelf", "........\n.666666.\n.66c6s6.\n.666666.\n.444444.\n.222222.\n...g....\n........", "Canyon"),
+                Piece("Egg box", "........\n.2.2.2..\n..c..s..\n.2.2.2..\n........\n.2.g.2..\n..2.2.2.\n........", "Canyon"),
+                Piece("Squeeze", "........\n.####...\n.###..s.\n.##..##.\n.c..###.\n...###..\n.g......\n........", "Canyon"),
+                Piece("Long ledge", "........\n.244444.\n.2444c4.\n.244444.\n........\n.g...s..\n...##...\n........", "Canyon"),
+                Piece("Corner of the bin", "........\n.######.\n.#c...#.\n.#..s.#.\n.#......\n.###.g#.\n........\n........", "Canyon")
+            };
+            map.Enemies = enemies;
+            map.Bosses = bosses;
+            map.Look = LandArt.Canyon();
+        });
+
+        private static MapPieceData Piece(string name, string drawing, string folder = "Allotment") =>
+            Load<MapPieceData>($"{folder}/{name}", p => p.Drawing = drawing);
 
         private static WeaponData Weapon(string title, Material garden, Func<Mesh> mesh, Action<WeaponData> first, Func<Mesh> planted = null)
         {
@@ -436,6 +493,9 @@ namespace RadishRampage.EditorTools
             Fill(charm, () => charm.Icon, i => charm.Icon = i, () => GardenArt.Icon(title, garden));
             return charm;
         }
+
+        /// <summary>What is in a list already keeps its place, whoever put it there. Only what is missing goes on the end.</summary>
+        public static T[] WithNew<T>(T[] now, T[] ours) where T : UnityEngine.Object => (now ?? Array.Empty<T>()).Union(ours).ToArray();
 
         private static T Load<T>(string name, Action<T> first) where T : ScriptableObject
         {

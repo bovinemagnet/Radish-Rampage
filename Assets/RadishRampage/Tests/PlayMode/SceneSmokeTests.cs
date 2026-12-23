@@ -392,6 +392,53 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator OnlyTheFullGameHasAChoiceOfMapsAndItIsRemembered()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var button = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Button>("title-map");
+            MapData home = driver.Content.Map, away = driver.Content.FullGameMaps[0];
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, button.resolvedStyle.display, "nobody is told about what they do not have");
+
+            yield return Submit("title-grown-ups");
+            driver.Burrow.HasFullGame = true;
+            yield return Submit("gate-back");
+            Assert.AreEqual(DisplayStyle.Flex, button.resolvedStyle.display);
+            StringAssert.Contains(home.Title, button.text);
+            yield return Submit("title-map");
+            StringAssert.Contains(away.Title, button.text);
+            Assert.AreSame(away, driver.Run.MapKind, "it is there to see behind the title");
+            Assert.AreSame(away.Look.Sky, RenderSettings.skybox);
+
+            driver.Play(Run.QuickHopLength);
+            Assert.AreSame(away, driver.Run.MapKind);
+            driver.PlayAgain();
+            Assert.AreSame(away, driver.Run.MapKind);
+            yield return new WaitForSeconds(0.5f);
+            driver.Pause();
+            yield return null;
+            yield return Submit("give-up");
+            float clock = driver.Run.Clock;
+            Assert.IsTrue(driver.CanCarryOn);
+            yield return Submit("title-map");
+            StringAssert.Contains(home.Title, button.text);
+            Assert.AreEqual(clock, driver.Run.Clock, "the run that is waiting is left alone");
+            Assert.AreSame(away, driver.Run.MapKind);
+            yield return Submit("title-map");
+
+            driver.PlayFamily(FamilySeed.From(3, 1, 4, 1));
+            Assert.AreSame(home, driver.Run.MapKind, "a family seed is the same garden for everybody");
+            driver.Pause();
+            yield return null;
+            yield return Submit("give-up");
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            Assert.AreSame(away, driver.Run.MapKind);
+        }
+
+        [UnityTest]
         public IEnumerator ABossOfTheFullGameIsDrawnAndNamedAllTheWayToTheEnd()
         {
             yield return Load("Run");

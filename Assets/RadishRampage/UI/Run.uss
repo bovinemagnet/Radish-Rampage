@@ -178,6 +178,12 @@
     left: 30px;
 }
 
+/* Beside the family seed, only for those who have more than one map */
+.map-button {
+    right: auto;
+    left: 350px;
+}
+
 /* The family seed */
 .slots {
     flex-direction: row;

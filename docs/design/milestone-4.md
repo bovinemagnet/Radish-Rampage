@@ -28,7 +28,7 @@ Every part of this milestone is now built. Its gate still needs the family.
 
 ## How to draw a map piece
 
-A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 lines of 8 characters, with north at the top. Each character is a tile 4 metres wide.
+A piece is a file in `Assets/RadishRampage/Content/Allotment` or `Canyon`. Its drawing is 8 lines of 8 characters, with north at the top. Each character is a tile 4 metres wide.
 
 | Character | Means |
 | --- | --- |
@@ -41,9 +41,10 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 | `r` | Where Radish starts. Only in the starting piece |
 
 - Neighbouring tiles up to 2 steps apart make a slope anything can climb. 4 steps or more is a wall.
-- To add a piece, copy an existing file, change the drawing, and list it in `The Allotment`.
+- To add a piece, copy an existing file, change the drawing, and list it in the map it is for, such as `The Allotment`.
+- At the edge of the garden, the fence stands on a piece's outside row. A corner that would be shut in by it is a mistake too.
 - A mistake fails the build and says in plain words which line is wrong.
-- A test builds 1,000 maps and checks that every crate, shrine and gate can be reached.
+- A test builds 1,000 gardens of every map and checks that every crate, shrine and gate can be reached. Another looks for places where the crowd cannot get at Radish. The usual cause is a tall step with rocks along its foot.
 
 ## How to add a bunny
 
@@ -101,6 +102,17 @@ The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and ch
 - Checked on a phone by touch: all eight fit, they drag with a thumb, and a change shows as soon as the run carries on. Android's back button pauses the run.
 - They are in Unity and in the Android build that the family plays. A build for the stores must leave out `RADISH_FAMILY`, and then the button is not there.
 - Two phones on the same family seed get different games if their sliders differ.
+
+## How to add a vegetable
+
+1. In `Assets/RadishRampage/Content`, copy a vegetable that behaves the way you want.
+2. Change its title and numbers, and give it a mesh and a noise. No code is needed if it uses a trick that is there already.
+3. Add it to the end of *Enemies* in `Run content`.
+4. Add it to *Enemies* in every map where it grows.
+
+For one that splits, make the half a vegetable too, with a *Weight* of 0, and put it in *Splits Into*. The half goes in `Run content` but not on a map. A half cannot split again.
+
+A build fails, and says why, if a vegetable grows on no map. *Create missing content* keeps whatever is in these lists already, in the same order.
 
 ## How to add a weapon
 

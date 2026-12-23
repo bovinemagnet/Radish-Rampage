@@ -21,6 +21,7 @@ namespace RadishRampage
         [Tooltip("The warning before it. Every move must have one.")] public float WindUpSeconds;
         [Tooltip("How long the leap, the rush or the bark takes.")] public float Seconds;
         [Tooltip("How fast a rush is, in metres a second.")] public float Speed;
+        [Tooltip("Degrees to one side of Radish that a rush goes, and then to the other. The last always goes straight at her. 0 to go straight every time.")] public float Zigzag;
         [Tooltip("The furthest it can leap, in metres.")] public float Reach;
         [Tooltip("How many times in a row.")] public int Times;
         [Tooltip("The shorter warning before the second time, and any after it.")] public float AgainSeconds;

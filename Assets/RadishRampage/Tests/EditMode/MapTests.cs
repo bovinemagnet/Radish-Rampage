@@ -16,6 +16,12 @@ namespace RadishRampage.Tests
         private const string Hill = "........\n.123321.\n.24s542.\n.3566g3.\n.356653.\n.2455c2.\n.123321.\n........";
         private const string Rocks = "........\n.#..c.#.\n...#....\n....s...\n.#....#.\n...#g...\n.#....#.\n........";
 
+        internal static IEnumerable<string> Titles => Content.Maps.Select(map => map.Title);
+        internal static IEnumerable<string> FullGameTitles => Content.FullGameMaps.Select(map => map.Title);
+        private static RunContent Content => AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+
+        internal static MapData Called(string title) => Content.Maps.Single(map => map.Title == title);
+
         private static MapPiece Read(string drawing, bool isStart = false)
         {
             Assert.IsTrue(MapPiece.TryRead(drawing, isStart, out MapPiece piece, out string problem), problem);
@@ -38,6 +44,7 @@ namespace RadishRampage.Tests
         [TestCase("........\n........\n..c.....\n....s...\n........\n........\n........\n........", "at least one 'g'")]
         [TestCase("........\n..##....\n.#c#....\n..##.s..\n.....g..\n........\n........\n........", "cannot be walked to")]
         [TestCase("........\n.555555.\n.555555.\n.55c555.\n.55s5g5.\n.555555.\n.555555.\n........", "cannot be walked to")]
+        [TestCase("........\n.####...\n.###..s.\n.##..##.\n.c..###.\n...####.\n.g.##...\n........", "line 7, character 6 cannot be walked to when the fence")]
         public void AMistakeInADrawingIsExplained(string drawing, string expected)
         {
             Assert.IsFalse(MapPiece.TryRead(drawing, false, out _, out string problem));
@@ -68,9 +75,18 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void TheCrowdCanReachRadishWhereverSheCanStand()
+        public void NoTwoMapsEverLayASeedOutAlike()
         {
-            var data = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Map;
+            // A saved run finds its way back to its own map by this.
+            var seen = new HashSet<ulong>();
+            foreach (MapData map in Content.Maps)
+                for (ulong seed = 0; seed < 200; seed++) Assert.IsTrue(seen.Add(map.Lay(seed).Fingerprint()), $"{map.Title}, seed {seed}");
+        }
+
+        [Test]
+        public void TheCrowdCanReachRadishWhereverSheCanStand([ValueSource(nameof(Titles))] string title)
+        {
+            MapData data = Called(title);
             var hidingPlaces = new List<string>();
             int tried = 0;
             for (ulong seed = 0; seed < 8; seed++)
@@ -111,7 +127,7 @@ namespace RadishRampage.Tests
         /// <summary>The real content with a second map, which has fewer pieces and grows only leeks.</summary>
         private static RunContent WithLeekPatch(out MapData patch)
         {
-            RunContent content = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath));
+            RunContent content = UnityEngine.Object.Instantiate(Content);
             content.Enemies = System.Array.ConvertAll(content.Enemies, UnityEngine.Object.Instantiate);
             EnemyData leek = content.Enemies.Single(enemy => enemy.Title == "Leek");
             leek.FirstSeen = 0f;
@@ -159,9 +175,9 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G5_G7_EverythingCanBeReachedOnAThousandGeneratedMaps()
+        public void G5_G7_EverythingCanBeReachedOnAThousandGeneratedMaps([ValueSource(nameof(Titles))] string title)
         {
-            var data = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Map;
+            MapData data = Called(title);
             for (ulong seed = 0; seed < 1000; seed++)
             {
                 using var map = new GardenMap(data.Lay(seed));

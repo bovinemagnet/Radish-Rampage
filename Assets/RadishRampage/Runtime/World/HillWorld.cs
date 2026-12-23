@@ -27,6 +27,12 @@ namespace RadishRampage
             Show(_greyHill);
         }
 
+        public void Show(in HeightField ground, in MapLook look)
+        {
+            GetComponent<MeshRenderer>().sharedMaterials = new[] { look.Ground, look.Walls };
+            Show(ground);
+        }
+
         /// <param name="ground">Borrowed: show another before disposing it.</param>
         public void Show(in HeightField ground)
         {

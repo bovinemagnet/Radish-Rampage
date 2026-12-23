@@ -469,6 +469,58 @@ namespace RadishRampage.EditorTools
             return fence.Save($"{Folder}/FencePanel.asset");
         }
 
+        public static Mesh Straw() => new Sculptor()
+            .At(Vector3.zero, new Vector3(28f, 0f, 0f)).Cone(Vector3.zero, 0.05f, 0.04f, 0.5f, Swatch.Cream, 3)
+            .At(Vector3.zero, new Vector3(-20f, 60f, 24f)).Cone(Vector3.zero, 0.05f, 0.04f, 0.42f, Swatch.Wood, 3)
+            .At(Vector3.zero, new Vector3(14f, 0f, -42f)).Cone(Vector3.zero, 0.05f, 0.04f, 0.4f, Swatch.Cream, 3)
+            .Save($"{Folder}/Straw.asset");
+
+        /// <summary>The bottom half of a boiled egg, finished.</summary>
+        public static Mesh EggShell() => new Sculptor()
+            .At(Vector3.zero, new Vector3(16f, 0f, 9f)).Cone(Vector3.zero, 0.1f, 0.24f, 0.2f, Swatch.Water, 7)
+            .Cone(new Vector3(0f, 0.19f, 0f), 0.2f, 0.17f, 0.02f, Swatch.Cream, 7)
+            .Save($"{Folder}/EggShell.asset");
+
+        public static Mesh Mushroom() => new Sculptor()
+            .Cone(Vector3.zero, 0.07f, 0.05f, 0.24f, Swatch.Cream, 5)
+            .Cone(new Vector3(0f, 0.2f, 0f), 0.21f, 0.05f, 0.16f, Swatch.Lilac, 7)
+            .Save($"{Folder}/Mushroom.asset");
+
+        public static Mesh AppleCore() => new Sculptor()
+            .At(new Vector3(0f, 0.1f, 0f), new Vector3(70f, 0f, 0f))
+            .Cone(new Vector3(0f, -0.2f, 0f), 0.15f, 0.06f, 0.14f, Swatch.Pea, 6)
+            .Cone(new Vector3(0f, -0.08f, 0f), 0.055f, 0.055f, 0.2f, Swatch.Cream, 6)
+            .Cone(new Vector3(0f, 0.1f, 0f), 0.06f, 0.16f, 0.14f, Swatch.Pea, 6)
+            .Cone(new Vector3(0f, 0.22f, 0f), 0.02f, 0.02f, 0.12f, Swatch.Mud, 3)
+            .Save($"{Folder}/AppleCore.asset");
+
+        /// <summary>A garden fork left standing in the heap. To a rabbit it is as tall as a tree.</summary>
+        public static Mesh GiantFork()
+        {
+            Sculptor fork = Handle(Swatch.Red).Box(new Vector3(0f, 0.75f, 0f), new Vector3(1.7f, 0.22f, 0.18f), Swatch.Grey);
+            for (int i = 0; i < 4; i++) fork.Box(new Vector3(-0.72f + i * 0.48f, 0.1f, 0f), new Vector3(0.15f, 1.2f, 0.14f), Swatch.Grey);
+            return fork.Save($"{Folder}/GiantFork.asset");
+        }
+
+        public static Mesh GiantSpade() => Handle(Swatch.Water)
+            .Box(new Vector3(0f, 0.35f, 0f), new Vector3(1.5f, 1.7f, 0.16f), Swatch.Grey)
+            .Save($"{Folder}/GiantSpade.asset");
+
+        private static Sculptor Handle(Swatch grip) => new Sculptor()
+            .Cone(new Vector3(0f, 0.8f, 0f), 0.17f, 0.14f, 3.7f, Swatch.Wood, 6)
+            .Box(new Vector3(-0.4f, 4.8f, 0f), new Vector3(0.18f, 0.8f, 0.2f), Swatch.Wood)
+            .Box(new Vector3(0.4f, 4.8f, 0f), new Vector3(0.18f, 0.8f, 0.2f), Swatch.Wood)
+            .Box(new Vector3(0f, 4.42f, 0f), new Vector3(0.98f, 0.18f, 0.22f), Swatch.Wood)
+            .Box(new Vector3(0f, 5.24f, 0f), new Vector3(1.1f, 0.26f, 0.26f), grip);
+
+        /// <summary>The slatted side of the bin.</summary>
+        public static Mesh BinSlats() => new Sculptor()
+            .Box(new Vector3(0f, 0.45f, 0f), new Vector3(3f, 0.52f, 0.1f), Swatch.Wood)
+            .Box(new Vector3(0f, 1.2f, 0f), new Vector3(3f, 0.52f, 0.1f), Swatch.Cream)
+            .Box(new Vector3(0f, 1.95f, 0f), new Vector3(3f, 0.52f, 0.1f), Swatch.Wood)
+            .Box(new Vector3(0f, 1.1f, 0.12f), new Vector3(0.3f, 2.5f, 0.14f), Swatch.Mud)
+            .Save($"{Folder}/BinSlats.asset");
+
         private static Mesh AlarmClock() => new Sculptor()
             .At(new Vector3(0f, 0f, -0.2f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.8f, 0.8f, 0.4f, Swatch.Red, 16)
             .At(new Vector3(0f, 0f, 0.15f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.66f, 0.66f, 0.1f, Swatch.White, 16)

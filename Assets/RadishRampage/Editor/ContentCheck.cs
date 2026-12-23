@@ -101,6 +101,7 @@ namespace RadishRampage.EditorTools
                 Need(e.Mesh != null, e, "has no mesh");
                 Need(e.Stats.Speed > 0f && e.Stats.Health > 0f && e.Stats.Size > 0f && e.Stats.Crumbs > 0, e, "needs speed, health, size and crumbs above 0");
                 if (e.SplitsInto != null) Need(e.SplitsInto.SplitsInto == null && content.Enemies.Any(half => half != null && half.Title == e.SplitsInto.Title), e, "splits into something that splits again, or that is not in the run content");
+                Need(content.Maps.Where(map => map != null).SelectMany(map => map.Enemies).Any(grown => grown != null && (grown.Title == e.Title || grown.SplitsInto != null && grown.SplitsInto.Title == e.Title)), e, "grows on no map, so it would never be met");
                 if (e.Stats.Trick == EnemyTrick.Charge)
                     Need(e.Stats.ChargeRange > 0f && e.Stats.WindUpSeconds > 0f && e.Stats.ChargeSpeed > 0f && e.Stats.ChargeSeconds > 0f && e.Stats.RestSeconds > 0f,
                         e, "charges, so every charge number must be above 0");
@@ -148,6 +149,10 @@ namespace RadishRampage.EditorTools
                 Need(map.Bosses.Length > 0 && map.Bosses.All(boss => boss != null) && !map.Bosses[0].FullGame, map, "needs a boss, and the first must be for everybody who can play here");
                 foreach (BossData boss in map.Bosses)
                     if (boss != null) CheckBoss(boss);
+                MapLook look = map.Look;
+                Need(look.Ground != null && look.Walls != null && look.Sky != null, map, "needs a ground, walls and a sky");
+                Need(look.Tuft != null && look.Tree != null && look.OtherTree != null && look.Fence != null && look.Flowers.Length == 3 && look.Flowers.All(flower => flower != null), map, "needs a tuft, three flowers, two trees and a fence");
+                Need(look.SunStrength > 0f && look.Haze.a > 0f, map, "needs a sun and a haze");
             }
 
             void CheckBoss(BossData boss)

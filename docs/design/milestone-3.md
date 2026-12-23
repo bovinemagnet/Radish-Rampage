@@ -67,7 +67,7 @@ A test also adds a made-up third enemy from data alone and checks that it appear
 ## How to change it
 
 - **Numbers:** edit the files in `Assets/RadishRampage/Content`. The menu item *Radish Rampage > Create missing content* never overwrites them.
-- **A new enemy that reuses a trick:** add an enemy file, give it a mesh, and list it in `Run content`. No code is needed.
+- **A new enemy that reuses a trick:** see [How to add a vegetable](milestone-4.md#how-to-add-a-vegetable). No code is needed.
 - **A missing mesh, picture, name or number** fails the build and names the file.
 - **Font:** Liberation Sans, under the open font licence beside it. If the game needs a letter outside plain English, add it in `SceneBuilder.BuildFont` and choose *Rebuild font*.
 

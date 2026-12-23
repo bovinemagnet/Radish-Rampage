@@ -87,8 +87,17 @@ namespace RadishRampage.Tests
         [Test]
         public void G6_TheStrongestBuildCannotOutlastTheStampede([Values(1, 7, 9)] int seed, [ValueSource(nameof(StrongBuilds))] string build)
         {
+            OutlastTheStampede(seed, build, _content.Map);
+        }
+
+        [Test]
+        public void G6_NorCanItOnTheMapsOfTheFullGame([ValueSource(typeof(MapTests), nameof(MapTests.FullGameTitles))] string map, [ValueSource(nameof(StrongBuilds))] string build) =>
+            OutlastTheStampede(1, build, MapTests.Called(map));
+
+        private void OutlastTheStampede(int seed, string build, MapData map)
+        {
             // A one-second run puts the Stampede at the start, where 15:00 on the clock is 7 minutes in.
-            using var run = new Run(_content, (ulong)seed, 1f);
+            using var run = new Run(_content, (ulong)seed, 1f, map: map);
             Autopilot.FillLoadout(run.Loadout, _content, build.Split(", "));
 
             using var bot = new RunBot(run);
@@ -115,6 +124,7 @@ namespace RadishRampage.Tests
             parsnip.FirstSeen = 0f;
             parsnip.Weight = 10;
             bigger.Enemies = _content.Enemies.Append(parsnip).ToArray();
+            CollectionAssert.Contains(ContentCheck.Problems(bigger), "Parsnip: grows on no map, so it would never be met");
             bigger.Map = Object.Instantiate(_content.Map);
             bigger.Map.Enemies = _content.Map.Enemies.Append(parsnip).ToArray();
             // The two things a new vegetable needs are its file and its noise.
@@ -135,9 +145,19 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void NobodyCanHideOnTopOfARock()
+        public void WhatTheFamilyAddedStaysInItsPlaceWhenTheContentIsBuiltAgain()
         {
-            using var map = new GardenMap(_content.Map.Lay(3));
+            // Saved runs know a vegetable by its place in the list, so nothing may move.
+            EnemyData[] ours = _content.Enemies;
+            EnemyData parsnip = ScriptableObject.CreateInstance<EnemyData>();
+            CollectionAssert.AreEqual(new[] { ours[0], parsnip, ours[1], ours[2] }, ContentBuilder.WithNew(new[] { ours[0], parsnip, ours[1] }, new[] { ours[0], ours[1], ours[2] }));
+            CollectionAssert.AreEqual(ours, ContentBuilder.WithNew(null, ours));
+        }
+
+        [Test]
+        public void NobodyCanHideOnTopOfARock([ValueSource(typeof(MapTests), nameof(MapTests.Titles))] string title)
+        {
+            using var map = new GardenMap(MapTests.Called(title).Lay(3));
             int perches = 0;
             for (float z = -63f; z <= 63f; z += 1f)
             {
@@ -158,9 +178,9 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void StandingStillLosesTheRun()
+        public void StandingStillLosesTheRun([ValueSource(typeof(MapTests), nameof(MapTests.Titles))] string title)
         {
-            using var run = new Run(_content, 1, Run.FullLength);
+            using var run = new Run(_content, 1, Run.FullLength, map: MapTests.Called(title));
             for (float t = 0f; t < 180f && run.Phase != RunPhase.Over; t += RunBot.Dt)
             {
                 if (run.Phase == RunPhase.Choosing) run.Choose(0);
@@ -283,8 +303,20 @@ namespace RadishRampage.Tests
         [Test]
         public void WholeRunsEndBetweenOneAndFifteenMinutes([Values(1, 2, 3, 4, 5, 6)] int seed, [Values] BurrowTests.Has has)
         {
-            // Whether it is fun is for the children to say. This only catches runs that are broken.
             using var run = new Run(_content, (ulong)seed, Run.FullLength, Assists.None, BurrowTests.Items(_content, has));
+            PlayToTheEnd(run, $"seed {seed}, {has}");
+        }
+
+        [Test]
+        public void SoDoRunsOnTheMapsOfTheFullGame([ValueSource(typeof(MapTests), nameof(MapTests.FullGameTitles))] string map, [Values(1, 2, 3)] int seed)
+        {
+            using var run = new Run(_content, (ulong)seed, Run.FullLength, Assists.None, Burrow.EveryItem(_content), MapTests.Called(map));
+            PlayToTheEnd(run, $"{map}, seed {seed}");
+        }
+
+        /// <summary>Whether it is fun is for the children to say. This only catches runs that are broken.</summary>
+        private void PlayToTheEnd(Run run, string about)
+        {
             using var bot = new RunBot(run) { SeekGateAt = 300f };
             string line = "";
             float woke = 0f;
@@ -303,7 +335,7 @@ namespace RadishRampage.Tests
                 }
                 line += $" | {run.Clock:0}s L{run.Experience.Level} h{run.Hearts}/{run.MaxHearts} n{run.Swarm.Count} k{run.Defeats}";
             }
-            TestContext.WriteLine($"seed {seed}, {has}: {run.Clover} Clover{line} | hurt by {bot.Hurts} | damage {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.DamageBy(i):0}"))}");
+            TestContext.WriteLine($"{about}: {run.Clover} Clover{line} | hurt by {bot.Hurts} | damage {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.DamageBy(i):0}"))}");
             Assert.Greater(run.Clock, 60f);
             Assert.AreEqual(RunPhase.Over, run.Phase, "G6: no build lasts past 15 minutes");
         }

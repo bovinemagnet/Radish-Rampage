@@ -27,17 +27,23 @@ namespace RadishRampage.Tests
 
         /// <summary>The names of the data files, so that a test says which boss it is about.</summary>
         private static IEnumerable<string> Names =>
-            AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Map.Bosses.Select(boss => boss.name);
+            AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Maps.SelectMany(map => map.Bosses).Select(boss => boss.name);
 
-        internal static IEnumerable<string> FullGameNames =>
-            AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Map.Bosses.Where(boss => boss.FullGame).Select(boss => boss.name);
+        internal static IEnumerable<string> FullGameNames
+        {
+            get
+            {
+                var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+                return content.Map.Bosses.Where(boss => boss.FullGame).Concat(content.FullGameMaps.SelectMany(map => map.Bosses)).Select(boss => boss.name);
+            }
+        }
 
-        /// <summary>The real content, with only this boss behind the gate, whoever is playing.</summary>
+        /// <summary>The real content on this boss's own map, with nobody else behind the gate, whoever is playing.</summary>
         internal static RunContent Only(RunContent content, string name)
         {
             RunContent only = Object.Instantiate(content);
-            only.Map = Object.Instantiate(content.Map);
-            BossData boss = Object.Instantiate(content.Map.Bosses.Single(b => b.name == name));
+            only.Map = Object.Instantiate(content.Maps.Single(map => map.Bosses.Any(b => b.name == name)));
+            BossData boss = Object.Instantiate(only.Map.Bosses.Single(b => b.name == name));
             (boss.name, boss.FullGame) = (name, false);
             only.Map.Bosses = new[] { boss };
             return only;
@@ -199,6 +205,30 @@ namespace RadishRampage.Tests
             Assert.AreEqual(kind.Nap == null ? 1 : 0, splats);
             Assert.AreEqual(BossMood.Defeated, run.Boss.Mood);
             Assert.AreEqual(RunPhase.Won, run.Phase);
+        }
+
+        [Test]
+        public void AZigzagGoesOneWayThenTheOtherThenStraightAtHer()
+        {
+            using HeightField ground = Flat();
+            var stats = new BossStats
+            {
+                Radius = 1f, Speed = 0.01f, StalkSeconds = 0.1f, RingSpeed = 9f, RingReach = 9f,
+                Moves = new[] { new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 0.5f, Seconds = 0.1f, Speed = 1f, Times = 3, AgainSeconds = 0.5f, DizzySeconds = 1f, Zigzag = 50f } }
+            };
+            var boss = new Boss(stats, new float2(0f, 20f), 100f, 100f);
+            var ways = new List<float>();
+            BossMood last = boss.Mood;
+            for (int i = 0; i < 90; i++)
+            {
+                boss.Step(ground, float2.zero, 0f, 1f, Dt);
+                if (boss.Mood == BossMood.Act && last != BossMood.Act) ways.Add(math.degrees(math.atan2(boss.Heading.x, -boss.Heading.y)));
+                last = boss.Mood;
+            }
+            Assert.AreEqual(3, ways.Count);
+            Assert.AreEqual(50f, math.abs(ways[0]), 2f);
+            Assert.AreEqual(-ways[0], ways[1], 4f);
+            Assert.AreEqual(0f, ways[2], 2f);
         }
 
         [Test]
