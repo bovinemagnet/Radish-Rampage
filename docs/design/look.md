@@ -81,7 +81,7 @@ Radish's head is behind a wall for this much of a run. The bot played 12 gardens
 - The camera used to start climbing once a wall was in the way, and was always late. Now it looks 0.3 seconds ahead of her.
 - At the usual distance she is never hidden for longer than 1.3 seconds at a time. Zoomed right out it is 2.1.
 - Looking further ahead helps no more, and keeps the camera higher than it needs to be.
-- A wall that turns see-through would close the rest of the gap. It is not built, because it costs the phone speed all the time to fix about one second in a hundred.
+- A wall that turns see-through would close the rest of the gap. It is not built, because it is more to draw and to keep working, for about one second in a hundred.
 
 ## Score
 

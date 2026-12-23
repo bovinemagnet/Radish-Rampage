@@ -17,6 +17,7 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | Compost Canyon | A second map, with its own look, its own vegetables, the Fox and the Ferret. It comes with the full game |
 | The Midnight Greenhouse | A third map, at night, with three more vegetables, the Cat and the Ride-On Mower. It comes with the full game |
 | Hats (G13) | Six hats, each earned by doing one silly thing. They are looks only, and free |
+| Zoom | Pinch on the camera side of the screen, or turn a mouse wheel. The camera goes from 6 to 12 m away, usually 8, and the choice is remembered |
 
 **Still to do in this milestone:** a real shop.
 
@@ -45,6 +46,20 @@ A real shop needs these first, and they are for the family to set up:
 - [ ] A one-time product in each store, with Family Sharing switched on for iOS
 
 Then one class that talks to the stores takes the place of `PretendShop`. Check whichever store package it uses for data collection before adding it. The store purchase is the only network traffic the PRD allows.
+
+## Nothing leaves the phone
+
+The game never uses the network, but Unity asks Android for the internet in every app it builds. `NoInternet.cs` takes that out of every Android build, and the phone itself then stops the game from sending anything.
+
+A package could still ask for it again, so check each finished build. There must be no `INTERNET` in the answer:
+
+```bash
+aapt2 dump permissions Builds/radish-run.apk
+```
+
+- `aapt2` comes with Unity's Android support, in `SDK/build-tools`.
+- This is stricter than the PRD, which allows the store purchase. The real shop may need the permission back. Check that when it goes in.
+- The release check in the PRD still stands: record the network traffic of the final build on both kinds of phone. An iPhone has no such permission to refuse, so there the recording is the only proof.
 
 ## Recipes
 
@@ -271,7 +286,7 @@ A build fails, and says why, if a move has no warning or no rest, or if one ring
 | --- | --- |
 | Flowerpot | Flop in the first minute |
 | The Poo Hat | Leave 50 droppings |
-| Molehill | Dig 5 tunnels |
+| Molehill | Dig 3 tunnels |
 | Slice of Marrow | Beat a boss |
 | Saucepan | Make a recipe |
 | Party Hat | Stay out until the Stampede |
@@ -279,10 +294,10 @@ A build fails, and says why, if a move has no warning or no rest, or if one ring
 - A hat is kept for good. The end of the run says which ones are new, and they are put on in the Burrow, behind *Hats*.
 - Tapping one that is not earned yet says how to earn it. Tapping the one she is wearing takes it off.
 - Every bunny can wear every hat. They change nothing in a run, cost no Clover and are never sold.
-- A run counts when it is over. One that is put away counts when it ends, or when a new run takes its place.
+- A run counts when it is over. One that is put away counts when it ends, or when a new run takes its place. In that last case nothing is said, and the hat is just there in the Burrow.
 - The names and the silly things are placeholders, until the children have had their say.
 
-The two that count something are set from the bot, over 24 gardens each. Tunnelling out of trouble came to 5 tunnels or more in 13 of them. Grazing whenever nobody is near came to at least 61 droppings in every one.
+The two that count something are set from the bot, over 24 gardens each. Tunnelling out of trouble came to 3 tunnels or more in 20 of them, and 3 is also the fewest that Settings allows, apart from none. Grazing whenever nobody is near came to at least 61 droppings in every one.
 
 ### How to add a hat
 
@@ -297,6 +312,8 @@ A new kind of silly thing does need code: one more *Feat*, and one line in `HatD
 
 | Decision | Chosen | Why |
 | --- | --- | --- |
+| What counts as a pinch | Two fingers on the camera side | The other thumb steers, so a pinch with one finger on each side would make Radish run |
+| How near the camera comes | 6 m | Vegetables within 5 m of it shrink out of the way, and nearer than this that would be the ones round Radish |
 | Where hats live | In the Burrow, on a page of their own | The title screen has enough buttons, and under the shelf nobody would find them |
 | When a hat is awarded | When the Clover is paid | Everything it asks about is already in the save, so there is nothing new to keep during a run |
 | Which button digs | The paw, held | The PRD allows two buttons in play, and both were taken |
