@@ -100,6 +100,7 @@ namespace RadishRampage.EditorTools
                 Named(e, e.Title, "-");
                 Need(e.Mesh != null, e, "has no mesh");
                 Need(e.Stats.Speed > 0f && e.Stats.Health > 0f && e.Stats.Size > 0f && e.Stats.Crumbs > 0, e, "needs speed, health, size and crumbs above 0");
+                if (e.SplitsInto != null) Need(e.SplitsInto.SplitsInto == null && content.Enemies.Any(half => half != null && half.Title == e.SplitsInto.Title), e, "splits into something that splits again, or that is not in the run content");
                 if (e.Stats.Trick == EnemyTrick.Charge)
                     Need(e.Stats.ChargeRange > 0f && e.Stats.WindUpSeconds > 0f && e.Stats.ChargeSpeed > 0f && e.Stats.ChargeSeconds > 0f && e.Stats.RestSeconds > 0f,
                         e, "charges, so every charge number must be above 0");

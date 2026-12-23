@@ -103,6 +103,8 @@ namespace RadishRampage
         private const float CaveInStun = 1.6f;
         private const float SlideReach = 1.6f;
         private const float SlidePush = 11f;
+        private const float SplitSpeed = 7f;
+        private const float SplitStun = 0.45f;
         private const int ShrineCrowd = 14;
         private const float ShrineCrowdDistance = 11f;
         private const float ShrineCrowdHealth = 2f;
@@ -150,6 +152,8 @@ namespace RadishRampage
         private RunEvents _news;
         // The vegetables of this map, as places in the run content's list.
         private readonly int[] _growsHere;
+        // What each vegetable splits into, or -1.
+        private readonly int[] _halves;
         private float _spawnDebt;
         private int _nextToCheck;
 
@@ -162,8 +166,8 @@ namespace RadishRampage
             Tunnels = content.Tuning.Tunnels;
             Open = open ?? Burrow.FreeItems(content);
             MapKind = map != null ? map : content.Map;
-            // By title, so that a copy of a vegetable with other numbers still grows here.
-            _growsHere = Array.ConvertAll(MapKind.Enemies, grown => Array.FindIndex(content.Enemies, enemy => enemy.Title == grown.Title));
+            _growsHere = Array.ConvertAll(MapKind.Enemies, KindOf);
+            _halves = Array.ConvertAll(content.Enemies, enemy => enemy.SplitsInto == null ? -1 : KindOf(enemy.SplitsInto));
             BossData[] bosses = Array.FindAll(MapKind.Bosses, boss => Open.FullGame || !boss.FullGame);
             BossKind = bosses[new SeededRandom(seed, BossStream).NextInt(bosses.Length)];
             Map = new GardenMap(MapKind.Lay(seed));
@@ -786,6 +790,18 @@ namespace RadishRampage
                 _crumbs.Drop(_ground, defeat.Position, _content.Enemies[defeat.Kind].Stats.Crumbs);
             }
             _swarm.RemoveDefeated();
+            foreach (Splat splat in _splats)
+                if (splat.Kind != BossSplat && _halves[splat.Kind] >= 0) Split(splat);
+        }
+
+        /// <summary>The halves spring out to either side of Radish, too dizzy to hurt her for a moment.</summary>
+        private void Split(in Splat splat)
+        {
+            float2 away = math.normalizesafe(splat.Position - _radish.Position.xz, new float2(0f, 1f));
+            var aside = new float2(-away.y, away.x);
+            for (int side = -1; side <= 1; side += 2)
+                if (_swarm.Count < Difficulty.MostEnemies)
+                    _swarm.Add(_halves[splat.Kind], splat.Position, VegetableHealth, (aside * side + away * 0.4f) * SplitSpeed, SplitStun);
         }
 
         private void Eat()
@@ -897,6 +913,9 @@ namespace RadishRampage
                 if (TryFindSpawn(out float2 place)) _swarm.Add(PickKind(), place, VegetableHealth);
             }
         }
+
+        /// <summary>By title, so that a copy of a vegetable with other numbers still counts as the same one.</summary>
+        private int KindOf(EnemyData vegetable) => Array.FindIndex(_content.Enemies, enemy => enemy.Title == vegetable.Title);
 
         private float VegetableHealth => Difficulty.HealthScale(Clock, Length) * Dials.Share(Dial.VegetableHealth);
 

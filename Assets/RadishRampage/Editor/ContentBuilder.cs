@@ -253,11 +253,30 @@ namespace RadishRampage.EditorTools
                     e.Weight = 3;
                     e.FirstSeen = 0.06f;
                     e.Stats = new EnemyStats { Trick = EnemyTrick.Roll, Speed = 4.4f, Health = 14f, Size = 1.05f, Crumbs = 2, RollGain = 2f };
+                }),
+                Load<EnemyData>("Spud", e =>
+                {
+                    e.Title = "Spud";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Spud];
+                    e.Weight = 10;
+                    e.Stats = new EnemyStats { Speed = 4.1f, Health = 16f, Size = 1.2f, Crumbs = 1 };
+                }),
+                Load<EnemyData>("Half a Spud", e =>
+                {
+                    e.Title = "Half a Spud";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Cream];
+                    // Only ever comes out of a whole one.
+                    e.Weight = 0;
+                    e.Stats = new EnemyStats { Speed = 5f, Health = 6f, Size = 0.85f, Crumbs = 1 };
                 })
             };
+            EnemyData[] allotment = { enemies[0], enemies[1], enemies[2] };
             Fill(enemies[0], () => enemies[0].Mesh, m => enemies[0].Mesh = m, GardenArt.Pea);
             Fill(enemies[1], () => enemies[1].Mesh, m => enemies[1].Mesh = m, GardenArt.Leek);
             Fill(enemies[2], () => enemies[2].Mesh, m => enemies[2].Mesh = m, GardenArt.Sprout);
+            Fill(enemies[3], () => enemies[3].Mesh, m => enemies[3].Mesh = m, GardenArt.Spud);
+            Fill(enemies[3], () => enemies[3].SplitsInto, half => enemies[3].SplitsInto = half, () => enemies[4]);
+            Fill(enemies[4], () => enemies[4].Mesh, m => enemies[4].Mesh = m, GardenArt.HalfSpud);
 
             BossData[] bosses = { Marrow(), Dog() };
 
@@ -280,7 +299,7 @@ namespace RadishRampage.EditorTools
             }
             if (content.Map.Enemies == null || content.Map.Enemies.Length == 0)
             {
-                content.Map.Enemies = enemies;
+                content.Map.Enemies = allotment;
                 EditorUtility.SetDirty(content.Map);
             }
             content.FullGameMaps ??= Array.Empty<MapData>();

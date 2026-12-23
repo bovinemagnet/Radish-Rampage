@@ -51,6 +51,31 @@ namespace RadishRampage.EditorTools
                 .Save($"{Folder}/Sprout.asset");
         }
 
+        /// <summary>Lumpy, with a sprout on top and eyes in all the wrong places.</summary>
+        public static Mesh Spud() => new Sculptor()
+            .Ball(new Vector3(0f, 0.5f, 0f), new Vector3(0.44f, 0.5f, 0.38f), Swatch.Spud, 2)
+            .Ball(new Vector3(0.22f, 0.3f, 0.02f), new Vector3(0.3f, 0.27f, 0.32f), Swatch.Spud)
+            .Ball(new Vector3(-0.16f, 0.76f, -0.02f), new Vector3(0.27f, 0.25f, 0.28f), Swatch.Spud)
+            .Cone(new Vector3(-0.12f, 0.98f, 0f), 0.05f, 0f, 0.24f, Swatch.Pea, 4)
+            .Outline(CrowdOutline)
+            .Ball(new Vector3(0.3f, 0.72f, 0.16f), 0.05f, Swatch.Mud, 0)
+            .Ball(new Vector3(-0.28f, 0.3f, 0.24f), 0.055f, Swatch.Mud, 0)
+            .Ball(new Vector3(0.1f, 0.24f, 0.35f), 0.05f, Swatch.Mud, 0)
+            .Ball(new Vector3(0.1f, 0.66f, -0.37f), 0.06f, Swatch.Mud, 0)
+            .Ball(new Vector3(-0.14f, 0.36f, -0.35f), 0.05f, Swatch.Mud, 0)
+            .AngryFace(new Vector3(-0.02f, 0.58f, 0.34f), 0.42f)
+            .Save($"{Folder}/Spud.asset");
+
+        /// <summary>Cut down the middle, with the pale side showing.</summary>
+        public static Mesh HalfSpud() => new Sculptor()
+            .Ball(new Vector3(-0.1f, 0.46f, 0f), new Vector3(0.28f, 0.46f, 0.4f), Swatch.Spud, 2)
+            .At(new Vector3(0.1f, 0.46f, 0f), new Vector3(0f, 0f, -90f)).Cone(Vector3.zero, 0.42f, 0.4f, 0.1f, Swatch.Cream, 10)
+            .At(Vector3.zero).Outline(CrowdOutline)
+            .Ball(new Vector3(-0.3f, 0.6f, 0.12f), 0.06f, Swatch.Mud, 0)
+            .Ball(new Vector3(-0.2f, 0.3f, -0.28f), 0.06f, Swatch.Mud, 0)
+            .AngryFace(new Vector3(-0.04f, 0.56f, 0.36f), 0.42f)
+            .Save($"{Folder}/Half a Spud.asset");
+
         /// <summary>One metre in radius, so the boss's radius scales it.</summary>
         public static Mesh Marrow()
         {

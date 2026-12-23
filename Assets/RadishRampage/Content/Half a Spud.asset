@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b73b3cbe8c3b483b944447077334011, type: 3}
+  m_Name: Half a Spud
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.EnemyData
+  Title: Half a Spud
+  Mesh: {fileID: 4300000, guid: 6d2aa84cd254a4e56a7930425aee1cfd, type: 2}
+  Salad: {r: 0.9529412, g: 0.8901961, b: 0.7529412, a: 1}
+  Stats:
+    Trick: 0
+    Speed: 5
+    Health: 6
+    Size: 0.85
+    Crumbs: 1
+    ChargeRange: 0
+    WindUpSeconds: 0
+    ChargeSpeed: 0
+    ChargeSeconds: 0
+    RestSeconds: 0
+    RollGain: 0
+  SplitsInto: {fileID: 0}
+  Weight: 0
+  FirstSeen: 0

@@ -61,6 +61,8 @@ namespace RadishRampage.EditorTools
             ["Pea"] = new[] { Hiss(0f, 0.08f, 2500f, 700f, 0.4f), Tone(0f, 0.09f, 620f, 260f) },
             ["Leek"] = new[] { Hiss(0f, 0.16f, 1800f, 300f), Tone(0f, 0.14f, 340f, 130f) },
             ["Sprout"] = new[] { Hiss(0f, 0.1f, 1200f, 300f), Tone(0f, 0.12f, 450f, 170f, 0.5f, 25f) },
+            ["Spud"] = new[] { Hiss(0f, 0.12f, 900f, 200f), Tone(0f, 0.16f, 240f, 90f) },
+            ["Half a Spud"] = new[] { Hiss(0f, 0.08f, 1300f, 400f), Tone(0f, 0.09f, 420f, 190f) },
             ["The Marrow's Big Brother"] = new[] { Buzz(0f, 1.1f, 95f, 52f, 0.6f, 9f), Hiss(0f, 0.9f, 500f, 150f, 0.4f) },
             ["The Dog"] = new[] { Buzz(0f, 0.16f, 240f, 130f, 0.7f, 6f), Hiss(0f, 0.1f, 1400f, 300f, 0.35f), Buzz(0.24f, 0.2f, 260f, 110f, 0.7f, 6f), Hiss(0.24f, 0.12f, 1400f, 300f, 0.35f) },
 

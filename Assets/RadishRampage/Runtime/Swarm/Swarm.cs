@@ -120,15 +120,17 @@ namespace RadishRampage
             return !_flow.IsBlocked(cell) && _flow.IsReachable(cell);
         }
 
-        public void Add(int kind, float2 position, float healthScale)
+        /// <param name="velocity">How it is thrown, if it arrives in the air.</param>
+        /// <param name="stun">Seconds before it finds its feet.</param>
+        public void Add(int kind, float2 position, float healthScale, float2 velocity = default, float stun = 0f)
         {
             if (Count == Capacity) throw new InvalidOperationException("The swarm is full");
             int index = Count++;
             _kinds[index] = (byte)kind;
             _positions[index] = position;
-            _velocities[index] = float2.zero;
+            _velocities[index] = velocity;
             _health[index] = _stats[kind].Health * healthScale;
-            _stun[index] = 0f;
+            _stun[index] = stun;
             _hurt[index] = 0f;
             _moods[index] = EnemyMood.Chase;
             _moodLeft[index] = 0f;
