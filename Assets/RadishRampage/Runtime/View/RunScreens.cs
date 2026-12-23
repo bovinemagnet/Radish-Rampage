@@ -137,7 +137,7 @@ namespace RadishRampage
             if (screen == _paused) SaySeed("paused-seed", run);
             if (screen == _title) SetTitle(run);
             if (screen == _help) ShowSwitches();
-            if (screen == _burrow) FillShelf("Tap something to see what it does");
+            if (screen == _burrow) FillShelf();
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
@@ -199,26 +199,38 @@ namespace RadishRampage
             return missing <= 0 ? $"Enough for {next.Title}!" : $"{missing} more for {next.Title}";
         }
 
-        private void FillShelf(string hint)
+        private void FillShelf()
         {
-            _root.Q<Label>("clover").text = _driver.Burrow.Clover.ToString();
-            _root.Q<Label>("shelf-hint").text = hint;
-            VisualElement shelf = _root.Q("shelf");
+            var shelf = _root.Q<ScrollView>("shelf");
             shelf.Clear();
             foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content))
             {
-                bool has = _driver.Burrow.Has(item);
                 var tile = new Button(() => TapShelf(item)) { name = item.Key, text = "" };
                 tile.AddToClassList("tile");
-                tile.EnableInClassList("tile-locked", !has);
-                tile.EnableInClassList("tile-ready", !has && _driver.Burrow.Clover >= item.Price);
+                // A controller can walk past the edge of what is showing.
+                tile.RegisterCallback<FocusInEvent>(_ => shelf.ScrollTo(tile));
                 var icon = new VisualElement { pickingMode = PickingMode.Ignore };
                 icon.AddToClassList("tile-icon");
                 icon.style.backgroundImage = item.Icon;
                 tile.Add(icon);
                 tile.Add(Text(item.Title, "tile-title"));
-                if (!has) tile.Add(Price(item.Price));
+                tile.Add(Price(item.Price));
                 shelf.Add(tile);
+            }
+            MarkShelf("Tap something to see what it does");
+        }
+
+        /// <summary>Shows what is Radish's, and what she could buy.</summary>
+        private void MarkShelf(string hint)
+        {
+            _root.Q<Label>("clover").text = _driver.Burrow.Clover.ToString();
+            _root.Q<Label>("shelf-hint").text = hint;
+            foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content))
+            {
+                bool has = _driver.Burrow.Has(item);
+                var tile = _root.Q<Button>(item.Key);
+                tile.EnableInClassList("tile-locked", !has);
+                tile.EnableInClassList("tile-ready", !has && _driver.Burrow.Clover >= item.Price);
             }
         }
 
@@ -239,8 +251,7 @@ namespace RadishRampage
             if (_driver.Burrow.Has(item)) hint = item.Blurb;
             else if (_driver.Burrow.TryBuy(item)) hint = $"{item.Title} is yours! Look out for it in your next run";
             else hint = $"{item.Blurb}. {item.Price - _driver.Burrow.Clover} more Clover needed";
-            FillShelf(hint);
-            _root.Q<Button>(item.Key).Focus();
+            MarkShelf(hint);
         }
 
         private void DealCards(Run run)
@@ -412,7 +423,8 @@ namespace RadishRampage
         private void Announce(Run run)
         {
             RunEvents events = run.Events;
-            if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
+            if ((events & RunEvents.Snooze) != 0) Banner("Five more minutes! Up she gets");
+            else if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
             else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
             else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");
             else if ((events & RunEvents.ChestOpened) != 0) Banner(Describe(run.LastFind));

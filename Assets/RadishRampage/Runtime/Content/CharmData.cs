@@ -14,7 +14,17 @@ namespace RadishRampage
         /// <summary>Better finds in crates. Amount is percentage points.</summary>
         ChestLuck,
         /// <summary>Collects crumbs from further away. Amount is a share of the distance.</summary>
-        PickUp
+        PickUp,
+        /// <summary>Bigger attacks. Amount is a share of the width.</summary>
+        Size,
+        /// <summary>More of everything thrown. Amount is how many more each time: 0.4 is two more in every five throws.</summary>
+        Extra,
+        /// <summary>Faster, longer slides that knock enemies over. Amount is a share.</summary>
+        Slide,
+        /// <summary>More enemies, and so more crumbs. Amount is a share of the crowd.</summary>
+        Crowd,
+        /// <summary>Gets back up once a run. Amount is hearts, on top of the first.</summary>
+        Snooze
     }
 
     [CreateAssetMenu(menuName = "Radish Rampage/Charm")]

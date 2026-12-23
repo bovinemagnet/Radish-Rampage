@@ -10,7 +10,7 @@ namespace RadishRampage
     public sealed partial class Run
     {
         // Raise this whenever the order or meaning of anything below changes.
-        private const int SaveVersion = 3;
+        private const int SaveVersion = 4;
 
         /// <summary>
         /// Everything needed to carry on. Things in mid-air, such as thrown carrots, are left out: they are
@@ -37,6 +37,7 @@ namespace RadishRampage
             to.Write(Hearts);
             to.Write(Defeats);
             to.Write(_thumpCharge);
+            to.Write(_snoozed);
             to.Write(_experience.Level);
             to.Write(_experience.Crumbs);
             Write(to, _radish.Position.xz);
@@ -109,6 +110,7 @@ namespace RadishRampage
             Hearts = from.ReadInt32();
             Defeats = from.ReadInt32();
             _thumpCharge = from.ReadSingle();
+            _snoozed = from.ReadBoolean();
             _experience = new Experience(from.ReadInt32(), from.ReadInt32());
             _radish = RabbitMotor.Spawn(_ground, ReadFloat2(from));
             // A moment to find her feet.

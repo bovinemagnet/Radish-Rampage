@@ -40,7 +40,9 @@ namespace RadishRampage
         ShrineWoke = 256,
         /// <summary>Radish left a dropping behind.</summary>
         Plop = 512,
-        DroppingBurst = 1024
+        DroppingBurst = 1024,
+        /// <summary>Radish flopped, and got back up.</summary>
+        Snooze = 2048
     }
 
     public struct Splat
@@ -80,6 +82,8 @@ namespace RadishRampage
         private const float ChestReach = 2f;
         // How long before a ring arrives she hops: time enough to be clear of it.
         private const float HopSeconds = 0.12f;
+        private const float SlideReach = 1.6f;
+        private const float SlidePush = 11f;
         private const int ShrineCrowd = 14;
         private const float ShrineCrowdDistance = 11f;
         private const float ShrineCrowdHealth = 2f;
@@ -111,6 +115,8 @@ namespace RadishRampage
         private float _thumpCharge = 1f;
         private bool _thumpFalling;
         private bool _shove;
+        private bool _snoozed;
+        private int _slideSerial;
         private readonly bool[] _chestsOpened;
         private readonly float[] _shrineCharge;
         private float _spawnDebt;
@@ -188,6 +194,10 @@ namespace RadishRampage
             {
                 RabbitTuning tuning = _content.Rabbit;
                 tuning.BinkySpeed *= 1f + CharmTotal(CharmStat.Binky);
+                float soap = 1f + CharmTotal(CharmStat.Slide);
+                tuning.SlideGravity *= soap;
+                tuning.MaxSlideSpeed *= soap;
+                tuning.SlideFriction /= soap;
                 return tuning;
             }
         }
@@ -218,6 +228,21 @@ namespace RadishRampage
         public Find LastFind { get; private set; }
         /// <summary>True when the open cards came from a shrine and not a level.</summary>
         public bool ShrineCards => _cardsToOpen.Count > 0 && _cardsToOpen.Peek() >= LevelUps.FirstShrine;
+
+        /// <summary>A held weapon's numbers, at its level and with every charm counted.</summary>
+        public WeaponStats WeaponStats(int slot)
+        {
+            HeldItem held = Loadout.Weapons[slot];
+            WeaponStats stats = _content.Weapons[held.Id].AtLevel(held.Level);
+            float size = 1f + CharmTotal(CharmStat.Size);
+            stats.Radius *= size;
+            stats.Widening *= size;
+            stats.Blast *= size;
+            return stats;
+        }
+
+        /// <summary>How many more of everything goes out at once. It need not be a whole number.</summary>
+        internal float ExtraThrown => CharmTotal(CharmStat.Extra);
 
         /// <summary>Total damage dealt by a weapon slot.</summary>
         public float DamageBy(int weaponSlot) => _swarm.DamageBySource[weaponSlot] + _bossDamage[weaponSlot];
@@ -251,6 +276,7 @@ namespace RadishRampage
             Graze(dt);
             BurstDroppings();
             if (_shove) Shove();
+            BowlOver();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
             _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt * EnemyPace, Map.NearestReachable(_radish.Position.xz));
@@ -276,6 +302,7 @@ namespace RadishRampage
             Recycle();
 
             // The worst news wins: a flop on the same frame as a level-up is still a flop.
+            if (Hearts <= 0) Snooze();
             if (Hearts <= 0) End();
             else if ((Events & RunEvents.BossBeaten) != 0) Phase = RunPhase.Won;
             else if (_cardsToOpen.Count > 0) OpenCards();
@@ -325,8 +352,9 @@ namespace RadishRampage
 
         internal int NextSerial() => ++_serial;
 
-        internal int AddHit(in HitCircle hit)
+        internal int AddHit(HitCircle hit)
         {
+            if (hit.Source < Loadout.SlotsPerKind) hit.Push *= Difficulty.PushLeft(Clock, Length);
             _swarm.Hits.Add(hit);
             return _swarm.Hits.Length - 1;
         }
@@ -527,6 +555,31 @@ namespace RadishRampage
             AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = 4f, Push = 13f, Stun = 0.5f, Source = ShoveSource, Serial = NextSerial() });
         }
 
+        /// <summary>With enough soap, sliding into the vegetables knocks them over like skittles.</summary>
+        private void BowlOver()
+        {
+            if (!_radish.Sliding || CharmTotal(CharmStat.Slide) <= 0f)
+            {
+                _slideSerial = 0;
+                return;
+            }
+            // One serial for the whole slide, so nobody is knocked over twice.
+            if (_slideSerial == 0) _slideSerial = NextSerial();
+            AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = SlideReach, Push = SlidePush, Stun = 1f, Source = ShoveSource, Serial = _slideSerial });
+        }
+
+        /// <summary>Five more minutes. It only works once.</summary>
+        private void Snooze()
+        {
+            float hearts = CharmTotal(CharmStat.Snooze);
+            if (_snoozed || hearts <= 0f) return;
+            _snoozed = true;
+            Hearts = math.min(MaxHearts, 1 + (int)math.round(hearts));
+            _safe = _content.Tuning.SafeSeconds * 2f;
+            _shove = true;
+            Events |= RunEvents.Snooze;
+        }
+
         private void StepBoss()
         {
             if (Boss == null || BossBeaten) return;
@@ -655,7 +708,7 @@ namespace RadishRampage
 
         private void Spawn()
         {
-            int wanted = Difficulty.CrowdWanted(Clock, Length);
+            int wanted = math.min(Difficulty.MostEnemies, (int)(Difficulty.CrowdWanted(Clock, Length) * (1f + CharmTotal(CharmStat.Crowd))));
             _spawnDebt = math.min(_spawnDebt + wanted / 5f * _dt, 20f);
             while (_spawnDebt >= 1f && _swarm.Count < wanted)
             {

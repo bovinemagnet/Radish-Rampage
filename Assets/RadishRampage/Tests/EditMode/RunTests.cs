@@ -67,18 +67,34 @@ namespace RadishRampage.Tests
             Assert.AreEqual(RunPhase.Playing, run.Phase);
         }
 
+        /// <summary>Builds meant to last: the free game's, then the full game's guards, its hardest hitters and its survivors.</summary>
+        internal static readonly string[] StrongBuilds =
+        {
+            "",
+            "Bee Escort, Runaway Mower, Garden Gnome, Giant Seeds, Extra Helping, Second Breakfast, Alarm Clock",
+            "Watering Can, Bee Escort, Garden Gnome, Giant Seeds, Extra Helping, Second Breakfast, Alarm Clock",
+            "Runaway Mower, Wheelie Bin, Grumpy Cloud, Giant Seeds, Extra Helping, Alarm Clock, Second Breakfast",
+            "Watering Can, Dandelion Puff, Runaway Mower, Giant Seeds, Extra Helping, Slippery Soap, Second Breakfast",
+            "Watering Can, Bee Escort, Grumpy Cloud, Giant Seeds, Extra Helping, Snooze Button, Second Breakfast"
+        };
+
         [Test]
-        public void G6_TheStrongestBuildCannotOutlastTheStampede([Values(1, 2, 3)] int seed, [Values(0, 5, 7)] int firstWeapon)
+        public void G6_TheStrongestBuildCannotOutlastTheStampede([Values(1, 7, 9)] int seed, [ValueSource(nameof(StrongBuilds))] string build)
         {
             // A one-second run puts the Stampede at the start, where 15:00 on the clock is 7 minutes in.
             using var run = new Run(_content, (ulong)seed, 1f);
-            Autopilot.FillLoadout(run.Loadout, _content, firstWeapon);
+            Autopilot.FillLoadout(run.Loadout, _content, build.Split(", "));
 
             using var bot = new RunBot(run);
 
-            bot.PlayUntil(() => run.Phase == RunPhase.Over, 430f);
+            // Well past the limit, so the report says how long a run that is too strong really lasts.
+            bot.PlayUntil(() =>
+            {
+                run.StayForStampede();
+                return run.Phase == RunPhase.Over;
+            }, 900f);
 
-            TestContext.WriteLine($"seed {seed}: flopped {run.Clock:0} s into the Stampede, {run.Defeats} splats, with {GrazingTests.Describe(_content, run)}");
+            TestContext.WriteLine($"seed {seed}: {run.Phase} {run.Clock:0} s into the Stampede, {run.Defeats} splats, with {GrazingTests.Describe(_content, run)}");
             Assert.AreEqual(RunPhase.Over, run.Phase);
             Assert.Less(run.Clock, 421f);
         }

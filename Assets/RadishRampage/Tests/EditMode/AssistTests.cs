@@ -71,14 +71,20 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G6_HelpCannotOutlastTheStampede([Values(1, 2, 3)] int seed)
+        public void G6_HelpCannotOutlastTheStampede([Values(1, 7, 9)] int seed, [ValueSource(typeof(RunTests), nameof(RunTests.StrongBuilds))] string build)
         {
             // A one-second run puts the Stampede at the start, where 15:00 on the clock is 7 minutes in.
             using var run = new Run(_content, (ulong)seed, 1f, Everything);
-            Autopilot.FillLoadout(run.Loadout, _content);
+            Autopilot.FillLoadout(run.Loadout, _content, build.Split(", "));
             using var bot = new RunBot(run);
-            bot.PlayUntil(() => run.Phase == RunPhase.Over, 430f);
-            TestContext.WriteLine($"seed {seed}: with every upgrade and all the help, flopped {run.Clock:0} s into the Stampede");
+            // Well past the limit, so the report says how long a run that is too strong really lasts.
+            bot.PlayUntil(() =>
+            {
+                run.StayForStampede();
+                return run.Phase == RunPhase.Over;
+            }, 900f);
+            TestContext.WriteLine($"seed {seed}: with every upgrade and all the help, {run.Phase} {run.Clock:0} s into the Stampede");
+            Assert.AreEqual(RunPhase.Over, run.Phase);
             Assert.Less(run.Clock, 421f);
         }
 

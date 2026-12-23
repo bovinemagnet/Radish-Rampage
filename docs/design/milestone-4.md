@@ -16,6 +16,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
 | Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought, and there is no way to buy it yet |
+| Full-game charms | Slippery Soap, Angry Compost, Giant Seeds, Extra Helping and Snooze Button, hidden in the same way |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
@@ -67,6 +68,19 @@ A weapon is a file in `Assets/RadishRampage/Content`: its numbers, a mesh and a 
 - Tick *Full Game* to keep it out of the free game. It then stays out of family seeds too, so phones with and without the full game still match.
 - A build fails, and says why, if a number that the behaviour needs is missing.
 
+## How to add a charm
+
+A charm is a file with a picture, one thing it changes and how much each level adds. It needs no code if it changes one of these.
+
+| Changes | Used by |
+| --- | --- |
+| Fire rate, binky, hearts, luck or crumb reach | Alarm Clock, Spring Boots, Second Breakfast, Lucky Foot, Big Ears |
+| Slide: faster, longer slides that knock vegetables over | Slippery Soap |
+| Crowd: more vegetables, so more crumbs | Angry Compost |
+| Size: every weapon's circle, and its pop, is wider | Giant Seeds |
+| Extra: more of everything thrown. 0.4 a level is two more in every five throws at level 1 | Extra Helping |
+| Snooze: Radish gets back up once a run, with a heart and one more for each level | Snooze Button |
+
 ## Clover and the Burrow
 
 - A run pays 1 Clover for every 10 seconds, and 25 more for beating the boss.
@@ -98,6 +112,7 @@ A weapon is a file in `Assets/RadishRampage/Content`: its numbers, a mesh and a 
 | What pays Clover | Time and the boss, not splats | Splats shoot up late in a run, so they would pay strong players many times more |
 | What a run may offer | Fixed when the run starts, and kept in its save | A seed gives the same cards only when both phones have the same things open |
 | Clover saved before the finished run is deleted | A crash in that instant pays twice | The other order could lose what a child has earned |
+| Shoving in the Stampede | Weapons shove less and less, and not at all from 12:00. Thump, twist, droppings and the shove after a hit still work | A shoved vegetable is stunned for a moment and cannot hurt Radish. Enough weapons at once kept the whole crowd stunned, and one build was still going after 900 s of Stampede |
 | Gnomes and a faster fire rate | More gnomes, not faster gnomes | Speeding up both would count the Alarm Clock twice |
 | Whoever the cloud picks | Any enemy in range, with the boss as likely as each of the others | It is a joke about bad luck, and it keeps the cloud from being the best answer to the boss |
 | Bunnies | Looks only. A run is never told which bunny is playing | No bunny is better than another, and seeds still match |
@@ -111,13 +126,15 @@ These say the numbers are not broken. They do not say the game is fun.
 | Check | Result |
 | --- | --- |
 | Whole runs with everything bought, 6 seeds, walking to the gate at 5:00 | 5 beat the boss, 19 to 52 s after he wakes. 1 flops to him. All flop before 15:00 |
-| The same with only what a new player has | 2 beat the boss, 40 and 96 s after he wakes. 4 flop. These runs pay 48 to 85 Clover |
-| Whole runs with the full game as well | 4 beat the boss, 19 to 28 s after he wakes. 2 flop to him. Paying does not win more often |
-| Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 287 s, and the luckiest lasts 604 s |
-| Never moving, with the full game | The middle run lasts 77 s, and the luckiest 259 s |
-| Never moving, with all the help | The middle run lasts about 460 s and the luckiest 762 s. It cannot win, because the gate has to be walked to |
-| Stick only and slow to react, with a new player's things or with everything | Beats 0 of 8 bosses without help, and 8 of 8 with it |
-| Every upgrade, starting in the Stampede | Flops at 98 to 127 s, or 157 to 230 s with all the help. With full-game weapons it flops at 123 to 261 s. 15:00 is 420 s |
+| The same with only what a new player has | 2 beat the boss, 40 and 96 s after he wakes. 4 flop. These runs pay 48 to 83 Clover |
+| Whole runs with the full game as well | 5 beat the boss, 13 to 29 s after he wakes. 1 flops to him. Paying does not win more often in these 6 gardens |
+| Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 287 s, and the luckiest lasts 599 s |
+| Never moving, with the full game | The middle run lasts 56 s, and the luckiest 604 s |
+| Never moving, with all the help | The middle run lasts about 460 s and the luckiest 725 s, with or without the full game. It cannot win, because the gate has to be walked to |
+| Stick only and slow to react, with a new player's things or with everything | Beats 0 of 8 bosses without help (2 of 8 with the full game), and 8 of 8 with it |
+| Every upgrade, starting in the Stampede | Six strong builds in 12 gardens each, 144 runs in all. The longest lasts 247 s, or 258 s with all the help. 15:00 is 420 s |
+
+**Three gardens were not enough.** The first test of the full game's strongest builds used gardens 1 to 3 and passed. Gardens 7 and 9 then lasted 571 and 560 s with no help, past the limit. The tests now use gardens 1, 7 and 9.
 
 **Two limits were loosened for the new weapons.** These are test limits, not PRD ones. Both used to cap the luckiest run that never moves: 240 s without help and 540 s with it. Now it only has to end before 15:00, as every run must (G6). In its place, without help, 27 of the 30 runs must end within 300 s.
 
@@ -125,7 +142,7 @@ These say the numbers are not broken. They do not say the game is fun.
 
 **Standing still pays.** With all the help on, about 460 s of it earns about 46 Clover, nearly as much as a first day's played run. It is slow and dull, so it is left alone for now.
 
-The run that lasted 604 s ended with four weapons and four charms, all at level 5. If the kids find that standing still works, start there.
+The run that lasts about 600 s ended with four weapons and four charms, all at level 5. If the kids find that standing still works, start there.
 
 The first version of grazing let a third of runs stand still for two minutes or more. Droppings now grow more slowly with the run, and Radish does not graze just after a hit.
 
@@ -145,6 +162,8 @@ The same test each time: a Galaxy S9+, the fullest build of the day, the Stamped
 Two things changed: only what the camera can see is drawn, and a shine setting that Unity kept switching back on is now off for good.
 
 **The last three rows play the same weapons**, so the gap between them is only how much one run differs from the next. Bones, an outline and a shadow for the bunny make no difference that shows.
+
+**The full-game weapons and charms have not been timed on the phone yet.**
 
 **The cause of the slow run is not known.** Switching things off one at a time inside a single run gave readings too close together to say which change mattered, and a warm phone may have played a part. If it comes back, compare two whole builds at the same battery temperature.
 

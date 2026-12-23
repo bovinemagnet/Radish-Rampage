@@ -267,6 +267,45 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0f, 0.22f, -0.3f), 0.18f, Swatch.Gold)
             .Save($"{Folder}/IconSecondBreakfast.asset");
 
+        private static Mesh SlipperySoap() => new Sculptor()
+            .Ball(Vector3.zero, new Vector3(0.95f, 0.3f, 0.6f), Swatch.Pink, 2)
+            .Ball(new Vector3(0f, 0.2f, 0f), new Vector3(0.55f, 0.16f, 0.32f), Swatch.White, 2)
+            .Ball(new Vector3(-0.7f, 0.45f, 0.1f), 0.24f, Swatch.Water).Ball(new Vector3(-0.35f, 0.72f, 0f), 0.16f, Swatch.White)
+            .Ball(new Vector3(0.65f, 0.5f, 0f), 0.19f, Swatch.White).Ball(new Vector3(0.9f, 0.75f, 0.1f), 0.13f, Swatch.Water)
+            .Save($"{Folder}/IconSlipperySoap.asset");
+
+        private static Mesh AngryCompost() => new Sculptor()
+            .Ball(new Vector3(0f, -0.35f, 0f), new Vector3(1f, 0.4f, 0.7f), Swatch.Mud, 2)
+            .Ball(new Vector3(0f, 0.05f, 0f), new Vector3(0.68f, 0.45f, 0.5f), Swatch.Mud, 2)
+            .Ball(new Vector3(-0.75f, -0.15f, 0.35f), 0.16f, Swatch.Leaf, 0).Ball(new Vector3(0.7f, -0.1f, 0.3f), 0.15f, Swatch.Carrot, 0)
+            .Ball(new Vector3(0.2f, 0.5f, 0.1f), 0.13f, Swatch.Red, 0)
+            .AngryFace(new Vector3(0f, 0.08f, 0.5f), 0.62f)
+            .At(new Vector3(-0.15f, 0.4f, 0f), new Vector3(0f, 0f, 18f)).Cone(Vector3.zero, 0.12f, 0f, 0.55f, Swatch.Pea, 4)
+            .Save($"{Folder}/IconAngryCompost.asset");
+
+        private static Mesh GiantSeeds() => new Sculptor()
+            .At(Vector3.zero, new Vector3(0f, 0f, 20f))
+            .Ball(new Vector3(0f, 0f, 0f), new Vector3(0.52f, 0.95f, 0.3f), Swatch.Cream, 2)
+            .Ball(new Vector3(0f, 0f, 0.13f), new Vector3(0.1f, 0.82f, 0.22f), Swatch.Black, 2)
+            .Ball(new Vector3(-0.27f, 0f, 0.08f), new Vector3(0.08f, 0.66f, 0.21f), Swatch.Black, 2)
+            .Ball(new Vector3(0.27f, 0f, 0.08f), new Vector3(0.08f, 0.66f, 0.21f), Swatch.Black, 2)
+            .Save($"{Folder}/IconGiantSeeds.asset");
+
+        /// <summary>Two carrots where there should be one.</summary>
+        private static Mesh ExtraHelping() => new Sculptor()
+            .Cone(new Vector3(0f, -0.75f, 0f), 0.6f, 0.95f, 0.3f, Swatch.White, 14)
+            .At(new Vector3(-0.3f, 0.6f, 0f), new Vector3(180f, 0f, 14f)).Cone(Vector3.zero, 0.27f, 0f, 1.2f, Swatch.Carrot, 7)
+            .At(new Vector3(0.3f, 0.6f, 0f), new Vector3(180f, 0f, -14f)).Cone(Vector3.zero, 0.27f, 0f, 1.2f, Swatch.Carrot, 7)
+            .At(new Vector3(-0.33f, 0.55f, 0f), new Vector3(0f, 0f, 14f)).Cone(Vector3.zero, 0.12f, 0f, 0.5f, Swatch.Leaf, 4)
+            .At(new Vector3(0.33f, 0.55f, 0f), new Vector3(0f, 0f, -14f)).Cone(Vector3.zero, 0.12f, 0f, 0.5f, Swatch.Leaf, 4)
+            .Save($"{Folder}/IconExtraHelping.asset");
+
+        private static Mesh SnoozeButton() => new Sculptor()
+            .Cone(new Vector3(0f, -0.4f, 0f), 0.95f, 0.8f, 0.4f, Swatch.Grey, 14)
+            .Cone(Vector3.zero, 0.6f, 0.6f, 0.14f, Swatch.Black, 14)
+            .Ball(new Vector3(0f, 0.12f, 0f), new Vector3(0.56f, 0.4f, 0.56f), Swatch.Red, 2)
+            .Save($"{Folder}/IconSnoozeButton.asset");
+
         /// <summary>The sole of a long rabbit's foot, toes up.</summary>
         private static Mesh LuckyFoot()
         {
@@ -309,6 +348,11 @@ namespace RadishRampage.EditorTools
                 "Alarm Clock" => (AlarmClock(), new Vector3(0f, 200f, 0f)),
                 "Spring Boots" => (SpringBoots(), new Vector3(5f, 115f, 0f)),
                 "Second Breakfast" => (SecondBreakfast(), new Vector3(-38f, 0f, 0f)),
+                "Slippery Soap" => (SlipperySoap(), new Vector3(-25f, 180f, 0f)),
+                "Angry Compost" => (AngryCompost(), new Vector3(-10f, 180f, 0f)),
+                "Giant Seeds" => (GiantSeeds(), new Vector3(0f, 195f, 0f)),
+                "Extra Helping" => (ExtraHelping(), new Vector3(-15f, 180f, 0f)),
+                "Snooze Button" => (SnoozeButton(), new Vector3(-30f, 180f, 0f)),
                 _ => throw new ArgumentException($"No icon is drawn for {name}")
             };
             return Photograph(name, mesh, material, turn);

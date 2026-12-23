@@ -14,6 +14,8 @@ namespace RadishRampage
         public float Travelled;
         public float Age;
         public int Serial;
+        /// <summary>Its own number. A serial can change on the way.</summary>
+        public int Throw;
         public int HitsLeft;
         public bool Returning;
         /// <summary>Thrown by something that was planted, not by Radish.</summary>
@@ -36,6 +38,7 @@ namespace RadishRampage
         private readonly float[] _ticks = new float[Loadout.SlotsPerKind];
         private readonly float[] _turns = new float[Loadout.SlotsPerKind];
         private readonly int[] _serials = new int[Loadout.SlotsPerKind];
+        private readonly float[] _spare = new float[Loadout.SlotsPerKind];
         private readonly List<Projectile> _projectiles = new List<Projectile>(128);
         private readonly List<Projectile> _toPop = new List<Projectile>();
         private readonly List<float2> _pops = new List<float2>();
@@ -59,11 +62,21 @@ namespace RadishRampage
             IReadOnlyList<HeldItem> held = run.Loadout.Weapons;
             for (int slot = 0; slot < held.Count; slot++)
             {
-                WeaponData weapon = _weapons[held[slot].Id];
-                WeaponStats stats = weapon.AtLevel(held[slot].Level);
+                WeaponBehaviour behaviour = _weapons[held[slot].Id].Behaviour;
+                WeaponStats stats = run.WeaponStats(slot);
                 _cooldowns[slot] -= dt * fireRate;
-                if (_cooldowns[slot] <= 0f && Fire(run, slot, weapon.Behaviour, stats)) _cooldowns[slot] = stats.Cooldown;
-                if (weapon.Behaviour == WeaponBehaviour.Trail) TickTrail(run, slot, stats, dt * fireRate);
+                if (_cooldowns[slot] <= 0f)
+                {
+                    // Part of an extra one is saved up towards the next throw, so every level of the charm counts.
+                    float extra = _spare[slot] + run.ExtraThrown;
+                    stats.Count += (int)extra;
+                    if (Fire(run, slot, behaviour, stats))
+                    {
+                        _cooldowns[slot] = stats.Cooldown;
+                        _spare[slot] = math.frac(extra);
+                    }
+                }
+                if (behaviour == WeaponBehaviour.Trail) TickTrail(run, slot, stats, dt * fireRate);
             }
 
             for (int i = _projectiles.Count - 1; i >= 0; i--)
@@ -76,8 +89,10 @@ namespace RadishRampage
 
             for (int slot = 0; slot < held.Count; slot++)
             {
-                WeaponData weapon = _weapons[held[slot].Id];
-                if (weapon.Behaviour == WeaponBehaviour.Orbit) Circle(run, slot, weapon.AtLevel(held[slot].Level), dt, fireRate);
+                if (_weapons[held[slot].Id].Behaviour != WeaponBehaviour.Orbit) continue;
+                WeaponStats stats = run.WeaponStats(slot);
+                stats.Count += (int)math.ceil(run.ExtraThrown);
+                Circle(run, slot, stats, dt, fireRate);
             }
         }
 
@@ -121,6 +136,13 @@ namespace RadishRampage
             switch (behaviour)
             {
                 case WeaponBehaviour.Trail:
+                    if (!run.Radish.Grounded) return false;
+                    // The first goes underfoot, and any more on either side of it.
+                    float2 aside = math.normalizesafe(run.Radish.Velocity.xz, new float2(0f, 1f)).yx * new float2(1f, -1f);
+                    for (int i = 0; i < stats.Count; i++)
+                        Leave(slot, stats, radish + aside * stats.Radius * 1.5f * ((i + 1) / 2) * (i % 2 == 0 ? -1f : 1f));
+                    return true;
+
                 case WeaponBehaviour.Plant:
                     if (!run.Radish.Grounded) return false;
                     Leave(slot, stats, radish);
@@ -159,14 +181,16 @@ namespace RadishRampage
             {
                 float angle = centre + math.radians(stats.Spread) * (i - (stats.Count - 1) * 0.5f);
                 math.sincos(angle, out float s, out float c);
+                int serial = run.NextSerial();
                 _projectiles.Add(new Projectile
                 {
                     Slot = slot,
+                    Throw = serial,
                     Stats = stats,
                     Position = from,
                     Velocity = new float2(s, c) * stats.Speed,
                     Radius = stats.Radius,
-                    Serial = run.NextSerial(),
+                    Serial = serial,
                     HitsLeft = stats.MaxHits,
                     NextTick = stats.Tick,
                     IsShot = isShot,

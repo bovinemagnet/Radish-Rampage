@@ -130,7 +130,12 @@ namespace RadishRampage.EditorTools
                 Charm("Spring Boots", garden, CharmStat.Binky, 0.1f, "Higher binkies"),
                 Charm("Second Breakfast", garden, CharmStat.Hearts, 1f, "One more heart"),
                 Charm("Lucky Foot", garden, CharmStat.ChestLuck, 8f, "Still attached. Better things in crates", 60),
-                Charm("Big Ears", garden, CharmStat.PickUp, 0.35f, "Collects crumbs from further away", 25)
+                Charm("Big Ears", garden, CharmStat.PickUp, 0.35f, "Collects crumbs from further away", 25),
+                Charm("Slippery Soap", garden, CharmStat.Slide, 0.15f, "Faster slides that knock vegetables over", 30, true),
+                Charm("Angry Compost", garden, CharmStat.Crowd, 0.1f, "More vegetables, so more crumbs", 35, true),
+                Charm("Giant Seeds", garden, CharmStat.Size, 0.1f, "Everything you throw is bigger", 50, true),
+                Charm("Extra Helping", garden, CharmStat.Extra, 0.4f, "Often throws one more", 80, true),
+                Charm("Snooze Button", garden, CharmStat.Snooze, 1f, "Get back up, once a run", 100, true)
             };
 
             EnemyData[] enemies =
@@ -238,7 +243,7 @@ namespace RadishRampage.EditorTools
             return weapon;
         }
 
-        private static CharmData Charm(string title, Material garden, CharmStat stat, float amount, string blurb, int price = 0)
+        private static CharmData Charm(string title, Material garden, CharmStat stat, float amount, string blurb, int price = 0, bool fullGame = false)
         {
             var charm = Load<CharmData>(title, c =>
             {
@@ -247,6 +252,7 @@ namespace RadishRampage.EditorTools
                 c.Stat = stat;
                 c.AmountPerLevel = amount;
                 c.Price = price;
+                c.FullGame = fullGame;
             });
             Fill(charm, () => charm.Icon, i => charm.Icon = i, () => GardenArt.Icon(title, garden));
             return charm;

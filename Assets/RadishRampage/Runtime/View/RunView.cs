@@ -260,7 +260,7 @@ namespace RadishRampage
         {
             RunEvents events = run.Events;
             if ((events & RunEvents.Hurt) != 0) _camera.Shake(0.7f);
-            if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke)) != 0) _camera.Shake(1f);
+            if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke | RunEvents.Snooze)) != 0) _camera.Shake(1f);
             if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
             if ((events & RunEvents.Twist) != 0) StartMoveRing(_driver.Content.Tuning.TwistRadius, 0f);
             if ((events & RunEvents.Plop) != 0) Burst(run.Radish.Position.xz, GrassColour, 5, 0.6f);

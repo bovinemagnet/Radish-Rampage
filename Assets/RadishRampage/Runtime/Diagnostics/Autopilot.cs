@@ -1,4 +1,5 @@
 #if UNITY_EDITOR || RADISH_BENCHMARK
+using System;
 using RadishRampage.Rules;
 using UnityEngine;
 
@@ -30,12 +31,20 @@ namespace RadishRampage
             _driver.Bot = new RunBot(_driver.Run) { SeekGateAt = length * 0.25f };
         }
 
-        /// <param name="firstWeapon">Where in the list of weapons to start filling the empty slots.</param>
-        public static void FillLoadout(Loadout loadout, RunContent content, int firstWeapon = 0)
+        /// <summary>Fills every slot with things at their best.</summary>
+        /// <param name="wanted">Titles to take first. Whatever is left over goes to the first things in the lists.</param>
+        public static void FillLoadout(Loadout loadout, RunContent content, params string[] wanted)
         {
             for (int level = 0; level < Loadout.MaxLevel; level++)
             {
-                for (int id = firstWeapon; id < content.Weapons.Length; id++)
+                for (int id = 0; id < content.Weapons.Length; id++)
+                    if (Array.IndexOf(wanted, content.Weapons[id].Title) >= 0 && loadout.CanTake(ItemKind.Weapon, id)) loadout.Take(ItemKind.Weapon, id);
+                for (int id = 0; id < content.Charms.Length; id++)
+                    if (Array.IndexOf(wanted, content.Charms[id].Title) >= 0 && loadout.CanTake(ItemKind.Charm, id)) loadout.Take(ItemKind.Charm, id);
+            }
+            for (int level = 0; level < Loadout.MaxLevel; level++)
+            {
+                for (int id = 0; id < content.Weapons.Length; id++)
                     if (loadout.CanTake(ItemKind.Weapon, id)) loadout.Take(ItemKind.Weapon, id);
                 for (int id = 0; id < content.Charms.Length; id++)
                     if (loadout.CanTake(ItemKind.Charm, id)) loadout.Take(ItemKind.Charm, id);

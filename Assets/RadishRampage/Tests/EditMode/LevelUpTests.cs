@@ -132,6 +132,9 @@ namespace RadishRampage.Tests
                 Assert.GreaterOrEqual(Difficulty.SpeedScale(t + 5, 480), Difficulty.SpeedScale(t, 480));
                 Assert.LessOrEqual(Difficulty.CrowdWanted(t, 480), Difficulty.MostEnemies);
             }
+            Assert.AreEqual(1f, Difficulty.PushLeft(480f, 480), "nothing changes until the Stampede");
+            Assert.AreEqual(0.5f, Difficulty.PushLeft(600f, 480), 0.001f);
+            Assert.AreEqual(0f, Difficulty.PushLeft(900f, 480), "and it is gone well before 15:00");
             Assert.IsFalse(Difficulty.IsStampede(479.9f, 480));
             Assert.IsTrue(Difficulty.IsStampede(480f, 480));
         }

@@ -41,6 +41,12 @@ namespace RadishRampage.Rules
         /// <summary>Hearts lost to one hit. Rises in the Stampede, so no build can stand in it for ever.</summary>
         public static int HeartsPerHit(float seconds, float runLength) => 1 + (int)(StampedeMinutes(seconds, runLength) / 2f);
 
+        /// <summary>
+        /// How far a weapon still shoves the crowd, from 1 down to 0. The vegetables dig their heels in over the
+        /// first four minutes of the Stampede. Otherwise enough weapons at once keep all of them stunned for good.
+        /// </summary>
+        public static float PushLeft(float seconds, float runLength) => 1f - Math.Min(1f, StampedeMinutes(seconds, runLength) / 4f);
+
         private static float StampedeMinutes(float seconds, float runLength) => Math.Max(0f, seconds - runLength) / 60f;
     }
 }
