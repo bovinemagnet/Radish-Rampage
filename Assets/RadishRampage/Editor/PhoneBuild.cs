@@ -22,22 +22,35 @@ namespace RadishRampage.EditorTools
         [MenuItem("Radish Rampage/Build Run benchmark for Android")]
         public static void AndroidRunBenchmark() => Android(SceneBuilder.RunScene, "Builds/radish-run-benchmark.apk", "RADISH_BENCHMARK");
 
+        /// <summary>Writes an Xcode project. Only putting it on a real iPhone needs an Apple developer account.</summary>
+        [MenuItem("Radish Rampage/Build Run for iPhone")]
+        public static void IPhoneRun()
+        {
+            // A thumb that swipes near an edge must not close the game. A second swipe still does.
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
+            Build(BuildTarget.iOS, BuildTargetGroup.iOS, SceneBuilder.RunScene, "Builds/radish-run-ios", "RADISH_FAMILY");
+        }
+
         private static void Android(string scene, string output, params string[] defines)
         {
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
+            Build(BuildTarget.Android, BuildTargetGroup.Android, scene, output, defines);
+        }
 
+        private static void Build(BuildTarget target, BuildTargetGroup group, string scene, string output, params string[] defines)
+        {
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { scene },
                 locationPathName = output,
-                target = BuildTarget.Android,
-                targetGroup = BuildTargetGroup.Android,
+                target = target,
+                targetGroup = group,
                 extraScriptingDefines = defines
             });
             if (report.summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException($"Android build {report.summary.result}: {report.summary.totalErrors} errors");
+                throw new BuildFailedException($"{target} build {report.summary.result}: {report.summary.totalErrors} errors");
         }
     }
 }

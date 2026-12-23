@@ -26,7 +26,7 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _grownUps;
+        private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _grownUps;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _bossName, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
@@ -37,6 +37,8 @@ namespace RadishRampage
         private bool _hatsShown;
         private Offer[] _shownOffers;
         private float _shownSince;
+        private const float HudMargin = 30f;
+
         private float _overSince = -1f;
         private float _bannerUntil;
         private int _heartsShown = -1;
@@ -47,6 +49,7 @@ namespace RadishRampage
             _root = GetComponent<UIDocument>().rootVisualElement;
             _root.pickingMode = PickingMode.Ignore;
             _hud = _root.Q("hud");
+            _hudRow = _hud.Q(className: "hud-row");
             _cards = _root.Q("cards");
             _title = _root.Q("title");
             _paused = _root.Q("paused");
@@ -124,6 +127,10 @@ namespace RadishRampage
             return open;
         }
 
+        /// <summary>How far in from each side the hearts and the score are drawn, to stay clear of a notch.</summary>
+        public static (float left, float right) HudMargins(Rect safe, float screenWidth, float panelWidth) =>
+            (math.max(HudMargin, safe.xMin * panelWidth / screenWidth), math.max(HudMargin, (screenWidth - safe.xMax) * panelWidth / screenWidth));
+
         private void OnClick(string button, Action action) => _root.Q<Button>(button).clicked += action;
 
         private void LateUpdate()
@@ -136,6 +143,10 @@ namespace RadishRampage
             _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders || _opened == _settings ? DisplayStyle.None : DisplayStyle.Flex;
             if (_driver.OnTitle) return;
 
+            // The phone can be turned round in the middle of a run.
+            (float left, float right) = HudMargins(Screen.safeArea, Screen.width, _root.layout.width);
+            _hudRow.style.marginLeft = left;
+            _hudRow.style.marginRight = right;
             UpdateHud(run);
             _arrows.Update(_driver, _camera);
             if (_showing == _cards && Time.unscaledTime - _shownSince >= CardLockSeconds) UnlockCards();
