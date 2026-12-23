@@ -22,6 +22,9 @@ namespace RadishRampage
         // Anything this near the camera hides Radish, and it is never near enough to her to matter.
         private const float CrowdTooNear = 3f;
         private const float CrowdFullSize = 5f;
+        // How big a thrown thing may be drawn beside Radish, and how much bigger for every metre away.
+        private const float SmallestThrown = 0.25f;
+        private const float GrowsPerMetre = 0.32f;
 
         private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
         private static readonly Color EarthColour = new Color(0.48f, 0.32f, 0.2f);
@@ -153,6 +156,8 @@ namespace RadishRampage
             float size = planted ? 1f : projectile.Radius;
             // A bin rolls away from Radish's feet, so with Giant Seeds it hits wider than it is drawn. Any bigger hides her.
             if (weapon.Behaviour == WeaponBehaviour.Roll) size = math.min(size, 1.05f);
+            // The same goes for anything big that is right beside her. It grows as it leaves.
+            if (!print && !planted) size = math.min(size, SmallestThrown + GrowsPerMetre * math.distance(p, ((float3)_driver.State.Position).xz));
             float heading = print ? p.x * 97f + p.y * 53f : math.degrees(math.atan2(projectile.Velocity.x, projectile.Velocity.y));
             Quaternion turn = Quaternion.Euler(0f, heading + (planted ? 0f : projectile.Age * weapon.Spin), 0f);
 

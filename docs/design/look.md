@@ -12,7 +12,7 @@
 | Everyone with a face has a dark edge, and nothing else does | A player sees at a glance who is alive |
 | Radish is the only white and radish-red thing on the lawn | Her scarf shows from behind, which is where the camera is |
 | Distant things fade to the colour of the horizon | It gives depth, and hides where the garden ends |
-| Nothing stands in front of Radish. Trees, vegetables and thrown things right by the camera shrink away | The crowd chases from behind, which is where the camera is |
+| Nothing stands in front of Radish. Trees, vegetables and thrown things right by the camera shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
 | Gold means "pick this up" | So no flower is yellow |
 
 ## Light
