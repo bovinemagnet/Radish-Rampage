@@ -153,7 +153,7 @@ With the full game, a button on the title screen changes the map, and the garden
 - A red ring shows where it will land. A second ring grows inside it, and fills it as the splat comes down.
 - There are never more than 3 in the air, however many Tomatoes there are. Keeping on the move is always enough.
 
-**Aubergine Knights** carry a saucepan lid. It stops 80% of the damage from weapons, and all of their push, on the side the Knight is facing. There are three ways round it:
+**Aubergine Knights** carry a saucepan lid. It stops 80% of the damage from weapons on the side the Knight is facing. It does not stop their push: he still slides back, and the lid is knocked aside for 0.18 s. There are three ways round it:
 
 - Hit him from behind. Planted things and carrots on their way back do it by themselves.
 - Radish's own moves are not stopped at all: the twist, the thump, the droppings and, with soap, the slide.
@@ -216,7 +216,7 @@ So the Canyon is about as hard as the Allotment. With only Spuds there it was ea
 
 In a few gardens the bot stands about on the way to the gate for a minute or more, so a person may do better. That is no hiding place: the crowd comes for her there, and overruns her about two minutes into the Stampede.
 
-**The Ride-On Mower turns no more than 100 degrees in a second.** It goes the way it is facing, so it has to drive round in a bend to come back, and the safe place is behind it. Everybody else turns at once.
+**The Ride-On Mower turns no more than 130 degrees in a second.** When it follows Radish it goes the way it is facing, in a bend. Between passes it stops and turns right round on the spot, which takes 1.4 s, so the safe place is behind it. Everybody else turns at once.
 
 **A tunnel does not hide Radish from the Ferret.** Everybody else looks for her at the hole, but he hears where she really is.
 

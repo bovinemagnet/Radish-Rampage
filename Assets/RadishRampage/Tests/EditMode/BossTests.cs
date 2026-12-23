@@ -265,6 +265,30 @@ namespace RadishRampage.Tests
             Assert.Greater(math.distance(mower.Position, behind), math.distance(from, behind));
         }
 
+        /// <summary>It has gone right past her each time, so it needs long enough to turn all the way round.</summary>
+        [Test]
+        public void TheRideOnMowerMowsUpAndDownTheSameLine()
+        {
+            BossStats stats = _content.Maps.SelectMany(map => map.Bosses).Single(boss => boss.name == "The Ride-On Mower").Stats;
+            using HeightField ground = Flat();
+            var mower = new Boss(stats, float2.zero, 100f, 100f);
+            var radish = new float2(0f, 10f);
+            var ways = new List<float2>();
+            BossMood last = mower.Mood;
+            while (mower.Mood != BossMood.Dizzy)
+            {
+                mower.Step(ground, radish, 0f, 1f, Dt);
+                if (mower.Mood == BossMood.Act && last != BossMood.Act)
+                {
+                    Assert.Greater(math.dot(mower.Heading, math.normalize(radish - mower.Position)), 0.99f, $"pass {ways.Count + 1} is not aimed at her");
+                    ways.Add(mower.Heading);
+                }
+                last = mower.Mood;
+            }
+            Assert.AreEqual(stats.Moves[0].Times, ways.Count);
+            for (int i = 1; i < ways.Count; i++) Assert.Less(math.dot(ways[i], ways[i - 1]), -0.95f, "up, then down");
+        }
+
         [Test]
         public void ASavedRunKeepsItsBoss()
         {

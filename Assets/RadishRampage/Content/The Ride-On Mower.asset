@@ -26,7 +26,7 @@ MonoBehaviour:
     Health: 2500
     Radius: 1.6
     Speed: 5
-    TurnSpeed: 100
+    TurnSpeed: 130
     StalkSeconds: 1.6
     RingSpeed: 9
     RingReach: 9
@@ -39,7 +39,7 @@ MonoBehaviour:
       Zigzag: 0
       Reach: 0
       Times: 4
-      AgainSeconds: 1.2
+      AgainSeconds: 1.6
       SkidSeconds: 0.4
       DizzySeconds: 2.2
       Ready: {fileID: 4300000, guid: f23b152d198294b0fa5ba271a1778950, type: 2}

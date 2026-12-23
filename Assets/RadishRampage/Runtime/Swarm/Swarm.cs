@@ -402,18 +402,16 @@ namespace RadishRampage
                 DamageBySource[hit.Source] += math.min(damage, Health[enemy]);
                 Health[enemy] -= damage;
                 if (clang) Clanged[0] = true;
-                else Reel(hit, enemy, away);
-                if (Health[enemy] <= 0f)
-                    Defeated.Add(new Defeat { Index = enemy, Kind = Kinds[enemy], Position = Positions[enemy] });
-            }
-
-            private void Reel(in HitCircle hit, int enemy, float2 away)
-            {
+                // A shield is no help against a shove. If it were, a row of them would walk through everything Radish throws.
                 Hurt[enemy] = HurtSeconds;
                 Stun[enemy] = math.max(Stun[enemy], math.max(hit.Stun, hit.Push > 0f ? HurtSeconds : 0f));
-                if (hit.Push <= 0f) return;
-                float2 direction = math.lengthsq(hit.PushDirection) > 0f ? hit.PushDirection : math.normalizesafe(away, new float2(0f, 1f));
-                Velocities[enemy] = direction * hit.Push;
+                if (hit.Push > 0f)
+                {
+                    float2 direction = math.lengthsq(hit.PushDirection) > 0f ? hit.PushDirection : math.normalizesafe(away, new float2(0f, 1f));
+                    Velocities[enemy] = direction * hit.Push;
+                }
+                if (Health[enemy] <= 0f)
+                    Defeated.Add(new Defeat { Index = enemy, Kind = Kinds[enemy], Position = Positions[enemy] });
             }
 
             private bool AnyoneTouching()

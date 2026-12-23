@@ -552,10 +552,10 @@ namespace RadishRampage.EditorTools
                 b.Steps = new Mesh[2];
                 b.Stats = new BossStats
                 {
-                    Health = 2500f, Radius = 1.6f, Speed = 5f, TurnSpeed = 100f, StalkSeconds = 1.6f, RingSpeed = 9f, RingReach = 9f, Crumbs = 60,
+                    Health = 2500f, Radius = 1.6f, Speed = 5f, TurnSpeed = 130f, StalkSeconds = 1.6f, RingSpeed = 9f, RingReach = 9f, Crumbs = 60,
                     Moves = new[]
                     {
-                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 1.3f, Seconds = 1.7f, Speed = 14f, Times = 4, AgainSeconds = 1.2f, SkidSeconds = 0.4f, DizzySeconds = 2.2f },
+                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 1.3f, Seconds = 1.7f, Speed = 14f, Times = 4, AgainSeconds = 1.6f, SkidSeconds = 0.4f, DizzySeconds = 2.2f },
                         new BossMove { Trick = BossTrick.Bark, WindUpSeconds = 0.9f, Seconds = 0.9f, Times = 2, AgainSeconds = 0.6f, DizzySeconds = 1.6f }
                     }
                 };

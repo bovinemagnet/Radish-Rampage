@@ -151,8 +151,7 @@ namespace RadishRampage.Tests
             swarm.Hits.Clear();
             Step(swarm, ground);
             Assert.IsFalse(swarm.Clanged, "once for each time");
-            if (clanged) Assert.AreEqual(20f, swarm.Positions[0].x, 1e-2f, "he stands his ground");
-            else Assert.Greater(math.abs(swarm.Positions[0].x - 20f), 0.1f);
+            Assert.Greater(math.abs(swarm.Positions[0].x - 20f), 0.1f, "a shield is no help against a shove");
             return left;
         }
 
