@@ -5,17 +5,19 @@ using UnityEngine.UIElements;
 
 namespace RadishRampage
 {
-    /// <summary>Arrows at the edge of the screen that point at the boss, his gate, and leeks about to charge.</summary>
+    /// <summary>Arrows at the edge of the screen: the boss, his gate, leeks about to charge, and the nearest crate.</summary>
     internal sealed class ThreatArrows
     {
         private const int MostLeeks = 5;
         private const float LeekDistance = 14f;
+        private const float ChestDistance = 45f;
         private const float Edge = 0.06f;
         /// <summary>Share of the run spent exploring before the gate is given away.</summary>
         private const float GateHint = 0.25f;
 
         private static readonly Color BossColour = new Color(1f, 0.3f, 0.25f);
         private static readonly Color GateColour = new Color(1f, 0.82f, 0.25f);
+        private static readonly Color ChestColour = new Color(1f, 1f, 1f, 0.75f);
         private static readonly Color LeekColour = new Color(1f, 0.6f, 0.2f);
 
         private readonly VisualElement _layer;
@@ -39,6 +41,8 @@ namespace RadishRampage
                 if (run.Boss != null && !run.BossBeaten) Point(camera, run.Boss.Position, height, BossColour);
                 if (!run.GateOpen && run.Clock > run.Length * GateHint) Point(camera, run.Gate, height, GateColour);
 
+                PointAtNearestChest(camera, run, height);
+
                 int leeks = 0;
                 for (int i = 0; i < run.Swarm.Count && leeks < MostLeeks; i++)
                 {
@@ -49,6 +53,20 @@ namespace RadishRampage
                 }
             }
             for (int i = _used; i < _arrows.Count; i++) _arrows[i].style.display = DisplayStyle.None;
+        }
+
+        private void PointAtNearestChest(Camera camera, Run run, float height)
+        {
+            float best = ChestDistance;
+            int nearest = -1;
+            for (int i = 0; i < run.Map.Chests.Length; i++)
+            {
+                float distance = math.distance(run.Map.Chests[i], run.Radish.Position.xz);
+                if (run.IsChestOpen(i) || distance >= best) continue;
+                best = distance;
+                nearest = i;
+            }
+            if (nearest >= 0) Point(camera, run.Map.Chests[nearest], height, ChestColour);
         }
 
         /// <summary>Adds an arrow, unless the target can already be seen.</summary>

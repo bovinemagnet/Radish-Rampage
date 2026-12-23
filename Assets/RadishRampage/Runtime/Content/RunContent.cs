@@ -19,6 +19,8 @@ namespace RadishRampage
         public float TwistPush;
         [Tooltip("Seconds of stillness before a Loaf starts to heal.")] public float LoafDelay;
         [Tooltip("Seconds of Loaf for each heart.")] public float LoafSecondsPerHeart;
+        public float ShrineRadius;
+        [Tooltip("Seconds inside a shrine's ring before it wakes.")] public float ShrineSeconds;
 
         public static RunTuning Default => new RunTuning
         {
@@ -34,7 +36,9 @@ namespace RadishRampage
             TwistDamage = 5f,
             TwistPush = 16f,
             LoafDelay = 2f,
-            LoafSecondsPerHeart = 3f
+            LoafSecondsPerHeart = 3f,
+            ShrineRadius = 3f,
+            ShrineSeconds = 2f
         };
     }
 
@@ -46,6 +50,7 @@ namespace RadishRampage
         public CharmData[] Charms;
         public EnemyData[] Enemies;
         public BossData Boss;
+        public MapData Map;
         public RabbitTuning Rabbit = RabbitTuning.Default;
         public RunTuning Tuning = RunTuning.Default;
     }

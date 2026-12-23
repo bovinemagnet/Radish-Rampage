@@ -119,7 +119,7 @@ namespace RadishRampage
         private void DealCards(Run run)
         {
             _shownOffers = run.Offers;
-            _cardsTitle.text = $"Level {run.Experience.Level}!";
+            _cardsTitle.text = run.ShrineCards ? "The scarecrow owes you one!" : $"Level {run.Experience.Level}!";
             _cardRow.Clear();
             for (int i = 0; i < run.Offers.Length; i++)
             {
@@ -233,8 +233,8 @@ namespace RadishRampage
 
             ShowHearts(run);
             ShowItems(run);
-            if (_driver.Stepped) Announce(run.Events);
-            _banner.EnableInClassList("banner-shown", Time.unscaledTime < _bannerUntil);
+            if (_driver.Stepped) Announce(run);
+            _banner.EnableInClassList("banner-shown", _driver.Moving && Time.unscaledTime < _bannerUntil);
         }
 
         private void ShowHearts(Run run)
@@ -275,10 +275,21 @@ namespace RadishRampage
             _items.Add(item);
         }
 
-        private void Announce(RunEvents events)
+        private void Announce(Run run)
         {
+            RunEvents events = run.Events;
             if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
             else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
+            else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");
+            else if ((events & RunEvents.ChestOpened) != 0) Banner(Describe(run.LastFind));
+        }
+
+        private string Describe(in Find find)
+        {
+            if (find.Kind == FindKind.Crumbs) return "A crate of crumbs!";
+            if (find.Kind == FindKind.Hearts) return "A snack! Two hearts";
+            string name = find.Offer.Kind == ItemKind.Weapon ? _driver.Content.Weapons[find.Offer.Id].Title : _driver.Content.Charms[find.Offer.Id].Title;
+            return find.Offer.NextLevel == 1 ? $"You found {name}!" : $"{name} is now level {find.Offer.NextLevel}";
         }
 
         private void Banner(string text)

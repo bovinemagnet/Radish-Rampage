@@ -23,6 +23,8 @@ namespace RadishRampage.Rules
     public static class LevelUps
     {
         public const int Choices = 3;
+        /// <summary>Shrine cards count as levels from here up, so they never share a level's rolls.</summary>
+        public const int FirstShrine = 500;
 
         // Every level-up has a stream of its own, so nothing else in a run can disturb the choices.
         private const ulong FirstStream = 1000;
@@ -44,6 +46,15 @@ namespace RadishRampage.Rules
             for (int card = 0; card < Choices; card++)
                 offers[card] = pool.Count > 0 ? Draw(pool, ref random) : new Offer { Treat = (Treat)(card + 1) };
             return offers;
+        }
+
+        /// <summary>Picks one new thing or upgrade, or a treat when everything is at its best.</summary>
+        public static Offer RollOne(ref SeededRandom random, Loadout loadout, int weaponCount, int charmCount)
+        {
+            var pool = new List<Offer>();
+            Collect(pool, loadout, ItemKind.Weapon, weaponCount);
+            Collect(pool, loadout, ItemKind.Charm, charmCount);
+            return pool.Count > 0 ? Draw(pool, ref random) : new Offer { Treat = Treat.Nibble };
         }
 
         private static void Collect(List<Offer> pool, Loadout loadout, ItemKind kind, int count)

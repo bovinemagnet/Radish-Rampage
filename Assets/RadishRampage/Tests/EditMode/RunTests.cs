@@ -2,7 +2,6 @@ using System.Linq;
 using NUnit.Framework;
 using RadishRampage.EditorTools;
 using RadishRampage.Rules;
-using Unity.Collections;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
@@ -12,18 +11,13 @@ namespace RadishRampage.Tests
     /// <summary>Plays the real content, so these fail when someone changes a number too far.</summary>
     public class RunTests
     {
-        private HeightField _ground;
         private RunContent _content;
 
         [OneTimeSetUp]
         public void Load()
         {
-            _ground = GreyHill.Build(Allocator.Persistent);
             _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
         }
-
-        [OneTimeTearDown]
-        public void Unload() => _ground.Dispose();
 
         [Test]
         public void TheShippedContentHasNoProblems() => CollectionAssert.IsEmpty(ContentCheck.Problems(_content));
@@ -42,8 +36,9 @@ namespace RadishRampage.Tests
         [Test]
         public void G1_AStickOnlyPlayerClearsTheFirstWave([Values(1, 2, 3)] int seed)
         {
-            using var run = new Run(_content, _ground, (ulong)seed, Run.FullLength);
-            new RunBot(run, _ground) { UsesButtons = false }.PlayUntil(() => run.Defeats >= 14, 60f);
+            using var run = new Run(_content, (ulong)seed, Run.FullLength);
+            using var bot = new RunBot(run) { UsesButtons = false };
+            bot.PlayUntil(() => run.Defeats >= 14, 60f);
 
             Assert.GreaterOrEqual(run.Defeats, 14);
             Assert.Greater(run.Hearts, 0);
@@ -52,8 +47,8 @@ namespace RadishRampage.Tests
         [Test]
         public void G2_NothingMovesWhileACardIsOpen()
         {
-            using var run = new Run(_content, _ground, 4, Run.FullLength);
-            var bot = new RunBot(run, _ground);
+            using var run = new Run(_content, 4, Run.FullLength);
+            using var bot = new RunBot(run);
             // Long enough that retuning the numbers cannot break this.
             bot.PlayUntil(() => run.Phase == RunPhase.Choosing, 300f);
             Assert.AreEqual(RunPhase.Choosing, run.Phase);
@@ -73,27 +68,15 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G5_TheGateCanBeReachedOnAThousandSeeds()
-        {
-            using var flow = new FlowField(_ground, SwarmTuning.Default.MaxClimb, Allocator.Persistent);
-            flow.Aim(GreyHill.Start).Execute();
-            for (ulong seed = 0; seed < 1000; seed += 1)
-            {
-                using var run = new Run(_content, _ground, seed, Run.FullLength);
-                int cell = flow.CellAt(run.Gate);
-                Assert.IsTrue(!flow.IsBlocked(cell) && flow.IsReachable(cell), $"seed {seed}");
-                Assert.Greater(math.distance(run.Gate, GreyHill.Start), 40f);
-            }
-        }
-
-        [Test]
         public void G6_TheStrongestBuildCannotOutlastTheStampede([Values(1, 2, 3)] int seed)
         {
             // A one-second run puts the Stampede at the start, where 15:00 on the clock is 7 minutes in.
-            using var run = new Run(_content, _ground, (ulong)seed, 1f);
+            using var run = new Run(_content, (ulong)seed, 1f);
             Autopilot.FillLoadout(run.Loadout, _content);
 
-            new RunBot(run, _ground).PlayUntil(() => run.Phase == RunPhase.Over, 430f);
+            using var bot = new RunBot(run);
+
+            bot.PlayUntil(() => run.Phase == RunPhase.Over, 430f);
 
             TestContext.WriteLine($"seed {seed}: flopped {run.Clock:0} s into the Stampede, {run.Defeats} splats");
             Assert.AreEqual(RunPhase.Over, run.Phase);
@@ -112,9 +95,10 @@ namespace RadishRampage.Tests
             bigger.Enemies = _content.Enemies.Append(parsnip).ToArray();
             CollectionAssert.IsEmpty(ContentCheck.Problems(bigger));
 
-            using var run = new Run(bigger, _ground, 1, Run.FullLength);
+            using var run = new Run(bigger, 1, Run.FullLength);
             int kind = bigger.Enemies.Length - 1, splats = 0;
-            new RunBot(run, _ground).PlayUntil(() =>
+            using var bot = new RunBot(run);
+            bot.PlayUntil(() =>
             {
                 foreach (Splat splat in run.Splats)
                     if (splat.Kind == kind) splats++;
@@ -124,9 +108,32 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void NobodyCanHideOnTopOfARock()
+        {
+            using var map = new GardenMap(_content.Map.Lay(3));
+            int perches = 0;
+            for (float z = -63f; z <= 63f; z += 1f)
+            {
+                for (float x = -63f; x <= 63f; x += 1f)
+                {
+                    RabbitState radish = RabbitMotor.Spawn(map.Ground, new float2(x, z));
+                    if (!map.TryFindWayOff(radish.Position, out _)) continue;
+                    perches++;
+                    for (int i = 0; i < 90; i++)
+                    {
+                        RabbitMotor.Step(ref radish, default, RabbitTuning.Default, map.Ground, 1f / 60f);
+                        if (radish.Grounded && map.TryFindWayOff(radish.Position, out float2 off)) RabbitMotor.Tumble(ref radish, off - radish.Position.xz);
+                    }
+                    Assert.IsFalse(radish.Grounded && map.TryFindWayOff(radish.Position, out _), $"still perched after starting at {x}, {z}");
+                }
+            }
+            Assert.Greater(perches, 50);
+        }
+
+        [Test]
         public void StandingStillLosesTheRun()
         {
-            using var run = new Run(_content, _ground, 1, Run.FullLength);
+            using var run = new Run(_content, 1, Run.FullLength);
             for (float t = 0f; t < 180f && run.Phase != RunPhase.Over; t += RunBot.Dt)
             {
                 if (run.Phase == RunPhase.Choosing) run.Choose(0);
@@ -137,11 +144,52 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void G7_ChestsGiveThingsAndOnlyOnce()
+        {
+            RunContent sleepy = Object.Instantiate(_content);
+            sleepy.Enemies = System.Array.ConvertAll(_content.Enemies, Object.Instantiate);
+            foreach (EnemyData enemy in sleepy.Enemies) enemy.Stats.Speed = 0.1f;
+            sleepy.Tuning.Hearts = 50;
+            using var run = new Run(sleepy, 5, Run.FullLength);
+            int opened = 0;
+            using var bot = new RunBot(run);
+            bot.PlayUntil(() =>
+            {
+                if ((run.Events & RunEvents.ChestOpened) != 0) opened++;
+                return opened == 3;
+            }, 200f);
+
+            Assert.AreEqual(3, opened);
+            Assert.AreEqual(3, Enumerable.Range(0, run.Map.Chests.Length).Count(run.IsChestOpen));
+        }
+
+        [Test]
+        public void G7_AShrineSendsACrowdAndGivesACard()
+        {
+            RunContent calm = Object.Instantiate(_content);
+            calm.Tuning.SafeSeconds = 1000f;
+            calm.Tuning.ShrineRadius = 200f;
+            using var run = new Run(calm, 5, Run.FullLength);
+            int before = 0;
+            while (run.Phase == RunPhase.Playing && run.Clock < 5f)
+            {
+                before = run.Swarm.Count;
+                run.Step(default, RunBot.Dt);
+            }
+
+            Assert.AreEqual(RunPhase.Choosing, run.Phase);
+            Assert.IsTrue(run.ShrineCards);
+            Assert.Greater(run.Swarm.Count, before + 10);
+            for (int i = 0; i < run.Map.Shrines.Length; i++) run.Choose(0);
+            Assert.AreEqual(RunPhase.Playing, run.Phase);
+        }
+
+        [Test]
         public void LoafingHeals()
         {
             RunContent calm = Object.Instantiate(_content);
             calm.Tuning.SafeSeconds = 1000f;
-            using var run = new Run(calm, _ground, 1, Run.FullLength);
+            using var run = new Run(calm, 1, Run.FullLength);
             bool hurt = false, healed = false;
             for (float t = 0f; t < 60f && !healed; t += RunBot.Dt)
             {
@@ -157,7 +205,7 @@ namespace RadishRampage.Tests
         [Test]
         public void ThumpStunsTheCrowdThenRechargesFromDefeats()
         {
-            using var run = new Run(_content, _ground, 2, Run.FullLength);
+            using var run = new Run(_content, 2, Run.FullLength);
             Assert.AreEqual(1f, run.ThumpCharge);
             run.Step(new RunInput { Thump = true }, RunBot.Dt);
             Assert.IsTrue((run.Events & RunEvents.Thump) != 0);
@@ -166,7 +214,9 @@ namespace RadishRampage.Tests
             run.Step(new RunInput { Thump = true }, RunBot.Dt);
             Assert.IsTrue((run.Events & RunEvents.Thump) == 0);
 
-            new RunBot(run, _ground) { UsesButtons = false }.PlayUntil(() => run.Defeats >= _content.Tuning.ThumpDefeats, 120f);
+            using var bot = new RunBot(run) { UsesButtons = false };
+
+            bot.PlayUntil(() => run.Defeats >= _content.Tuning.ThumpDefeats, 120f);
             Assert.AreEqual(1f, run.ThumpCharge, 1e-3f);
         }
 
@@ -177,8 +227,9 @@ namespace RadishRampage.Tests
             easy.Boss = Object.Instantiate(_content.Boss);
             easy.Boss.Stats.Health = 60f;
             easy.Tuning.Hearts = 60;
-            using var run = new Run(easy, _ground, 3, Run.FullLength);
-            new RunBot(run, _ground) { SeekGateAt = 0f }.PlayUntil(() => run.Phase == RunPhase.Won, 150f);
+            using var run = new Run(easy, 3, Run.FullLength);
+            using var bot = new RunBot(run) { SeekGateAt = 0f };
+            bot.PlayUntil(() => run.Phase == RunPhase.Won, 150f);
 
             Assert.AreEqual(RunPhase.Won, run.Phase);
             Assert.IsTrue(run.BossBeaten);
@@ -190,8 +241,8 @@ namespace RadishRampage.Tests
         public void WholeRunsEndBetweenOneAndFifteenMinutes([Values(1, 2, 3, 4, 5, 6)] int seed)
         {
             // Whether it is fun is for the children to say. This only catches runs that are broken.
-            using var run = new Run(_content, _ground, (ulong)seed, Run.FullLength);
-            var bot = new RunBot(run, _ground) { SeekGateAt = 300f };
+            using var run = new Run(_content, (ulong)seed, Run.FullLength);
+            using var bot = new RunBot(run) { SeekGateAt = 300f };
             string line = "";
             for (int minute = 1; minute <= 15 && run.Phase != RunPhase.Over; minute++)
             {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RadishRampage.Rules;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -65,6 +66,15 @@ namespace RadishRampage.EditorTools
                         e, "charges, so every charge number must be above 0");
             }
 
+            Need(content.Map != null, content, "has no map");
+            if (content.Map != null)
+            {
+                Named(content.Map, content.Map.Title, "-");
+                CheckPiece(content.Map.Start, true);
+                Need(content.Map.Pieces.Length > 0, content.Map, "needs at least one piece");
+                foreach (MapPieceData piece in content.Map.Pieces) CheckPiece(piece, false);
+            }
+
             Need(content.Boss != null, content, "has no boss");
             if (content.Boss != null)
             {
@@ -73,6 +83,29 @@ namespace RadishRampage.EditorTools
                 Need(content.Boss.Stats.Health > 0f && content.Boss.Stats.Radius > 0f, content.Boss, "needs health and radius above 0");
             }
             return problems;
+
+            void CheckPiece(MapPieceData piece, bool isStart)
+            {
+                Need(piece != null, content.Map, "has an empty piece slot");
+                if (piece == null) return;
+                if (!MapPiece.TryRead(piece.Drawing, isStart, out MapPiece read, out string problem)) Need(false, piece, problem);
+                else if (!isStart) CheckMarks(piece, read);
+            }
+
+            // The drawing may join up on paper and still be too steep once the ground is smoothed.
+            void CheckMarks(MapPieceData piece, MapPiece read)
+            {
+                if (content.Map.Start == null || !MapPiece.TryRead(content.Map.Start.Drawing, true, out MapPiece start, out _)) return;
+                var steep = new SortedSet<char>();
+                for (ulong seed = 0; seed < 6; seed++)
+                {
+                    using var map = new GardenMap(MapLayout.Build(start, new[] { read }, seed));
+                    if (map.Chests.Any(map.IsOutOfReach)) steep.Add('c');
+                    if (map.Shrines.Any(map.IsOutOfReach)) steep.Add('s');
+                    if (map.IsOutOfReach(map.Gate)) steep.Add('g');
+                }
+                foreach (char mark in steep) Need(false, piece, $"the ground at '{mark}' is too steep. Give it neighbours of about the same height");
+            }
 
             void Named(Object owner, string title, string blurb) =>
                 Need(!string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(blurb), owner, "has no name or description");

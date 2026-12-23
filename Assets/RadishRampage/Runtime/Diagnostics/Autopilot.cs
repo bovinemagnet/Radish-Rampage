@@ -26,7 +26,8 @@ namespace RadishRampage
         {
             _driver.Play(length);
             if (fullBuild) FillLoadout(_driver.Run.Loadout, _driver.Content);
-            _driver.Bot = new RunBot(_driver.Run, _driver.Ground) { SeekGateAt = length * 0.25f };
+            _driver.Bot?.Dispose();
+            _driver.Bot = new RunBot(_driver.Run) { SeekGateAt = length * 0.25f };
         }
 
         public static void FillLoadout(Loadout loadout, RunContent content)
@@ -47,7 +48,11 @@ namespace RadishRampage
             if (_choosing >= CardSeconds) _driver.Run.Choose(_driver.Bot.PickCard());
         }
 
-        private void OnDestroy() => _driver.Bot = null;
+        private void OnDestroy()
+        {
+            _driver.Bot.Dispose();
+            _driver.Bot = null;
+        }
     }
 }
 #endif

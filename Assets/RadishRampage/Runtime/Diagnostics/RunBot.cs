@@ -1,12 +1,14 @@
 #if UNITY_EDITOR || RADISH_BENCHMARK
 using System;
 using RadishRampage.Rules;
+using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 
 namespace RadishRampage
 {
     /// <summary>Plays a run roughly like a careful person: runs from crowds, eats crumbs, picks upgrades.</summary>
-    public sealed class RunBot
+    public sealed class RunBot : IDisposable
     {
         public const float Dt = 1f / 30f;
         private const int Directions = 16;
@@ -15,7 +17,9 @@ namespace RadishRampage
         private readonly Run _run;
         private readonly HeightField _ground;
         private float2 _heading = new float2(0f, 1f);
-        private float2 _toCrumb;
+        private readonly FlowField _path;
+        private int _aimedAt = -1;
+        private float2 _toGoal;
         private int _press;
 
         /// <summary>When to walk into the boss gate, in seconds.</summary>
@@ -25,11 +29,14 @@ namespace RadishRampage
         /// <summary>What hurt Radish, in order: a letter for the nearest enemy's name, or B for the boss.</summary>
         public string Hurts { get; private set; } = "";
 
-        public RunBot(Run run, in HeightField ground)
+        public RunBot(Run run)
         {
             _run = run;
-            _ground = ground;
+            _ground = run.Map.Ground;
+            _path = new FlowField(_ground, SwarmTuning.Default.MaxClimb, Allocator.Persistent);
         }
+
+        public void Dispose() => _path.Dispose();
 
         public void PlayUntil(Func<bool> done, float mostSeconds)
         {
@@ -77,7 +84,7 @@ namespace RadishRampage
         public RunInput Think()
         {
             float2 radish = _run.Radish.Position.xz;
-            _toCrumb = TowardsNearestCrumb(radish);
+            _toGoal = TowardsGoal(radish);
             float bestScore = float.MinValue;
             float2 best = _heading;
             for (int i = 0; i < Directions; i++)
@@ -102,18 +109,41 @@ namespace RadishRampage
             return new RunInput { Move = best, ButtonHeld = _press > 0, Thump = UsesButtons && close >= 8 };
         }
 
-        private float2 TowardsNearestCrumb(float2 radish)
+        private bool SeekingGate => !_run.GateOpen && _run.Clock > SeekGateAt;
+
+        /// <summary>Which way to walk, round rocks and walls, to whatever is wanted most.</summary>
+        private float2 TowardsGoal(float2 radish)
         {
-            float2 nearest = float2.zero;
+            float2 goal = SeekingGate ? _run.Gate : NearestTreat(radish);
+            if (_path.CellAt(goal) != _aimedAt)
+            {
+                _aimedAt = _path.CellAt(goal);
+                _path.Aim(goal).Run();
+            }
+            return _path.DirectionFrom(radish, goal);
+        }
+
+        private float2 NearestTreat(float2 radish)
+        {
+            float2 nearest = radish;
             float best = 40f;
             foreach (Crumb crumb in _run.Crumbs)
             {
                 float distance = math.distance(crumb.Position, radish);
                 if (distance >= best) continue;
                 best = distance;
-                nearest = crumb.Position - radish;
+                nearest = crumb.Position;
             }
-            return math.normalizesafe(nearest);
+
+            // Chests are worth a longer walk.
+            for (int i = 0; i < _run.Map.Chests.Length; i++)
+            {
+                float distance = math.distance(_run.Map.Chests[i], radish) * 0.5f;
+                if (_run.IsChestOpen(i) || distance >= best) continue;
+                best = distance;
+                nearest = _run.Map.Chests[i];
+            }
+            return nearest;
         }
 
         private float Score(float2 radish, float2 direction)
@@ -147,16 +177,12 @@ namespace RadishRampage
                 if (distance < 7f) score -= (7f - distance) * 0.8f;
                 if (distance > 12f) score -= (distance - 12f) * 0.1f;
             }
-            else if (!_run.GateOpen && _run.Clock > SeekGateAt)
-            {
-                score += math.dot(direction, math.normalizesafe(_run.Gate - radish)) * 2.5f;
-            }
 
-            // Turn back for crumbs rather than running laps.
-            score += math.dot(direction, _toCrumb) * 0.6f;
+            score += math.dot(direction, _toGoal) * (SeekingGate ? 2.5f : 0.6f);
 
             float edge = _ground.HalfSize - 14f - math.cmax(math.abs(far));
-            if (edge < 0f) score += edge * 0.8f;
+            // Keep off the fence, unless the way to something good runs along it.
+            if (edge < 0f && math.dot(direction, _toGoal) < 0.7f) score += edge * 0.8f;
             if (math.length(_ground.Gradient(near)) > 1f) score -= 4f;
             return score;
         }

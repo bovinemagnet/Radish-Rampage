@@ -184,15 +184,16 @@ namespace RadishRampage
         /// <summary>Starts one step. Complete the handle before touching anything else here.</summary>
         /// <param name="radish">Where Radish is.</param>
         /// <param name="radishAir">Her height above the ground, so she can jump over the crowd.</param>
-        public JobHandle Schedule(in HeightField ground, float3 radish, float radishAir, float speedScale, float dt)
+        /// <param name="meetAt">Where the crowd heads for when Radish herself stands somewhere too tight to aim at.</param>
+        public JobHandle Schedule(in HeightField ground, float3 radish, float radishAir, float speedScale, float dt, float2? meetAt = null)
         {
             _time += dt;
             float2 target = radish.xz;
             JobHandle ready = default;
-            int cell = _flow.CellAt(target);
+            int cell = _flow.CellAt(meetAt ?? target);
             if (cell != _aimedAt)
             {
-                ready = _flow.Aim(target).Schedule();
+                ready = _flow.Aim(meetAt ?? target).Schedule();
                 _aimedAt = cell;
             }
 

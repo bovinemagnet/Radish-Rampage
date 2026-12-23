@@ -35,7 +35,9 @@ namespace RadishRampage
         BossWoke = 8,
         BossBeaten = 16,
         Stampede = 32,
-        Healed = 64
+        Healed = 64,
+        ChestOpened = 128,
+        ShrineWoke = 256
     }
 
     public struct Splat
@@ -61,7 +63,6 @@ namespace RadishRampage
         private const int ThumpSource = 5;
         private const int ShoveSource = 6;
 
-        private const ulong GateStream = 1;
         private const ulong SpawnStream = 2;
         private const float LongestMotorStep = 1f / 60f;
         private const float SpawnNear = 20f;
@@ -69,11 +70,10 @@ namespace RadishRampage
         private const float LostDistance = 45f;
         private const float GateReach = 3f;
 
-        // Far from the start, on open ground, and mostly hidden behind the hill.
-        private static readonly float2[] GatePlaces =
-        {
-            new float2(-8f, 50f), new float2(38f, 46f), new float2(-50f, 14f), new float2(50f, -14f), new float2(-36f, 48f)
-        };
+        private const float ChestReach = 2f;
+        private const int ShrineCrowd = 14;
+        private const float ShrineCrowdDistance = 11f;
+        private const float ShrineCrowdHealth = 2f;
 
         private readonly RunContent _content;
         private readonly HeightField _ground;
@@ -90,38 +90,40 @@ namespace RadishRampage
         private bool _running;
         private float _dt;
         private int _serial;
-        private int _levelsToChoose;
+        private readonly Queue<int> _cardsToOpen = new Queue<int>();
         private float _safe;
         private float _stillFor;
         private float _loafed;
         private float _thumpCharge = 1f;
         private bool _thumpFalling;
         private bool _shove;
+        private readonly bool[] _chestsOpened;
+        private readonly float[] _shrineCharge;
         private float _spawnDebt;
         private int _nextToCheck;
 
-        /// <param name="ground">Borrowed: the caller disposes it after the run.</param>
-        public Run(RunContent content, in HeightField ground, ulong seed, float length)
+        public Run(RunContent content, ulong seed, float length)
         {
             _content = content;
-            _ground = ground;
+            Map = new GardenMap(content.Map.Lay(seed));
+            _ground = Map.Ground;
+            _chestsOpened = new bool[Map.Chests.Length];
+            _shrineCharge = new float[Map.Shrines.Length];
             _seed = seed;
             Length = length;
             _spawns = new SeededRandom(seed, SpawnStream);
-            _radish = RabbitMotor.Spawn(ground, GreyHill.Start);
+            _radish = RabbitMotor.Spawn(_ground, Map.Start);
 
             var kinds = new EnemyStats[content.Enemies.Length];
             for (int i = 0; i < kinds.Length; i++) kinds[i] = content.Enemies[i].Stats;
-            _swarm = new Swarm(ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies);
-            _swarm.Aim(GreyHill.Start);
+            _swarm = new Swarm(_ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies);
+            _swarm.Aim(Map.Start);
             _rack = new WeaponRack(content.Weapons);
             Loadout.Take(ItemKind.Weapon, 0);
             Hearts = MaxHearts;
-
-            var places = new SeededRandom(seed, GateStream);
-            Gate = GatePlaces[places.NextInt(GatePlaces.Length)];
         }
 
+        public ulong Seed => _seed;
         public float Length { get; }
         public float Clock { get; private set; }
         public RunPhase Phase { get; private set; } = RunPhase.Playing;
@@ -132,8 +134,10 @@ namespace RadishRampage
         public int Defeats { get; private set; }
         public Boss Boss { get; private set; }
         public bool BossBeaten { get; private set; }
+        /// <summary>Where everything is. Disposed with the run.</summary>
+        public GardenMap Map { get; }
         /// <summary>Where the boss gate stands until it is opened.</summary>
-        public float2 Gate { get; }
+        public float2 Gate => Map.Gate;
         public bool GateOpen => Boss != null;
         public RunEvents Events { get; private set; }
 
@@ -167,6 +171,14 @@ namespace RadishRampage
         public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
         public bool IsStampede => Difficulty.IsStampede(Clock, Length);
 
+        public bool IsChestOpen(int chest) => _chestsOpened[chest];
+        /// <summary>How awake a shrine is, from 0 to 1. At 1 it is used up.</summary>
+        public float ShrineCharge(int shrine) => _shrineCharge[shrine];
+        /// <summary>What the last chest held.</summary>
+        public Find LastFind { get; private set; }
+        /// <summary>True when the open cards came from a shrine and not a level.</summary>
+        public bool ShrineCards => _cardsToOpen.Count > 0 && _cardsToOpen.Peek() >= LevelUps.FirstShrine;
+
         /// <summary>Total damage dealt by a weapon slot.</summary>
         public float DamageBy(int weaponSlot) => _swarm.DamageBySource[weaponSlot] + _bossDamage[weaponSlot];
 
@@ -195,7 +207,7 @@ namespace RadishRampage
             if (_shove) Shove();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
-            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt);
+            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt, Map.NearestReachable(_radish.Position.xz));
             JobHandle.ScheduleBatchedJobs();
         }
 
@@ -211,6 +223,8 @@ namespace RadishRampage
             if (_swarm.TouchesRadish) Hurt();
             CollectDefeats();
             Eat();
+            OpenChests();
+            WakeShrines();
             OpenGate();
             Spawn();
             Recycle();
@@ -218,7 +232,7 @@ namespace RadishRampage
             // The worst news wins: a flop on the same frame as a level-up is still a flop.
             if (Hearts <= 0) End();
             else if ((Events & RunEvents.BossBeaten) != 0) Phase = RunPhase.Won;
-            else if (_levelsToChoose > 0) OpenCards();
+            else if (_cardsToOpen.Count > 0) OpenCards();
         }
 
         /// <summary>Takes one of the three cards, then opens the next level's cards or carries on.</summary>
@@ -228,16 +242,18 @@ namespace RadishRampage
 
             Offer offer = Offers[card];
             if (offer.Treat != Treat.None) Enjoy(offer.Treat);
-            else
-            {
-                int before = MaxHearts;
-                Loadout.Take(offer.Kind, offer.Id);
-                Heal(MaxHearts - before);
-            }
+            else Take(offer);
 
-            _levelsToChoose--;
-            if (_levelsToChoose > 0) OpenCards();
+            _cardsToOpen.Dequeue();
+            if (_cardsToOpen.Count > 0) OpenCards();
             else Phase = RunPhase.Playing;
+        }
+
+        private void Take(in Offer offer)
+        {
+            int before = MaxHearts;
+            Loadout.Take(offer.Kind, offer.Id);
+            Heal(MaxHearts - before);
         }
 
         /// <summary>After the boss: carry on towards the Stampede.</summary>
@@ -252,6 +268,7 @@ namespace RadishRampage
         {
             _step.Complete();
             _swarm.Dispose();
+            Map.Dispose();
         }
 
         private void End()
@@ -312,6 +329,7 @@ namespace RadishRampage
 
             int steps = math.max(1, (int)math.ceil(dt / LongestMotorStep - 0.01f));
             for (int i = 0; i < steps; i++) RabbitMotor.Step(ref _radish, motorInput, tuning, _ground, dt / steps);
+            if (_radish.Grounded && Map.TryFindWayOff(_radish.Position, out float2 off)) RabbitMotor.Tumble(ref _radish, off - _radish.Position.xz);
 
             if ((_radish.Events & RabbitEvents.Twist) != 0)
             {
@@ -396,11 +414,7 @@ namespace RadishRampage
                 Defeats++;
                 Events |= RunEvents.BossBeaten;
                 _splats.Add(new Splat { Position = Boss.Position, Kind = BossSplat });
-                for (int i = 0; i < 10; i++)
-                {
-                    math.sincos(i * math.PI2 / 10f, out float s, out float c);
-                    _crumbs.Drop(_ground, Boss.Position + new float2(c, s) * 1.5f, _content.Boss.Stats.Crumbs / 10);
-                }
+                ScatterCrumbs(Boss.Position, 10, _content.Boss.Stats.Crumbs / 10);
                 _crumbs.PullAll();
                 return;
             }
@@ -423,16 +437,14 @@ namespace RadishRampage
         {
             int levels = _experience.Add(_crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius, _dt));
             if (levels == 0) return;
-            _levelsToChoose += levels;
+            for (int level = _experience.Level - levels + 1; level <= _experience.Level; level++) _cardsToOpen.Enqueue(level);
             // Not for a Radish who has just flopped: that hit already landed.
             if (Hearts > 0) Heal(levels * _content.Tuning.HeartsPerLevel);
         }
 
         private void OpenCards()
         {
-            // The first unspent level, so several at once are offered in order.
-            int level = _experience.Level - _levelsToChoose + 1;
-            Offers = LevelUps.Roll(_seed, level, Loadout, _content.Weapons.Length, _content.Charms.Length);
+            Offers = LevelUps.Roll(_seed, _cardsToOpen.Peek(), Loadout, _content.Weapons.Length, _content.Charms.Length);
             Phase = RunPhase.Choosing;
         }
 
@@ -449,6 +461,60 @@ namespace RadishRampage
                 case Treat.FreshPaws:
                     _thumpCharge = 1f;
                     break;
+            }
+        }
+
+        private void OpenChests()
+        {
+            for (int i = 0; i < _chestsOpened.Length; i++)
+            {
+                if (_chestsOpened[i] || math.distance(_radish.Position.xz, Map.Chests[i]) > ChestReach) continue;
+                _chestsOpened[i] = true;
+                Events |= RunEvents.ChestOpened;
+                LastFind = Chests.Open(_seed, i, 0, Loadout, _content.Weapons.Length, _content.Charms.Length);
+                switch (LastFind.Kind)
+                {
+                    case FindKind.Item:
+                        Take(LastFind.Offer);
+                        break;
+                    case FindKind.Crumbs:
+                        ScatterCrumbs(Map.Chests[i], 8, math.max(1, _experience.Needed / 10));
+                        break;
+                    case FindKind.Hearts:
+                        Heal(2);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>A shrine asks for a moment of standing still, then sends a crowd and gives a card.</summary>
+        private void WakeShrines()
+        {
+            RunTuning rules = _content.Tuning;
+            for (int i = 0; i < _shrineCharge.Length; i++)
+            {
+                if (_shrineCharge[i] >= 1f) continue;
+                bool inside = math.distance(_radish.Position.xz, Map.Shrines[i]) <= rules.ShrineRadius;
+                _shrineCharge[i] = math.clamp(_shrineCharge[i] + (inside ? _dt : -_dt) / rules.ShrineSeconds, 0f, 1f);
+                if (_shrineCharge[i] < 1f) continue;
+
+                Events |= RunEvents.ShrineWoke;
+                _cardsToOpen.Enqueue(LevelUps.FirstShrine + i);
+                for (int enemy = 0; enemy < ShrineCrowd && _swarm.Count < Difficulty.MostEnemies; enemy++)
+                {
+                    math.sincos(enemy * math.PI2 / ShrineCrowd, out float s, out float c);
+                    float2 place = _radish.Position.xz + new float2(c, s) * ShrineCrowdDistance;
+                    if (_swarm.CanStandAt(place)) _swarm.Add(PickKind(), place, ShrineCrowdHealth * Difficulty.HealthScale(Clock, Length));
+                }
+            }
+        }
+
+        private void ScatterCrumbs(float2 centre, int count, int worth)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                math.sincos(i * math.PI2 / count, out float s, out float c);
+                _crumbs.Drop(_ground, centre + new float2(c, s) * 1.5f, worth);
             }
         }
 

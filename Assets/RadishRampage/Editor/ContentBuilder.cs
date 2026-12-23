@@ -18,7 +18,7 @@ namespace RadishRampage.EditorTools
         [MenuItem("Radish Rampage/Create missing content")]
         public static RunContent Build()
         {
-            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(Folder + "/Allotment");
             Directory.CreateDirectory(GardenArt.Folder);
             Material garden = GardenArt.GardenMaterial();
 
@@ -100,10 +100,33 @@ namespace RadishRampage.EditorTools
             content.Charms = charms;
             content.Enemies = enemies;
             content.Boss = boss;
+            if (content.Map == null) content.Map = Allotment();
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;
         }
+
+        private static MapData Allotment()
+        {
+            var map = Load<MapData>("The Allotment", m => m.Title = "The Allotment");
+            map.Start = Piece("Start", "..1111..\n.1....1.\n1......1\n...r....\n........\n.#....#.\n........\n........");
+            map.Pieces = new[]
+            {
+                Piece("Big hill", "........\n.123321.\n.24s542.\n.3566g3.\n.356653.\n.2455c2.\n.123321.\n........"),
+                Piece("Jump ramp", "........\n.111111.\n.3333c3.\n.5s5555.\n.77g777.\n.555555.\n.222222.\n........"),
+                Piece("Standing stones", "........\n.#..c.#.\n...#....\n....s...\n.#....#.\n...#g...\n.#....#.\n........"),
+                Piece("Dell", "........\n.112211.\n.12..21.\n.1.cs.1.\n.1.g..1.\n.12..21.\n.112211.\n........"),
+                Piece("Twin humps", "........\n.121....\n.242#...\n.1c1.121\n..#.2s42\n..g..121\n....#...\n........"),
+                Piece("Vegetable beds", "........\n.222222.\n.2c2222.\n........\n.333333.\n.3s3g33.\n.111111.\n........"),
+                Piece("Hide and seek", "........\n.##..##.\n.#c...#.\n....#...\n...#.s..\n.#....#.\n.##.g##.\n........"),
+                Piece("Long ridge", "...11...\n..1221..\n.12c321.\n.2345s2.\n.123g21.\n..1221..\n...11...\n........")
+            };
+            EditorUtility.SetDirty(map);
+            return map;
+        }
+
+        private static MapPieceData Piece(string name, string drawing) =>
+            Load<MapPieceData>($"Allotment/{name}", p => p.Drawing = drawing);
 
         private static WeaponData Weapon(string title, Material garden, Func<Mesh> mesh, Action<WeaponData> first)
         {

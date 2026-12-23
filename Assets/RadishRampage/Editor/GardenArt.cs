@@ -86,6 +86,54 @@ namespace RadishRampage.EditorTools
             .Box(new Vector3(0.85f, 1.2f, 0f), new Vector3(0.35f, 2.2f, 0.12f), Swatch.Cream)
             .Save($"{Folder}/Gate.asset");
 
+        public static Mesh Crate() => Box(new Sculptor())
+            .Box(new Vector3(0f, 0.95f, 0f), new Vector3(1.5f, 0.2f, 1.1f), Swatch.Gold)
+            .Box(new Vector3(0f, 0.6f, 0.56f), new Vector3(0.3f, 0.3f, 0.1f), Swatch.Gold)
+            .Save($"{Folder}/Crate.asset");
+
+        public static Mesh OpenCrate() => Box(new Sculptor())
+            .At(new Vector3(0f, 0.9f, -0.5f), new Vector3(-70f, 0f, 0f)).Box(new Vector3(0f, 0.05f, 0.5f), new Vector3(1.5f, 0.2f, 1.1f), Swatch.Wood)
+            .Save($"{Folder}/OpenCrate.asset");
+
+        private static Sculptor Box(Sculptor crate) => crate
+            .Box(new Vector3(0f, 0.45f, 0f), new Vector3(1.4f, 0.9f, 1f), Swatch.Wood)
+            .Box(new Vector3(-0.55f, 0.45f, 0f), new Vector3(0.16f, 0.94f, 1.06f), Swatch.Cream)
+            .Box(new Vector3(0.55f, 0.45f, 0f), new Vector3(0.16f, 0.94f, 1.06f), Swatch.Cream);
+
+        /// <summary>Stands in for a shrine.</summary>
+        public static Mesh Scarecrow() => new Sculptor()
+            .Box(new Vector3(0f, 1.2f, 0f), new Vector3(0.18f, 2.4f, 0.18f), Swatch.Wood)
+            .Box(new Vector3(0f, 1.75f, 0f), new Vector3(2.4f, 0.16f, 0.16f), Swatch.Wood)
+            .Cone(new Vector3(0f, 0.75f, 0f), 0.55f, 0.35f, 1.15f, Swatch.Red, 8)
+            .Box(new Vector3(-0.7f, 1.75f, 0f), new Vector3(0.8f, 0.42f, 0.4f), Swatch.Red)
+            .Box(new Vector3(0.7f, 1.75f, 0f), new Vector3(0.8f, 0.42f, 0.4f), Swatch.Red)
+            .Ball(new Vector3(0f, 2.4f, 0f), 0.42f, Swatch.Cream, 2)
+            .Ball(new Vector3(-0.15f, 2.45f, 0.37f), 0.07f, Swatch.Black).Ball(new Vector3(0.15f, 2.45f, 0.37f), 0.07f, Swatch.Black)
+            .Cone(new Vector3(0f, 2.65f, 0f), 0.75f, 0.7f, 0.08f, Swatch.Gold, 10)
+            .Cone(new Vector3(0f, 2.7f, 0f), 0.42f, 0.2f, 0.5f, Swatch.Gold, 8)
+            .Save($"{Folder}/Scarecrow.asset");
+
+        public static Mesh Tuft() => new Sculptor()
+            .At(Vector3.zero, new Vector3(18f, 0f, 0f)).Cone(Vector3.zero, 0.09f, 0f, 0.5f, Swatch.Leaf, 3)
+            .At(Vector3.zero, new Vector3(-12f, 60f, 14f)).Cone(Vector3.zero, 0.09f, 0f, 0.42f, Swatch.LeekGreen, 3)
+            .At(Vector3.zero, new Vector3(10f, 0f, -24f)).Cone(Vector3.zero, 0.09f, 0f, 0.38f, Swatch.Leaf, 3)
+            .Save($"{Folder}/Tuft.asset");
+
+        public static Mesh Daisy() => new Sculptor()
+            .Cone(Vector3.zero, 0.03f, 0.03f, 0.3f, Swatch.Leaf, 3)
+            .Ball(new Vector3(0f, 0.31f, 0f), new Vector3(0.2f, 0.04f, 0.2f), Swatch.White)
+            .Ball(new Vector3(0f, 0.34f, 0f), new Vector3(0.07f, 0.05f, 0.07f), Swatch.Gold, 0)
+            .Save($"{Folder}/Daisy.asset");
+
+        public static Mesh FencePanel()
+        {
+            var fence = new Sculptor()
+                .Box(new Vector3(0f, 0.6f, 0f), new Vector3(3f, 0.14f, 0.08f), Swatch.Wood)
+                .Box(new Vector3(0f, 1.3f, 0f), new Vector3(3f, 0.14f, 0.08f), Swatch.Wood);
+            for (int i = 0; i < 5; i++) fence.Box(new Vector3(-1.2f + i * 0.6f, 0.9f, 0.06f), new Vector3(0.36f, i % 2 == 0 ? 1.9f : 1.75f, 0.08f), Swatch.Cream);
+            return fence.Save($"{Folder}/FencePanel.asset");
+        }
+
         private static Mesh AlarmClock() => new Sculptor()
             .At(new Vector3(0f, 0f, -0.2f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.8f, 0.8f, 0.4f, Swatch.Red, 16)
             .At(new Vector3(0f, 0f, 0.15f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.66f, 0.66f, 0.1f, Swatch.White, 16)

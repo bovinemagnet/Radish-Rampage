@@ -91,6 +91,8 @@ namespace RadishRampage
         private const float EdgeMargin = 1.5f;
         private const float MinTakeOffClimb = 1f;
         private const float DiveSpeed = 28f;
+        private const float TumbleSpeed = 8f;
+        private const float TumbleHop = 5f;
 
         public static RabbitState Spawn(in HeightField ground, float2 position) => new RabbitState
         {
@@ -122,6 +124,17 @@ namespace RadishRampage
         {
             if (state.Grounded) return;
             state.Velocity = new float3(0f, -DiveSpeed, 0f);
+            state.TwistUsed = true;
+        }
+
+        /// <summary>Topples Radish off somewhere she may not stay. Her button does nothing until she lands.</summary>
+        public static void Tumble(ref RabbitState state, float2 towards)
+        {
+            float2 away = math.normalizesafe(towards, new float2(0f, 1f)) * TumbleSpeed;
+            state.Velocity = new float3(away.x, TumbleHop, away.y);
+            state.Grounded = false;
+            state.Sliding = false;
+            state.Jumped = true;
             state.TwistUsed = true;
         }
 

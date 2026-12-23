@@ -17,12 +17,16 @@ namespace RadishRampage
         [SerializeField] private float _heightSmoothing = 0.12f;
         [SerializeField] private float _fieldOfView = 58f;
         [SerializeField] private float _speedFieldOfView = 12f;
+        [Tooltip("Highest the camera climbs to see over a rock.")] [SerializeField] private float _mostLift = 9f;
+        [SerializeField] private float _liftSmoothing = 0.22f;
 
         private CameraOrbit _orbit = CameraOrbit.Default;
         private Camera _camera;
         private float _height;
         private float _heightSpeed;
         private float _shake;
+        private float _lift;
+        private float _liftSpeed;
 
         public CameraOrbit Orbit => _orbit;
 
@@ -36,7 +40,7 @@ namespace RadishRampage
         {
             _orbit = CameraOrbit.Default;
             _height = _rabbit.State.Position.y;
-            _heightSpeed = _shake = 0f;
+            _heightSpeed = _shake = _lift = _liftSpeed = 0f;
         }
 
         /// <summary>Looks Radish in the face, for the title.</summary>
@@ -62,7 +66,9 @@ namespace RadishRampage
             math.sincos(_orbit.Pitch, out float up, out float along);
             float2 back = -_orbit.Forward * along;
             float3 eye = focus + new float3(back.x, up, back.y) * _distance;
-            eye.y = math.max(eye.y, _world.Ground.Height(eye.xz) + _groundClearance);
+            float lift = math.max(eye.y, HeightToSeeOver(focus, eye)) - eye.y;
+            _lift = Mathf.SmoothDamp(_lift, lift, ref _liftSpeed, _liftSmoothing);
+            eye.y = math.max(eye.y + _lift, _world.Ground.Height(eye.xz) + _groundClearance);
             _shake = math.max(0f, _shake - Time.deltaTime * 2.5f);
             float rattle = _shake * _shake * 0.5f;
             var jolt = new float3(math.sin(Time.time * 71f), math.sin(Time.time * 83f), 0f) * rattle;
@@ -71,6 +77,21 @@ namespace RadishRampage
 
             float fast = math.saturate((math.length(state.Velocity.xz) - walk) / walk);
             _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView + fast * _speedFieldOfView, 1f - math.exp(-5f * Time.deltaTime));
+        }
+
+        /// <summary>How high the camera must be for nothing on the ground to hide Radish.</summary>
+        private float HeightToSeeOver(float3 focus, float3 eye)
+        {
+            const int samples = 10;
+            const float margin = 0.4f;
+            float needed = eye.y;
+            for (int i = 2; i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                float ground = _world.Ground.Height(math.lerp(focus.xz, eye.xz, t)) + margin;
+                needed = math.max(needed, focus.y + (ground - focus.y) / t);
+            }
+            return math.min(needed, eye.y + _mostLift);
         }
     }
 }

@@ -19,7 +19,6 @@ namespace RadishRampage
 
         public Run Run => _run;
         public RunContent Content => _content;
-        public ref readonly HeightField Ground => ref _world.Ground;
         public bool OnTitle { get; private set; } = true;
         public bool Paused { get; private set; }
         /// <summary>True on frames when the run has just taken a step.</summary>
@@ -80,8 +79,10 @@ namespace RadishRampage
 
         private void NewRun(float length)
         {
-            _run?.Dispose();
-            _run = new Run(_content, _world.Ground, (ulong)DateTime.UtcNow.Ticks, length);
+            Run last = _run;
+            _run = new Run(_content, (ulong)DateTime.UtcNow.Ticks, length);
+            _world.Show(_run.Map.Ground);
+            last?.Dispose();
         }
 
         private void OnApplicationPause(bool leaving)

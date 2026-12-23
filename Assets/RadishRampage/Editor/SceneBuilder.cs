@@ -24,14 +24,14 @@ namespace RadishRampage.EditorTools
         [MenuItem("Radish Rampage/Rebuild Feel scene")]
         public static void BuildFeel()
         {
-            Build<RabbitController>(GridMaterial());
+            Build<RabbitController>(GridMaterial(), Colour("Rock", new Color(0.45f, 0.45f, 0.48f)));
             Save(FeelScene);
         }
 
         [MenuItem("Radish Rampage/Rebuild Swarm scene")]
         public static void BuildSwarm()
         {
-            Build<RabbitController>(GridMaterial());
+            Build<RabbitController>(GridMaterial(), Colour("Rock", new Color(0.45f, 0.45f, 0.48f)));
             var swarm = new GameObject("Swarm").AddComponent<SwarmSystem>();
             Wire(swarm,
                 ("_world", Object.FindAnyObjectByType<HillWorld>()),
@@ -44,7 +44,7 @@ namespace RadishRampage.EditorTools
         [MenuItem("Radish Rampage/Rebuild Run scene")]
         public static void BuildRun()
         {
-            RunDriver driver = Build<RunDriver>(GardenArt.GrassMaterial());
+            RunDriver driver = Build<RunDriver>(GardenArt.GrassMaterial(), Colour("Soil", new Color(0.50f, 0.35f, 0.24f)));
             // Loaded after the new scene opens: Unity lets go of unused assets when a scene closes.
             RunContent content = ContentBuilder.Build();
             Material garden = GardenArt.GardenMaterial();
@@ -72,11 +72,18 @@ namespace RadishRampage.EditorTools
                 ("_overlay", overlay),
                 ("_material", garden),
                 ("_crumbMesh", GardenArt.CrumbShape()),
+                ("_chest", GardenArt.Crate()),
+                ("_openChest", GardenArt.OpenCrate()),
+                ("_shrine", GardenArt.Scarecrow()),
+                ("_shrineRing", Ring("Shrine ring", 0.25f)),
                 ("_gate", Model("Boss gate", GardenArt.Gate(), garden)),
                 ("_boss", Model("Boss", content.Boss.Mesh, garden)),
                 ("_bossRing", Ring("Boss ring", 0.45f)),
                 ("_moveRing", Ring("Move ring", 0.25f)),
                 ("_salad", Salad()));
+
+            var scenery = new GameObject("Scenery").AddComponent<Scenery>();
+            Wire(scenery, ("_driver", driver), ("_material", garden), ("_tuft", GardenArt.Tuft()), ("_daisy", GardenArt.Daisy()), ("_fence", GardenArt.FencePanel()));
 
             BuildScreens(driver);
             Save(RunScene);
@@ -202,7 +209,7 @@ namespace RadishRampage.EditorTools
             Wire(screens, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_heart", GardenArt.Heart()), ("_arrow", GardenArt.Arrow()));
         }
 
-        private static T Build<T>(Material ground) where T : RabbitSource
+        private static T Build<T>(Material ground, Material walls) where T : RabbitSource
         {
             Directory.CreateDirectory(ArtFolder);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -228,7 +235,7 @@ namespace RadishRampage.EditorTools
             var hill = new GameObject("Hill", typeof(MeshFilter), typeof(MeshRenderer));
             var world = hill.AddComponent<HillWorld>();
             var hillRenderer = hill.GetComponent<MeshRenderer>();
-            hillRenderer.sharedMaterial = ground;
+            hillRenderer.sharedMaterials = new[] { ground, walls };
             hillRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
             var input = new GameObject("Input").AddComponent<PlayerInput>();

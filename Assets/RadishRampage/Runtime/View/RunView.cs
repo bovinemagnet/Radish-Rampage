@@ -18,10 +18,14 @@ namespace RadishRampage
         [SerializeField] private TouchOverlay _overlay;
         [SerializeField] private Material _material;
         [SerializeField] private Mesh _crumbMesh;
+        [SerializeField] private Mesh _chest;
+        [SerializeField] private Mesh _openChest;
+        [SerializeField] private Mesh _shrine;
         [SerializeField] private Transform _gate;
         [SerializeField] private Transform _boss;
         [SerializeField] private GroundRing _bossRing;
         [SerializeField] private GroundRing _moveRing;
+        [SerializeField] private GroundRing _shrineRing;
         [SerializeField] private ParticleSystem _salad;
 
         private readonly Matrix4x4[] _matrices = new Matrix4x4[1023];
@@ -54,6 +58,8 @@ namespace RadishRampage
             DrawCrowd(run, draw);
             DrawProjectiles(run, draw);
             DrawCrumbs(run, draw);
+            DrawChests(run, draw);
+            DrawShrines(run, draw);
             ShowGate(run);
             ShowBoss(run);
             if (_driver.Stepped) Celebrate(run);
@@ -117,6 +123,41 @@ namespace RadishRampage
             if (count > 0) Graphics.RenderMeshInstanced(draw, _crumbMesh, 0, _matrices, count);
         }
 
+        private void DrawChests(Run run, in RenderParams draw)
+        {
+            for (int i = 0; i < run.Map.Chests.Length; i++)
+            {
+                float hop = run.IsChestOpen(i) ? 0f : math.max(0f, math.sin(Time.time * 5f + i) - 0.6f) * 0.5f;
+                Graphics.RenderMesh(draw, run.IsChestOpen(i) ? _openChest : _chest, 0, StandAt(run.Map.Chests[i], hop, 1f));
+            }
+        }
+
+        private void DrawShrines(Run run, in RenderParams draw)
+        {
+            int nearest = 0;
+            for (int i = 0; i < run.Map.Shrines.Length; i++)
+            {
+                if (math.distancesq(run.Map.Shrines[i], run.Radish.Position.xz) < math.distancesq(run.Map.Shrines[nearest], run.Radish.Position.xz)) nearest = i;
+                float charge = run.ShrineCharge(i);
+                // Shakes as it wakes, and slumps once it has been used.
+                float hop = charge > 0f && charge < 1f ? math.abs(math.sin(Time.time * 30f)) * 0.2f * charge : 0f;
+                Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f));
+            }
+
+            float awake = run.ShrineCharge(nearest);
+            if (awake >= 1f)
+            {
+                _shrineRing.Hide();
+                return;
+            }
+            Color calm = new Color(1f, 0.79f, 0.24f, 0.8f), angry = new Color(1f, 0.3f, 0.2f, 1f);
+            _shrineRing.Show(_world.Ground, run.Map.Shrines[nearest], _driver.Content.Tuning.ShrineRadius * (1f - awake * 0.7f), Color.Lerp(calm, angry, awake));
+        }
+
+        /// <summary>Stands a model on the ground, turned towards the camera's side of the map.</summary>
+        private Matrix4x4 StandAt(float2 place, float hop, float height) =>
+            Matrix4x4.TRS(new Vector3(place.x, _world.Ground.Height(place) + hop, place.y), Quaternion.Euler(0f, 180f + place.x * 3f, 0f), new Vector3(1f, height, 1f));
+
         private void ShowGate(Run run)
         {
             _gate.gameObject.SetActive(!run.GateOpen);
@@ -175,7 +216,7 @@ namespace RadishRampage
         {
             RunEvents events = run.Events;
             if ((events & RunEvents.Hurt) != 0) _camera.Shake(0.7f);
-            if ((events & RunEvents.BossWoke) != 0) _camera.Shake(1f);
+            if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke)) != 0) _camera.Shake(1f);
             if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
             if ((events & RunEvents.Twist) != 0) StartMoveRing(_driver.Content.Tuning.TwistRadius, 0f);
 
