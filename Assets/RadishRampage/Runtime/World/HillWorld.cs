@@ -12,6 +12,8 @@ namespace RadishRampage
     public sealed class HillWorld : MonoBehaviour
     {
         private const float WallSteepness = 1.3f;
+        private const float LawnPicture = 32f;
+        private const float CliffPicture = 8f;
 
         private HeightField _greyHill;
         private HeightField _ground;
@@ -43,8 +45,8 @@ namespace RadishRampage
         private static Mesh BuildMesh(in HeightField ground)
         {
             int side = ground.PointsPerSide;
-            var vertices = new Vector3[side * side];
-            var uvs = new Vector2[side * side];
+            var vertices = new List<Vector3>(side * side);
+            var uvs = new List<Vector2>(side * side);
             // Ground too steep to climb is drawn in its own colour, so a wall never looks like a slope.
             var slopes = new List<int>((side - 1) * (side - 1) * 6);
             var walls = new List<int>();
@@ -55,9 +57,16 @@ namespace RadishRampage
                 for (int x = 0; x < side; x++, i++)
                 {
                     float2 p = ground.PointPosition(x, z);
-                    vertices[i] = new Vector3(p.x, ground.Heights[i], p.y);
-                    uvs[i] = new Vector2(p.x, p.y) * 0.25f;
-                    if (x == side - 1 || z == side - 1) continue;
+                    vertices.Add(new Vector3(p.x, ground.Heights[i], p.y));
+                    uvs.Add(new Vector2(p.x, p.y) / LawnPicture);
+                }
+            }
+
+            for (int z = 0; z < side - 1; z++)
+            {
+                for (int x = 0; x < side - 1; x++)
+                {
+                    int i = z * side + x;
 
                     // Same diagonal as HeightField.Height.
                     float a = ground.Heights[i], b = ground.Heights[i + 1], c = ground.Heights[i + side], d = ground.Heights[i + side + 1];
@@ -66,7 +75,7 @@ namespace RadishRampage
                 }
             }
 
-            var mesh = new Mesh { name = "Hill", indexFormat = IndexFormat.UInt16 };
+            var mesh = new Mesh { name = "Hill", indexFormat = vertices.Count > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uvs);
             mesh.subMeshCount = 2;
@@ -78,10 +87,23 @@ namespace RadishRampage
 
             void AddTriangle(float steepness, int first, int second, int third)
             {
-                List<int> into = steepness > steepest ? walls : slopes;
-                into.Add(first);
-                into.Add(second);
-                into.Add(third);
+                if (steepness <= steepest)
+                {
+                    slopes.Add(first);
+                    slopes.Add(second);
+                    slopes.Add(third);
+                    return;
+                }
+                // Cliffs have corners of their own, so they are cut in flat faces and the lawn stops at a clean edge.
+                Vector3 normal = Vector3.Cross(vertices[second] - vertices[first], vertices[third] - vertices[first]);
+                bool facesAlongX = math.abs(normal.x) > math.abs(normal.z);
+                foreach (int corner in new[] { first, second, third })
+                {
+                    Vector3 at = vertices[corner];
+                    walls.Add(vertices.Count);
+                    vertices.Add(at);
+                    uvs.Add(new Vector2(facesAlongX ? at.z : at.x, at.y) / CliffPicture);
+                }
             }
         }
     }

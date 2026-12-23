@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -11,21 +12,26 @@ namespace RadishRampage.EditorTools
     {
         public const string Folder = "Assets/RadishRampage/Art";
 
+        // Everyone with a face has a dark edge round them, and nothing else does.
+        private const float CrowdOutline = 0.035f;
+
         public static Mesh Pea() => new Sculptor()
             .Ball(new Vector3(0f, 0.45f, 0f), 0.45f, Swatch.Pea, 2)
-            .AngryFace(new Vector3(0f, 0.55f, 0.36f), 0.42f)
             .Cone(new Vector3(0f, 0.86f, 0f), 0.05f, 0.03f, 0.18f, Swatch.Leaf, 4)
+            .Outline(CrowdOutline)
+            .AngryFace(new Vector3(0f, 0.55f, 0.36f), 0.42f)
             .Save($"{Folder}/Pea.asset");
 
         public static Mesh Leek() => new Sculptor()
             .Ball(new Vector3(0f, 0.3f, 0f), new Vector3(0.3f, 0.3f, 0.3f), Swatch.LeekWhite)
             .Cone(new Vector3(0f, 0.3f, 0f), 0.28f, 0.24f, 0.75f, Swatch.LeekWhite, 8)
             .Cone(new Vector3(0f, 1.05f, 0f), 0.24f, 0.3f, 0.35f, Swatch.Pea, 8)
-            .AngryFace(new Vector3(0f, 0.85f, 0.25f), 0.38f)
             .At(new Vector3(0f, 1.3f, 0f), new Vector3(28f, 0f, 0f)).Cone(Vector3.zero, 0.16f, 0f, 0.75f, Swatch.LeekGreen, 4)
             .At(new Vector3(0f, 1.3f, 0f), new Vector3(-28f, 40f, 0f)).Cone(Vector3.zero, 0.16f, 0f, 0.7f, Swatch.Leaf, 4)
             .At(new Vector3(0f, 1.3f, 0f), new Vector3(0f, 0f, 32f)).Cone(Vector3.zero, 0.16f, 0f, 0.7f, Swatch.LeekGreen, 4)
             .At(new Vector3(0f, 1.3f, 0f), new Vector3(0f, 0f, -32f)).Cone(Vector3.zero, 0.16f, 0f, 0.75f, Swatch.Leaf, 4)
+            .Outline(CrowdOutline)
+            .AngryFace(new Vector3(0f, 0.85f, 0.25f), 0.38f)
             .Save($"{Folder}/Leek.asset");
 
         /// <summary>A ball of leaves with its middle 0.45 up, because it rolls.</summary>
@@ -40,6 +46,7 @@ namespace RadishRampage.EditorTools
             }
             return sprout
                 .At(Vector3.zero, Vector3.zero).Cone(new Vector3(0f, -0.02f, 0f), 0.13f, 0.1f, 0.12f, Swatch.LeekWhite, 6)
+                .Outline(CrowdOutline)
                 .AngryFace(new Vector3(0f, 0.6f, 0.4f), 0.4f)
                 .Save($"{Folder}/Sprout.asset");
         }
@@ -47,7 +54,10 @@ namespace RadishRampage.EditorTools
         /// <summary>One metre in radius, so the boss's radius scales it.</summary>
         public static Mesh Marrow()
         {
-            var marrow = new Sculptor().Ball(new Vector3(0f, 1.25f, 0f), new Vector3(0.95f, 1.25f, 0.95f), Swatch.Marrow, 3);
+            var marrow = new Sculptor()
+                .Ball(new Vector3(0f, 1.25f, 0f), new Vector3(0.95f, 1.25f, 0.95f), Swatch.Marrow, 3)
+                .Cone(new Vector3(0f, 2.4f, 0f), 0.16f, 0.1f, 0.4f, Swatch.Wood, 6)
+                .Outline(0.03f);
             for (int i = 0; i < 8; i++)
             {
                 float angle = i * 45f + 22.5f;
@@ -57,9 +67,41 @@ namespace RadishRampage.EditorTools
             return marrow.At(Vector3.zero)
                 .AngryFace(new Vector3(0f, 1.6f, 0.86f), 0.75f)
                 .Box(new Vector3(0f, 1.05f, 0.95f), new Vector3(0.5f, 0.09f, 0.12f), Swatch.Black)
-                .Cone(new Vector3(0f, 2.4f, 0f), 0.16f, 0.1f, 0.4f, Swatch.Wood, 6)
                 .Save($"{Folder}/Marrow.asset");
         }
+
+        /// <summary>Radish without her ears, which swing. The scarf is what a player sees most of, from behind.</summary>
+        public static Mesh RadishBody()
+        {
+            var radish = new Sculptor()
+                .Ball(new Vector3(0f, 0.4f, -0.02f), new Vector3(0.4f, 0.38f, 0.37f), Swatch.White, 2)
+                .Ball(new Vector3(0f, 0.93f, 0.04f), new Vector3(0.38f, 0.32f, 0.35f), Swatch.White, 2)
+                .Ball(new Vector3(0f, 0.36f, -0.42f), 0.15f, Swatch.White)
+                .Cone(new Vector3(0f, 0.6f, 0f), 0.36f, 0.33f, 0.12f, Swatch.Radish, 12)
+                .At(new Vector3(-0.1f, 0.66f, -0.33f), new Vector3(20f, 0f, -16f)).Box(new Vector3(0f, -0.14f, 0f), new Vector3(0.13f, 0.28f, 0.05f), Swatch.Radish)
+                .At(new Vector3(0.1f, 0.66f, -0.33f), new Vector3(24f, 0f, 20f)).Box(new Vector3(0f, -0.11f, 0f), new Vector3(0.13f, 0.22f, 0.05f), Swatch.Radish)
+                .At(Vector3.zero);
+            foreach (float side in new[] { -1f, 1f })
+                radish.Ball(new Vector3(side * 0.21f, 0.09f, 0.14f), new Vector3(0.14f, 0.09f, 0.25f), Swatch.White)
+                    .Ball(new Vector3(side * 0.31f, 0.5f, 0.22f), new Vector3(0.1f, 0.09f, 0.13f), Swatch.White);
+            radish.Outline(0.035f);
+            foreach (float side in new[] { -1f, 1f })
+                radish.Ball(new Vector3(side * 0.075f, 0.82f, 0.36f), new Vector3(0.1f, 0.08f, 0.07f), Swatch.White)
+                    .Ball(new Vector3(side * 0.17f, 0.98f, 0.33f), new Vector3(0.065f, 0.095f, 0.05f), Swatch.Black)
+                    .Ball(new Vector3(side * 0.15f, 1.02f, 0.375f), 0.024f, Swatch.White, 0)
+                    .Ball(new Vector3(side * 0.27f, 0.85f, 0.26f), new Vector3(0.075f, 0.05f, 0.05f), Swatch.Pink);
+            return radish
+                .Ball(new Vector3(0f, 0.89f, 0.41f), new Vector3(0.06f, 0.045f, 0.05f), Swatch.Pink)
+                .Box(new Vector3(0f, 0.74f, 0.38f), new Vector3(0.1f, 0.09f, 0.03f), Swatch.Cream)
+                .Save($"{Folder}/RadishBody.asset");
+        }
+
+        /// <summary>Its middle is at the origin.</summary>
+        public static Mesh RadishEar() => new Sculptor()
+            .Ball(Vector3.zero, new Vector3(0.12f, 0.37f, 0.07f), Swatch.White, 2)
+            .Outline(0.03f)
+            .Ball(new Vector3(0f, -0.01f, 0.03f), new Vector3(0.07f, 0.29f, 0.055f), Swatch.Pink)
+            .Save($"{Folder}/RadishEar.asset");
 
         public static Mesh Carrot() => new Sculptor()
             .At(new Vector3(0f, 0f, -0.9f), new Vector3(90f, 0f, 0f)).Cone(Vector3.zero, 0.42f, 0f, 1.9f, Swatch.Carrot, 7)
@@ -294,11 +336,26 @@ namespace RadishRampage.EditorTools
             .At(Vector3.zero, new Vector3(10f, 0f, -24f)).Cone(Vector3.zero, 0.09f, 0f, 0.38f, Swatch.Leaf, 3)
             .Save($"{Folder}/Tuft.asset");
 
-        public static Mesh Daisy() => new Sculptor()
+        public static Mesh Daisy() => Flower("Daisy", Swatch.White);
+        public static Mesh PinkFlower() => Flower("PinkFlower", Swatch.Pink);
+        public static Mesh LilacFlower() => Flower("LilacFlower", Swatch.Lilac);
+
+        private static Mesh Flower(string name, Swatch petals) => new Sculptor()
             .Cone(Vector3.zero, 0.03f, 0.03f, 0.3f, Swatch.Leaf, 3)
-            .Ball(new Vector3(0f, 0.31f, 0f), new Vector3(0.2f, 0.04f, 0.2f), Swatch.White)
+            .Ball(new Vector3(0f, 0.31f, 0f), new Vector3(0.2f, 0.04f, 0.2f), petals)
             .Ball(new Vector3(0f, 0.34f, 0f), new Vector3(0.07f, 0.05f, 0.07f), Swatch.Gold, 0)
-            .Save($"{Folder}/Daisy.asset");
+            .Save($"{Folder}/{name}.asset");
+
+        public static Mesh Tree() => Tree("Tree", Swatch.LeekGreen, Swatch.Pea);
+        public static Mesh BlossomTree() => Tree("BlossomTree", Swatch.Blossom, Swatch.White);
+
+        /// <summary>A round fruit tree, about 5 metres tall. Only ever seen from a way off.</summary>
+        private static Mesh Tree(string name, Swatch leaves, Swatch top) => new Sculptor()
+            .Cone(new Vector3(0f, -0.4f, 0f), 0.32f, 0.2f, 2.2f, Swatch.Mud, 5)
+            .Ball(new Vector3(0f, 2.8f, 0f), new Vector3(1.7f, 1.4f, 1.7f), leaves)
+            .Ball(new Vector3(0.7f, 3.7f, 0.3f), new Vector3(1.1f, 1f, 1.1f), leaves)
+            .Ball(new Vector3(-0.5f, 4f, -0.2f), new Vector3(1.1f, 0.9f, 1.1f), top)
+            .Save($"{Folder}/{name}.asset");
 
         public static Mesh FencePanel()
         {
@@ -420,6 +477,13 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0f, 0.75f, 0f), new Vector3(0.28f, 0.85f, 0.16f), Swatch.White, 2).Ball(new Vector3(0f, 0.75f, 0.1f), new Vector3(0.16f, 0.66f, 0.1f), Swatch.Pink, 2)
             .Save($"{Folder}/IconBigEars.asset");
 
+        /// <summary>Draws every mesh again.</summary>
+        public static void DrawMeshes()
+        {
+            foreach (MethodInfo method in typeof(GardenArt).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+                if (method.ReturnType == typeof(Mesh) && method.GetParameters().Length == 0) method.Invoke(null, null);
+        }
+
         public static Texture2D Icon(string name, Material material)
         {
             (Mesh mesh, Vector3 turn) = name switch
@@ -448,8 +512,8 @@ namespace RadishRampage.EditorTools
                 "Slippery Soap" => (SlipperySoap(), new Vector3(-25f, 180f, 0f)),
                 "Angry Compost" => (AngryCompost(), new Vector3(-10f, 180f, 0f)),
                 "Giant Seeds" => (GiantSeeds(), new Vector3(0f, 195f, 0f)),
-                "Extra Helping" => (ExtraHelping(), new Vector3(-15f, 180f, 0f)),
-                "Snooze Button" => (SnoozeButton(), new Vector3(-30f, 180f, 0f)),
+                "Extra Helping" => (ExtraHelping(), new Vector3(15f, 180f, 0f)),
+                "Snooze Button" => (SnoozeButton(), new Vector3(30f, 180f, 0f)),
                 _ => throw new ArgumentException($"No icon is drawn for {name}")
             };
             return Photograph(name, mesh, material, turn);
@@ -500,13 +564,6 @@ namespace RadishRampage.EditorTools
                 m.SetTexture("_BaseMap", palette);
                 m.enableInstancing = true;
             });
-        }
-
-        public static Material GrassMaterial()
-        {
-            Color dark = new Color(0.40f, 0.60f, 0.27f), light = new Color(0.45f, 0.65f, 0.30f), line = new Color(0.36f, 0.55f, 0.25f);
-            Texture2D grass = Draw("Grass", 128, 128, (x, y) => x < 3 || y < 3 ? line : (x < 64) == (y < 64) ? dark : light, false, TextureWrapMode.Repeat);
-            return SaveMaterial("Grass", m => m.SetTexture("_BaseMap", grass));
         }
 
         public static Texture2D Heart() => Draw("Heart", 64, 64, (x, y) =>

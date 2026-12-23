@@ -5,21 +5,21 @@ using UnityEngine;
 namespace RadishRampage.EditorTools
 {
     /// <summary>Colours every garden mesh shares, so everything can be drawn with one material.</summary>
-    internal enum Swatch
+    public enum Swatch
     {
         Pea, White, Black, Leaf, LeekWhite, LeekGreen, Marrow, MarrowStripe,
         Carrot, Water, Mud, Gold, Wood, Red, Grey, Cream,
-        Pink
+        Pink, Blossom, Lilac, Radish
     }
 
     /// <summary>Builds chunky flat-shaded meshes from balls, cones and boxes.</summary>
-    internal sealed class Sculptor
+    public sealed class Sculptor
     {
         public static readonly Color[] Palette =
         {
             Hex(0x5CAE40), Hex(0xF7F7EE), Hex(0x1A1F1A), Hex(0x38732E), Hex(0xEDF2D8), Hex(0x4C9A4A), Hex(0x3F7F3A), Hex(0xA9CC5B),
             Hex(0xF2832B), Hex(0x5BB9EE), Hex(0x7A5233), Hex(0xFFC93C), Hex(0xA9743F), Hex(0xE0443E), Hex(0x9AA3A8), Hex(0xF3E3C0),
-            Hex(0xF2738C)
+            Hex(0xF2738C), Hex(0xF9C9D2), Hex(0xB59BE8), Hex(0xE23D68)
         };
 
         /// <summary>Room for new colours. Changing this moves every colour, so every mesh must be made again.</summary>
@@ -50,10 +50,10 @@ namespace RadishRampage.EditorTools
             {
                 Vector3 a = Ring(i, sides), b = Ring(i + 1, sides);
                 Vector3 low = foot, high = foot + Vector3.up * height;
-                Triangle(low + a * bottom, high + a * top, low + b * bottom, colour);
-                if (top > 0f) Triangle(low + b * bottom, high + a * top, high + b * top, colour);
-                Triangle(low, low + a * bottom, low + b * bottom, colour);
-                if (top > 0f) Triangle(high, high + b * top, high + a * top, colour);
+                Triangle(low + a * bottom, low + b * bottom, high + a * top, colour);
+                if (top > 0f) Triangle(low + b * bottom, high + b * top, high + a * top, colour);
+                Triangle(low, low + b * bottom, low + a * bottom, colour);
+                if (top > 0f) Triangle(high, high + a * top, high + b * top, colour);
             }
             return this;
         }
@@ -67,8 +67,8 @@ namespace RadishRampage.EditorTools
                 Vector3 v = Vector3.Cross(n, u);
                 Vector3 a = centre + Vector3.Scale(n + u + v, h), b = centre + Vector3.Scale(n + u - v, h);
                 Vector3 c = centre + Vector3.Scale(n - u - v, h), d = centre + Vector3.Scale(n - u + v, h);
-                Triangle(a, b, c, colour);
-                Triangle(a, c, d, colour);
+                Triangle(a, c, b, colour);
+                Triangle(a, d, c, colour);
             }
             return this;
         }
@@ -88,13 +88,48 @@ namespace RadishRampage.EditorTools
             return this;
         }
 
+        /// <summary>
+        /// Gives everything so far a dark edge: a slightly bigger copy, turned inside out, so that only the far
+        /// side of it shows. Being part of the mesh, it needs no shader of its own and nothing extra to draw.
+        /// </summary>
+        public Sculptor Outline(float width)
+        {
+            var outwards = new Dictionary<Vector3Int, Vector3>();
+            int count = _vertices.Count;
+            for (int i = 0; i < count; i += 3)
+            {
+                Vector3 normal = Vector3.Cross(_vertices[i + 1] - _vertices[i], _vertices[i + 2] - _vertices[i]).normalized;
+                for (int j = i; j < i + 3; j++)
+                {
+                    outwards.TryGetValue(Corner(j), out Vector3 sum);
+                    outwards[Corner(j)] = sum + normal;
+                }
+            }
+
+            _place = Matrix4x4.identity;
+            for (int i = 0; i < count; i += 3) Triangle(Moved(i), Moved(i + 2), Moved(i + 1), Swatch.Black);
+            return this;
+
+            // The faces share no corners, so corners in the same place are taken to be one.
+            Vector3Int Corner(int i) => Vector3Int.RoundToInt(_vertices[i] * 1000f);
+            Vector3 Moved(int i) => _vertices[i] + outwards[Corner(i)].normalized * width;
+        }
+
         public Mesh Save(string path)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool isNew = mesh == null;
             if (isNew) mesh = new Mesh();
-            mesh.Clear();
             mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
+            Fill(mesh);
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        public void Fill(Mesh mesh)
+        {
+            mesh.Clear();
             mesh.SetVertices(_vertices);
             mesh.SetUVs(0, _uvs);
             var triangles = new int[_vertices.Count];
@@ -102,9 +137,6 @@ namespace RadishRampage.EditorTools
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            if (isNew) AssetDatabase.CreateAsset(mesh, path);
-            EditorUtility.SetDirty(mesh);
-            return mesh;
         }
 
         private void Triangle(Vector3 a, Vector3 b, Vector3 c, Swatch colour)

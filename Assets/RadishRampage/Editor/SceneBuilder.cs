@@ -44,7 +44,7 @@ namespace RadishRampage.EditorTools
         [MenuItem("Radish Rampage/Rebuild Run scene")]
         public static void BuildRun()
         {
-            RunDriver driver = Build<RunDriver>(GardenArt.GrassMaterial(), Colour("Soil", new Color(0.50f, 0.35f, 0.24f)));
+            RunDriver driver = Build<RunDriver>(LandArt.Lawn(), LandArt.Cliff());
             // Loaded after the new scene opens: Unity lets go of unused assets when a scene closes.
             RunContent content = ContentBuilder.Build();
             Material garden = GardenArt.GardenMaterial();
@@ -86,7 +86,8 @@ namespace RadishRampage.EditorTools
                 ("_salad", Salad()));
 
             var scenery = new GameObject("Scenery").AddComponent<Scenery>();
-            Wire(scenery, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_material", garden), ("_tuft", GardenArt.Tuft()), ("_daisy", GardenArt.Daisy()), ("_fence", GardenArt.FencePanel()));
+            Wire(scenery, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_material", garden), ("_tuft", GardenArt.Tuft()), ("_daisy", GardenArt.Daisy()), ("_pinkFlower", GardenArt.PinkFlower()), ("_lilacFlower", GardenArt.LilacFlower()),
+                ("_tree", GardenArt.Tree()), ("_blossomTree", GardenArt.BlossomTree()), ("_fence", GardenArt.FencePanel()));
 
             BuildScreens(driver);
             Save(RunScene);
@@ -222,20 +223,21 @@ namespace RadishRampage.EditorTools
             Directory.CreateDirectory(ArtFolder);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            Color sky = new Color(0.62f, 0.80f, 0.90f);
+            // Warm sun and cool shade.
+            RenderSettings.skybox = LandArt.Sky();
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.78f);
-            RenderSettings.ambientEquatorColor = new Color(0.50f, 0.52f, 0.52f);
-            RenderSettings.ambientGroundColor = new Color(0.30f, 0.29f, 0.28f);
+            RenderSettings.ambientSkyColor = new Color(0.58f, 0.68f, 0.86f);
+            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.62f, 0.70f);
+            RenderSettings.ambientGroundColor = new Color(0.42f, 0.40f, 0.36f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = sky;
+            RenderSettings.fogColor = LandArt.Horizon;
             RenderSettings.fogStartDistance = 45f;
             RenderSettings.fogEndDistance = 140f;
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.95f, 0.85f);
+            sun.color = new Color(1f, 0.93f, 0.80f);
             sun.intensity = 1.3f;
             sun.shadows = LightShadows.Hard;
             sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
@@ -250,8 +252,7 @@ namespace RadishRampage.EditorTools
             var radish = new GameObject("Radish").AddComponent<T>();
             var cameraObject = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
             var camera = cameraObject.GetComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = sky;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.2f;
             camera.farClipPlane = 160f;
             var follow = cameraObject.AddComponent<FollowCamera>();

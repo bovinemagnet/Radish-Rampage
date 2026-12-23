@@ -15,26 +15,11 @@ namespace RadishRampage.EditorTools
 
         public static BunnyBody Radish()
         {
-            Material fur = GardenArt.SaveMaterial("Fur", m => m.SetColor("_BaseColor", new Color(0.93f, 0.90f, 0.86f)));
-            Material pink = GardenArt.SaveMaterial("EarPink", m => m.SetColor("_BaseColor", new Color(0.95f, 0.45f, 0.55f)));
-            Material dark = GardenArt.SaveMaterial("Eye", m => m.SetColor("_BaseColor", new Color(0.12f, 0.10f, 0.12f)));
-
             Transform body = new GameObject("Radish").transform;
-            Part(PrimitiveType.Capsule, "Torso", body, new Vector3(0f, 0.6f, 0f), new Vector3(0.75f, 0.6f, 0.75f), fur);
-            Part(PrimitiveType.Sphere, "Tail", body, new Vector3(0f, 0.35f, -0.4f), Vector3.one * 0.28f, fur);
-            Part(PrimitiveType.Sphere, "Nose", body, new Vector3(0f, 0.8f, 0.37f), Vector3.one * 0.1f, pink);
-            Part(PrimitiveType.Sphere, "Eye L", body, new Vector3(-0.17f, 0.92f, 0.3f), Vector3.one * 0.11f, dark);
-            Part(PrimitiveType.Sphere, "Eye R", body, new Vector3(0.17f, 0.92f, 0.3f), Vector3.one * 0.11f, dark);
-
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Part(PrimitiveType.Sphere, "Foot", body, new Vector3(side * 0.22f, 0.08f, 0.14f), new Vector3(0.24f, 0.16f, 0.46f), fur);
-                Part(PrimitiveType.Sphere, "Paw", body, new Vector3(side * 0.27f, 0.56f, 0.3f), new Vector3(0.16f, 0.16f, 0.2f), fur);
-            }
-
+            Part("Body", body, Vector3.zero, GardenArt.RadishBody());
             return Save(body.gameObject,
-                RadishEar("Upright ear", body, new Vector3(-0.17f, 1.1f, 0f), 8f, 0.6f, fur, pink),
-                RadishEar("Floppy ear", body, new Vector3(0.2f, 1.08f, 0f), -115f, 1f, fur, pink));
+                RadishEar("Upright ear", body, new Vector3(-0.17f, 1.13f, 0f), 8f, 0.6f),
+                RadishEar("Floppy ear", body, new Vector3(0.2f, 1.11f, 0f), -115f, 1f));
         }
 
         /// <summary>A bunny from <c>Art/Bunnies</c>: a model and the picture that wraps round it.</summary>
@@ -89,26 +74,23 @@ namespace RadishRampage.EditorTools
             return prefab.GetComponent<BunnyBody>();
         }
 
-        private static BunnyBody.Ear RadishEar(string name, Transform body, Vector3 position, float tilt, float share, Material fur, Material pink)
+        private static BunnyBody.Ear RadishEar(string name, Transform body, Vector3 position, float tilt, float share)
         {
             Transform pivot = new GameObject(name).transform;
             pivot.SetParent(body, false);
             pivot.localPosition = position;
             pivot.localRotation = Quaternion.Euler(0f, 0f, tilt);
-            Part(PrimitiveType.Capsule, "Fur", pivot, new Vector3(0f, 0.3f, 0f), new Vector3(0.2f, 0.36f, 0.12f), fur);
-            Part(PrimitiveType.Capsule, "Inside", pivot, new Vector3(0f, 0.3f, 0.035f), new Vector3(0.12f, 0.28f, 0.1f), pink);
+            Part("Ear", pivot, new Vector3(0f, 0.31f, 0f), GardenArt.RadishEar());
             return new BunnyBody.Ear { Pivot = pivot, Axis = Vector3.right, Share = share };
         }
 
-        private static void Part(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale, Material material)
+        private static void Part(string name, Transform parent, Vector3 position, Mesh mesh)
         {
-            GameObject part = GameObject.CreatePrimitive(type);
-            Object.DestroyImmediate(part.GetComponent<Collider>());
-            part.name = name;
+            var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             part.transform.SetParent(parent, false);
             part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+            part.GetComponent<MeshFilter>().sharedMesh = mesh;
+            part.GetComponent<MeshRenderer>().sharedMaterial = GardenArt.GardenMaterial();
         }
     }
 }

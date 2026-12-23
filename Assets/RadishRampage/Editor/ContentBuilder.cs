@@ -15,6 +15,22 @@ namespace RadishRampage.EditorTools
         public const string Folder = "Assets/RadishRampage/Content";
         public const string ContentPath = Folder + "/Run content.asset";
 
+        /// <summary>
+        /// After a change to <see cref="GardenArt"/>. Only the drawings made in code are drawn again: a mesh or
+        /// an icon that somebody made and put in the data stays.
+        /// </summary>
+        [MenuItem("Radish Rampage/Draw the art again")]
+        public static void DrawAgain()
+        {
+            GardenArt.DrawMeshes();
+            Material garden = GardenArt.GardenMaterial();
+            RunContent content = Build();
+            foreach (WeaponData weapon in content.Weapons) GardenArt.Icon(weapon.name, garden);
+            foreach (RecipeData recipe in content.Recipes) GardenArt.Icon(recipe.name, garden);
+            foreach (CharmData charm in content.Charms) GardenArt.Icon(charm.name, garden);
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Radish Rampage/Create missing content")]
         public static RunContent Build()
         {
