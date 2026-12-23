@@ -155,13 +155,82 @@ namespace RadishRampage.Tests
             Assert.Greater(slidThrough, slid * 0.95f);
         }
 
+        /// <summary>A run with this many Tomatoes in a ring, all rooted to the spot and too tough to splat.</summary>
+        private Run AmongTomatoes(int tomatoes, float away)
+        {
+            _quiet.Tuning.Hearts = 50;
+            var run = new Run(_quiet, 1, Run.FullLength);
+            for (int i = 0; i < tomatoes; i++)
+            {
+                math.sincos(i * 2.4f, out float s, out float c);
+                run.Swarm.Add(Kind("Tomato"), run.Radish.Position.xz + new float2(c, s) * away, 1e6f);
+            }
+            return run;
+        }
+
+        [Test]
+        public void ATomatoThrowsAtWhereRadishStandsAndSheHasTimeToMove()
+        {
+            PatchStats thrown = _quiet.Enemies[Kind("Tomato")].Leaves;
+            using Run run = AmongTomatoes(1, thrown.Throws - 2f);
+            float2 stood = run.Radish.Position.xz;
+            float threw = -1f, hit = -1f, landed = -1f;
+            for (int i = 0; i < 600 && hit < 0f; i++)
+            {
+                Step(run, default);
+                if (threw < 0f && run.Patches.Count > 0)
+                {
+                    threw = run.Clock;
+                    Assert.Less(math.distance(run.Patches[0].Place, stood), 0.1f);
+                    Assert.Greater(math.distance(run.Patches[0].From, stood), thrown.Throws - 3f);
+                }
+                if ((run.Events & RunEvents.Splat) != 0) landed = run.Clock;
+                if ((run.Events & RunEvents.Hurt) != 0) hit = run.Clock;
+            }
+            Assert.Greater(threw, 0f);
+            Assert.GreaterOrEqual(hit - threw, thrown.Flight - RunBot.Dt);
+            Assert.AreEqual(landed, hit, RunBot.Dt * 1.5f, "it is heard as it lands");
+        }
+
+        [Test]
+        public void ATomatoOutOfRangeKeepsItsSplats()
+        {
+            using Run run = AmongTomatoes(1, _quiet.Enemies[Kind("Tomato")].Leaves.Throws + 1f);
+            for (int i = 0; i < 400; i++) Step(run, default);
+            Assert.AreEqual(0, run.Patches.Count);
+        }
+
+        [Test]
+        public void KeepingMovingIsEnoughHoweverManyTomatoesThrow()
+        {
+            using Run run = AmongTomatoes(40, 13f);
+            float2 middle = run.Radish.Position.xz;
+            int thrown = 0, flying = 0, hits = 0;
+            float flight = _quiet.Enemies[Kind("Tomato")].Leaves.Flight;
+            for (int i = 0; i < 900; i++)
+            {
+                // Round and round, well inside the ring.
+                float2 out_ = run.Radish.Position.xz - middle;
+                float2 round = new float2(-out_.y, out_.x) + out_ * (6f - math.length(out_));
+                Step(run, new RunInput { Move = math.length(out_) < 0.1f ? new float2(0f, 1f) : math.normalizesafe(round) });
+                int now = run.Patches.Count(patch => patch.Age < flight);
+                thrown += math.max(0, now - flying);
+                flying = now;
+                Assert.LessOrEqual(now, Run.MostInTheAir);
+                if ((run.Events & RunEvents.Hurt) != 0) hits++;
+            }
+            Assert.Greater(thrown, 20);
+            Assert.AreEqual(0, hits);
+        }
+
         [Test]
         public void AMistakeInWhatAVegetableLeavesIsCaught()
         {
             _quiet.Enemies[Kind("Onion")].Leaves.Slows = 1f;
             _quiet.Enemies[Kind("Chilli")].Leaves.Mesh = null;
+            _quiet.Enemies[Kind("Tomato")].Leaves.Flight = 0.2f;
             string[] problems = ContentCheck.Problems(_quiet).Where(problem => problem.Contains("leaves")).ToArray();
-            Assert.AreEqual(2, problems.Length, string.Join("\n", problems));
+            Assert.AreEqual(3, problems.Length, string.Join("\n", problems));
         }
     }
 }

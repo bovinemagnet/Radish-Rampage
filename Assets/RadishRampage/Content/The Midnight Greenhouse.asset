@@ -25,6 +25,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 23dde4ab1f7a24727af35b1f66c42907, type: 2}
   Enemies:
   - {fileID: 11400000, guid: 20f44e1da836948e8a3b388d350e7342, type: 2}
+  - {fileID: 11400000, guid: be0ee463ed2c540f28ddc47867fbc901, type: 2}
   Bosses:
   - {fileID: 11400000, guid: 38e89f5eac2994c5fb8801490286d933, type: 2}
   Look:

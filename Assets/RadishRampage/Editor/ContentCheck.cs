@@ -105,6 +105,9 @@ namespace RadishRampage.EditorTools
                 if (e.Leaves.Radius > 0f)
                     Need(e.Leaves.Mesh != null && e.Leaves.Seconds > Run.PatchWarning * 2f && e.Leaves.Slows <= 0.8f && (e.Leaves.Hurts || e.Leaves.Slows > 0f),
                         e, "leaves something behind, so that needs a mesh, more than 0.8 seconds, and either to hurt or to slow Radish by up to 0.8");
+                if (e.Leaves.Throws > 0f || e.Leaves.Flight > 0f)
+                    Need(e.Leaves.Throws > 0f && e.Leaves.Flight >= 0.8f && e.Leaves.Every > 0f && e.Leaves.Thrown != null && e.Leaves.Mark != null,
+                        e, "throws what it leaves, so that needs a range, at least 0.8 seconds in the air, seconds between throws, something to fly and a mark");
                 if (e.Stats.Trick == EnemyTrick.Charge)
                     Need(e.Stats.ChargeRange > 0f && e.Stats.WindUpSeconds > 0f && e.Stats.ChargeSpeed > 0f && e.Stats.ChargeSeconds > 0f && e.Stats.RestSeconds > 0f,
                         e, "charges, so every charge number must be above 0");

@@ -103,6 +103,7 @@ namespace RadishRampage
             On(RunEvents.Snooze, Noises.Snooze);
             On(RunEvents.Combined, Noises.Recipe);
             On(RunEvents.Sniff, Noises.Sniff);
+            On(RunEvents.Splat, Noises.Splat);
             On(RunEvents.BossWoke, run.BossKind.Title);
             On(RunEvents.BossBeaten, Noises.BossBeaten);
 

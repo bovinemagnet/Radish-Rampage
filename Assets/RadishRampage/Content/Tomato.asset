@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b73b3cbe8c3b483b944447077334011, type: 3}
+  m_Name: Tomato
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.EnemyData
+  Title: Tomato
+  Mesh: {fileID: 4300000, guid: 57b8475f485d7464587c8fb5d8dcb889, type: 2}
+  Salad: {r: 0.8784314, g: 0.26666668, b: 0.24313726, a: 1}
+  Stats:
+    Trick: 0
+    Speed: 3.2
+    Health: 26
+    Size: 1.25
+    Crumbs: 2
+    ChargeRange: 0
+    WindUpSeconds: 0
+    ChargeSpeed: 0
+    ChargeSeconds: 0
+    RestSeconds: 0
+    RollGain: 0
+  SplitsInto: {fileID: 0}
+  Leaves:
+    Radius: 1.7
+    Seconds: 0.9
+    Every: 4.5
+    Slows: 0
+    Hurts: 1
+    Mesh: {fileID: 4300000, guid: 53213d5f9ca18478f953ebba130b5103, type: 2}
+    Throws: 15
+    Flight: 1.3
+    Thrown: {fileID: 4300000, guid: b73a5a0ae27e24fc3b0dca0e412b269f, type: 2}
+    Mark: {fileID: 4300000, guid: e6b04c707bcf142ad97b0be38e195d75, type: 2}
+  Weight: 4
+  FirstSeen: 0.08

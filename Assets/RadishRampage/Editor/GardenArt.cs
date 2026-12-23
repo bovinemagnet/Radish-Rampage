@@ -138,6 +138,52 @@ namespace RadishRampage.EditorTools
                 .Save($"{Folder}/Fire.asset");
         }
 
+        /// <summary>As wide as it is tall, with its next splat ready.</summary>
+        public static Mesh Tomato()
+        {
+            var tomato = new Sculptor()
+                .Ball(new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.5f, 0.57f), Swatch.Red, 2)
+                .Ball(new Vector3(-0.22f, 0.06f, 0.1f), new Vector3(0.15f, 0.08f, 0.2f), Swatch.Mud, 0)
+                .Ball(new Vector3(0.22f, 0.06f, 0.1f), new Vector3(0.15f, 0.08f, 0.2f), Swatch.Mud, 0)
+                .Cone(new Vector3(0f, 0.95f, 0f), 0.06f, 0.05f, 0.18f, Swatch.LeekGreen, 5)
+                .Ball(new Vector3(0.66f, 0.86f, 0.1f), 0.2f, Swatch.Red, 1);
+            for (int i = 0; i < 5; i++) tomato.At(new Vector3(0f, 0.98f, 0f), new Vector3(102f, i * 72f, 0f)).Cone(Vector3.zero, 0.12f, 0f, 0.42f, Swatch.LeekGreen, 3);
+            return tomato.At(Vector3.zero).Outline(CrowdOutline)
+                .AngryFace(new Vector3(0f, 0.56f, 0.48f), 0.5f)
+                .Save($"{Folder}/Tomato.asset");
+        }
+
+        /// <summary>What it throws: a smaller one, with nobody at home.</summary>
+        public static Mesh TomatoThrown() => new Sculptor()
+            .Ball(Vector3.zero, new Vector3(0.36f, 0.32f, 0.36f), Swatch.Red, 1)
+            .Cone(new Vector3(0f, 0.28f, 0f), 0.2f, 0f, 0.12f, Swatch.LeekGreen, 5)
+            .Outline(CrowdOutline)
+            .Save($"{Folder}/Tomato thrown.asset");
+
+        /// <summary>The stalk stays on top, so that nobody can take it for anything but a tomato.</summary>
+        public static Mesh TomatoSplat()
+        {
+            var splat = new Sculptor().Cone(new Vector3(0f, 0.01f, 0f), 0.8f, 0.7f, 0.05f, Swatch.Red, 11);
+            for (int i = 0; i < 8; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, i * 45f, 0f);
+                splat.Ball(turn * new Vector3(0f, 0.02f, 0.76f), new Vector3(0.12f + i % 3 * 0.05f, 0.05f, 0.24f), Swatch.Red, 0);
+                splat.Ball(turn * new Vector3(0.1f, 0.06f, 0.3f + i % 3 * 0.14f), new Vector3(0.05f, 0.03f, 0.08f), Swatch.Cream, 0);
+            }
+            for (int i = 0; i < 5; i++) splat.At(new Vector3(0f, 0.09f, 0f), new Vector3(84f, i * 72f, 0f)).Cone(Vector3.zero, 0.13f, 0f, 0.4f, Swatch.LeekGreen, 3);
+            splat.At(Vector3.zero).Cone(new Vector3(0f, 0.08f, 0f), 0.05f, 0.04f, 0.16f, Swatch.LeekGreen, 5);
+            return splat.Save($"{Folder}/Tomato splat.asset");
+        }
+
+        /// <summary>A flat red ring: do not stand here.</summary>
+        public static Mesh LandingMark()
+        {
+            var ring = new Sculptor();
+            for (int i = 0; i < 16; i++)
+                ring.At(Quaternion.Euler(0f, i * 22.5f, 0f) * new Vector3(0f, 0.05f, 0.95f), new Vector3(0f, i * 22.5f, 0f)).Box(Vector3.zero, new Vector3(0.4f, 0.06f, 0.1f), Swatch.Red);
+            return ring.Save($"{Folder}/Landing mark.asset");
+        }
+
         /// <summary>All legs and headband, and leaning into it.</summary>
         public static Mesh RunnerBean()
         {

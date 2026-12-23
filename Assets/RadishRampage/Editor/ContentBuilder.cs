@@ -296,6 +296,15 @@ namespace RadishRampage.EditorTools
                     e.Weight = 8;
                     // Faster than Radish can walk, and it bursts at a touch.
                     e.Stats = new EnemyStats { Speed = 7.2f, Health = 5f, Size = 0.95f, Crumbs = 1 };
+                }),
+                Load<EnemyData>("Tomato", e =>
+                {
+                    e.Title = "Tomato";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Red];
+                    e.Weight = 4;
+                    e.FirstSeen = 0.08f;
+                    e.Stats = new EnemyStats { Speed = 3.2f, Health = 26f, Size = 1.25f, Crumbs = 2 };
+                    e.Leaves = new PatchStats { Radius = 1.7f, Seconds = 0.9f, Every = 4.5f, Hurts = true, Throws = 15f, Flight = 1.3f };
                 })
             };
             EnemyData[] allotment = { enemies[0], enemies[1], enemies[2] };
@@ -311,6 +320,10 @@ namespace RadishRampage.EditorTools
             Fill(enemies[6], () => enemies[6].Mesh, m => enemies[6].Mesh = m, GardenArt.Chilli);
             Fill(enemies[6], () => enemies[6].Leaves.Mesh, m => enemies[6].Leaves.Mesh = m, GardenArt.Fire);
             Fill(enemies[7], () => enemies[7].Mesh, m => enemies[7].Mesh = m, GardenArt.RunnerBean);
+            Fill(enemies[8], () => enemies[8].Mesh, m => enemies[8].Mesh = m, GardenArt.Tomato);
+            Fill(enemies[8], () => enemies[8].Leaves.Mesh, m => enemies[8].Leaves.Mesh = m, GardenArt.TomatoSplat);
+            Fill(enemies[8], () => enemies[8].Leaves.Thrown, m => enemies[8].Leaves.Thrown = m, GardenArt.TomatoThrown);
+            Fill(enemies[8], () => enemies[8].Leaves.Mark, m => enemies[8].Leaves.Mark = m, GardenArt.LandingMark);
 
             BossData[] bosses = { Marrow(), Dog() }, canyonBosses = { Fox(), Ferret() }, greenhouseBosses = { Cat() };
 
@@ -344,7 +357,7 @@ namespace RadishRampage.EditorTools
                 content.Map.Look = LandArt.Allotment();
                 EditorUtility.SetDirty(content.Map);
             }
-            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses), Greenhouse(new[] { enemies[7] }, greenhouseBosses) });
+            content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses), Greenhouse(new[] { enemies[7], enemies[8] }, greenhouseBosses) });
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;

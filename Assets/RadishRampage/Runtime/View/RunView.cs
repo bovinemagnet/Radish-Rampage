@@ -17,6 +17,7 @@ namespace RadishRampage
         private const float RidgeFade = 1.2f;
         private const float EarthSeconds = 0.05f;
         private const float TearSeconds = 0.09f;
+        private const float ThrownHeight = 4.5f;
         private const float StalkStepsPerSecond = 3.5f;
         private const float RushStepsPerSecond = 9f;
         private const int Zeds = 3;
@@ -216,19 +217,37 @@ namespace RadishRampage
                 int count = 0;
                 foreach (Patch patch in run.Patches)
                 {
-                    if (patch.Kind != kind || !_sight.Sees(OnGround(patch.Place))) continue;
+                    if (patch.Kind != kind || run.Flown(patch) < 1f || !_sight.Sees(OnGround(patch.Place))) continue;
+                    if (leaves.Flight > 0f && patch.Age < leaves.Flight + _driver.DeltaTime) Burst(patch.Place, _driver.Content.Enemies[kind].Salad, BitsPerSplat, 1f);
                     // Fire licks, and a cloud breathes.
                     float height = leaves.Hurts ? 1f + 0.3f * math.sin(patch.Age * 19f + patch.Place.x * 5f) : 1f + 0.15f * math.sin(patch.Age * 4f);
                     float size = leaves.Radius * math.max(0.01f, run.Grown(patch) * OutOfTheWay(OnGround(patch.Place), leaves.Radius));
                     _matrices[count++] = Lying(patch.Place, size) * Matrix4x4.Scale(new Vector3(1f, height, 1f));
                 }
                 if (count > 0) Graphics.RenderMeshInstanced(draw, leaves.Mesh, 0, _matrices, count);
+                if (leaves.Flight > 0f) DrawThrown(run, draw, kind, leaves);
             }
 
             _nextTear -= _driver.DeltaTime;
             if (!run.IsSlowed || _nextTear > 0f || !_driver.Moving) return;
             _nextTear = TearSeconds;
             Weep(run.Radish.Position);
+        }
+
+        /// <summary>A ring where it will land, a second that has filled the first by the time it does, and the thing itself.</summary>
+        private void DrawThrown(Run run, in RenderParams draw, int kind, in PatchStats leaves)
+        {
+            int marks = 0;
+            foreach (Patch patch in run.Patches)
+            {
+                float flown = run.Flown(patch);
+                if (patch.Kind != kind || flown >= 1f) continue;
+                _matrices[marks++] = Lying(patch.Place, leaves.Radius);
+                _matrices[marks++] = Lying(patch.Place, leaves.Radius * math.max(0.05f, flown));
+                Vector3 place = Vector3.Lerp(OnGround(patch.From) + Vector3.up, OnGround(patch.Place), flown) + Vector3.up * (ThrownHeight * 4f * flown * (1f - flown));
+                Graphics.RenderMesh(draw, leaves.Thrown, 0, Matrix4x4.TRS(place, Quaternion.Euler(patch.Age * 420f, patch.From.x * 90f, 0f), Vector3.one));
+            }
+            if (marks > 0) Graphics.RenderMeshInstanced(draw, leaves.Mark, 0, _matrices, marks);
         }
 
         /// <summary>A tear from each eye, one after the other.</summary>

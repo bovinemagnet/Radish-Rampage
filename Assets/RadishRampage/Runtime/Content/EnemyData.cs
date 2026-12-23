@@ -13,6 +13,10 @@ namespace RadishRampage
         [Tooltip("How much of her speed Radish loses in it. 0.45 leaves her a little over half.")] [Range(0f, 0.8f)] public float Slows;
         [Tooltip("Costs a heart, like being touched.")] public bool Hurts;
         [Tooltip("One metre in radius and low, so that it never hides anybody.")] public Mesh Mesh;
+        [Tooltip("How near Radish must be for the vegetable to throw it at where she is standing. 0 leaves it where the vegetable is.")] public float Throws;
+        [Tooltip("Seconds in the air, which is how long she has to move. The other seconds start when it lands.")] public float Flight;
+        [Tooltip("What flies through the air.")] public Mesh Thrown;
+        [Tooltip("Shows where it will land. A flat ring, one metre in radius.")] public Mesh Mark;
     }
 
     [CreateAssetMenu(menuName = "Radish Rampage/Enemy")]

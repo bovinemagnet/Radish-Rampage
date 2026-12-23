@@ -54,7 +54,9 @@ namespace RadishRampage
         /// <summary>The roof of <see cref="Run.Tunnel"/> fell in.</summary>
         CavedIn = 65536,
         /// <summary>Radish ran into something that makes her eyes water.</summary>
-        Sniff = 131072
+        Sniff = 131072,
+        /// <summary>Something thrown landed near Radish.</summary>
+        Splat = 262144
     }
 
     public struct Splat
@@ -802,7 +804,7 @@ namespace RadishRampage
                 _thumpCharge = math.min(1f, _thumpCharge + charge);
                 _splats.Add(new Splat { Position = defeat.Position, Kind = defeat.Kind });
                 _crumbs.Drop(_ground, defeat.Position, _content.Enemies[defeat.Kind].Stats.Crumbs);
-                if (_leaves[defeat.Kind].Radius > 0f && _leaves[defeat.Kind].Every <= 0f) Leave(defeat.Kind, defeat.Position);
+                if (_leaves[defeat.Kind].Radius > 0f && _leaves[defeat.Kind].Every <= 0f) Leave(defeat.Kind, defeat.Position, defeat.Position);
             }
             _swarm.RemoveDefeated();
             foreach (Splat splat in _splats)
