@@ -62,10 +62,11 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 - **The Midnight Greenhouse**, in five runs: 57.2, 60.0, 60.0, 60.0 and 59.9 fps, with 134, 17, 10, 12 and 19 slow frames of about 4,800. The bad one came first, as it did with the Canyon. It is not from installing the game, because the 60.0 with 12 came straight after installing it again.
 - **Zoomed right out**, 12 m instead of 8, in the Midnight Greenhouse: ten runs. Five gave 59.7 to 60.0 fps. The other five fell in a slow spell, and gave 54.8, 55.2, 56.2, 56.7 and 58.3.
 - **The phone has slow spells, and nobody knows why.** In one, the game drops to between 55 and 58 fps with 70 to 200 slow frames. The older 8 m build has them too, at 57.2 and 57.7 fps in two of its six runs. Taking the clouds, the fires and the scenery away made no difference. Installing the game does not cause it.
-- **Zooming out makes a slow spell worse, and costs nothing otherwise.** Four runs switched between 8 and 12 m every 10 seconds. The two in a slow spell gave 57.4 and 56.5 fps at 8 m, against 54.6 and 54.8 at 12 m. The other two gave 59.8 to 60.0 at both.
+- **Zooming out costs nothing, except in a slow spell.** Four runs switched between 8 and 12 m every 10 seconds. The two in a slow spell gave 57.4 and 56.5 fps at 8 m, against 54.6 and 54.8 at 12 m. The other two gave 59.8 to 60.0 at both.
 - The link between the phone and the computer is a suspect, not a culprit. Restarting it on purpose, twice, gave 55.2 then 59.7, and 59.9 then 56.7. Of 17 runs timed around restarts, 8 were slow. All 8 came within about 6 minutes of one, but not every run that soon was slow.
 - **So one run is not enough.** Measure at least three times before changing anything, and run an older build beside the new one.
-- Measure with Unity closed. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
+- Measure with Unity closed, and wait ten minutes after closing it. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
+- The benchmark now plays zoomed right out, at 12 m. Figures from before that are at 8 m.
 - A slow frame took more than 16.9 ms. The first row and the shipped one are whole 90 second runs. The rest come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
 - The last row is there to show how much room is left. Soft shadows hardly show at this size, so they are off, which is kinder to the battery.
 - The phone slows its graphics chip down until the work just fits, so its *GPU ms* figure stays near 16 whatever is drawn. It does not show how much room is left.
