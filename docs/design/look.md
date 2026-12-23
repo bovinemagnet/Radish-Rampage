@@ -50,9 +50,10 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 | This look | 80% | None | 59.9 fps | 19 of 3,602 |
 | This look | 80% | 4x | 59.9 fps | 10 of 2,402 |
 | This look | 100% | 4x | 59.8 fps | 13 of 1,798 |
+| **This look, as shipped** | **100%** | **4x** | **60.0 fps** | **12 of 4,807** |
 | This look, with soft shadows | 150% | 4x | 59.3 fps | 20 of 1,188 |
 
-- A slow frame took more than 16.9 ms. All but the first row come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
+- A slow frame took more than 16.9 ms. The first row and the shipped one are whole 90 second runs. The rest come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
 - The last row is there to show how much room is left. Soft shadows hardly show at this size, so they are off, which is kinder to the battery.
 - The phone slows its graphics chip down until the work just fits, so its *GPU ms* figure stays near 16 whatever is drawn. It does not show how much room is left.
 - This phone draws the game at 1480 x 720. On a phone with a 1080p screen, 100% is as much work as the 150% row here.
