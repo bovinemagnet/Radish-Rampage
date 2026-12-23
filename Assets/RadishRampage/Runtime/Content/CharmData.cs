@@ -23,6 +23,7 @@ namespace RadishRampage
         public string Title;
         [TextArea] public string Blurb;
         public Texture2D Icon;
+        [Tooltip("Clover it costs in the Burrow. 0 means Radish has it from the start.")] public int Price;
         public CharmStat Stat;
         public float AmountPerLevel;
     }

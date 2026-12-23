@@ -10,7 +10,7 @@ namespace RadishRampage
     public sealed partial class Run
     {
         // Raise this whenever the order or meaning of anything below changes.
-        private const int SaveVersion = 2;
+        private const int SaveVersion = 3;
 
         /// <summary>
         /// Everything needed to carry on. Things in mid-air, such as thrown carrots, are left out: they are
@@ -25,6 +25,8 @@ namespace RadishRampage
             to.Write(Length);
             to.Write(Map.Fingerprint);
 
+            WriteOpen(to, ItemKind.Weapon, _content.Weapons);
+            WriteOpen(to, ItemKind.Charm, _content.Charms);
             WriteItems(to, Loadout.Weapons, _content.Weapons);
             WriteItems(to, Loadout.Charms, _content.Charms);
             for (int slot = 0; slot < Loadout.SlotsPerKind; slot++) to.Write(DamageBy(slot));
@@ -94,6 +96,7 @@ namespace RadishRampage
         {
             if (from.ReadUInt64() != Map.Fingerprint) return false;
 
+            Open = ReadOpen(from, ReadOpen(from, new ItemSet(), ItemKind.Weapon, _content.Weapons), ItemKind.Charm, _content.Charms);
             var loadout = new Loadout();
             if (!TryReadItems(from, loadout, ItemKind.Weapon, _content.Weapons) || !TryReadItems(from, loadout, ItemKind.Charm, _content.Charms)) return false;
             Loadout = loadout;
@@ -143,6 +146,25 @@ namespace RadishRampage
 
             if (Phase == RunPhase.Choosing) OpenCards();
             return true;
+        }
+
+        private void WriteOpen(BinaryWriter to, ItemKind kind, UnityEngine.Object[] items)
+        {
+            var names = new List<string>();
+            for (int id = 0; id < items.Length; id++)
+                if (Open.Has(kind, id)) names.Add(items[id].name);
+            to.Write(names.Count);
+            foreach (string name in names) to.Write(name);
+        }
+
+        private static ItemSet ReadOpen(BinaryReader from, ItemSet open, ItemKind kind, UnityEngine.Object[] items)
+        {
+            for (int count = from.ReadInt32(); count > 0; count--)
+            {
+                int id = IndexOf(items, from.ReadString());
+                if (id >= 0) open = open.With(kind, id);
+            }
+            return open;
         }
 
         private static void WriteItems(BinaryWriter to, IReadOnlyList<HeldItem> held, UnityEngine.Object[] items)

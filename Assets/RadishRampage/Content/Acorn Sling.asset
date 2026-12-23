@@ -16,6 +16,7 @@ MonoBehaviour:
   Blurb: One hard hit from far away
   BonusBlurb: One more acorn!
   Icon: {fileID: 2800000, guid: 8481df450caab4b3f856969a0a12c52d, type: 3}
+  Price: 15
   Mesh: {fileID: 4300000, guid: cd2055da7179d480492b21ee6778ab7a, type: 2}
   DrawHeight: 0.6
   Spin: 700

@@ -52,6 +52,7 @@ namespace RadishRampage.EditorTools
                 }),
                 Weapon("Acorn Sling", garden, GardenArt.Acorn, w =>
                 {
+                    w.Price = 15;
                     w.Blurb = "One hard hit from far away";
                     w.BonusBlurb = "One more acorn!";
                     w.Spin = 700f;
@@ -60,6 +61,7 @@ namespace RadishRampage.EditorTools
                 }),
                 Weapon("Dandelion Puff", garden, GardenArt.DandelionSeed, w =>
                 {
+                    w.Price = 40;
                     w.Blurb = "Drifting seeds that pop on whoever they touch";
                     w.BonusBlurb = "One more seed!";
                     w.DrawHeight = 0.8f;
@@ -74,8 +76,8 @@ namespace RadishRampage.EditorTools
                 Charm("Alarm Clock", garden, CharmStat.FireRate, 0.14f, "Weapons fire faster"),
                 Charm("Spring Boots", garden, CharmStat.Binky, 0.1f, "Higher binkies"),
                 Charm("Second Breakfast", garden, CharmStat.Hearts, 1f, "One more heart"),
-                Charm("Lucky Foot", garden, CharmStat.ChestLuck, 8f, "Still attached. Better things in crates"),
-                Charm("Big Ears", garden, CharmStat.PickUp, 0.35f, "Collects crumbs from further away")
+                Charm("Lucky Foot", garden, CharmStat.ChestLuck, 8f, "Still attached. Better things in crates", 60),
+                Charm("Big Ears", garden, CharmStat.PickUp, 0.35f, "Collects crumbs from further away", 25)
             };
 
             EnemyData[] enemies =
@@ -117,7 +119,7 @@ namespace RadishRampage.EditorTools
                 b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
                 b.Stats = new BossStats
                 {
-                    Health = 2400f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
+                    Health = 2000f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
                     SlamJumpSeconds = 0.7f, SlamReach = 9f, RingSpeed = 9f, RingReach = 15f,
                     RollSpeed = 15f, RollSeconds = 1.3f, DizzySeconds = 1.8f, Crumbs = 60
                 };
@@ -182,7 +184,7 @@ namespace RadishRampage.EditorTools
             return weapon;
         }
 
-        private static CharmData Charm(string title, Material garden, CharmStat stat, float amount, string blurb)
+        private static CharmData Charm(string title, Material garden, CharmStat stat, float amount, string blurb, int price = 0)
         {
             var charm = Load<CharmData>(title, c =>
             {
@@ -190,6 +192,7 @@ namespace RadishRampage.EditorTools
                 c.Blurb = blurb;
                 c.Stat = stat;
                 c.AmountPerLevel = amount;
+                c.Price = price;
             });
             Fill(charm, () => charm.Icon, i => charm.Icon = i, () => GardenArt.Icon(title, garden));
             return charm;

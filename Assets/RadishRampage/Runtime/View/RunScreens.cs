@@ -22,12 +22,13 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help;
+        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help, _burrow;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private VisualElement _showing;
         private bool _helping;
+        private bool _inBurrow;
         private Offer[] _shownOffers;
         private float _shownSince;
         private float _overSince = -1f;
@@ -46,6 +47,7 @@ namespace RadishRampage
             _won = _root.Q("won");
             _over = _root.Q("over");
             _help = _root.Q("help");
+            _burrow = _root.Q("burrow");
             _hearts = _root.Q("hearts");
             _items = _root.Q("items");
             _cardRow = _root.Q("card-row");
@@ -77,6 +79,9 @@ namespace RadishRampage
             OnClick("title-help", () => _helping = true);
             OnClick("paused-help", () => _helping = true);
             OnClick("help-done", () => _helping = false);
+            OnClick("title-burrow", () => _inBurrow = true);
+            OnClick("over-burrow", () => _inBurrow = true);
+            OnClick("burrow-done", () => _inBurrow = false);
             OnClick("more-hearts", () => Switch(Assists.ExtraHearts));
             OnClick("slower", () => Switch(Assists.SlowerEnemies));
             OnClick("jump-for-me", () => Switch(Assists.AutoJump));
@@ -90,8 +95,9 @@ namespace RadishRampage
             _overSince = !_driver.OnTitle && run.Phase == RunPhase.Over ? (_overSince < 0f ? Time.unscaledTime : _overSince) : -1f;
 
             _helping &= _driver.OnTitle || _driver.Paused;
+            _inBurrow &= _driver.OnTitle || run.Phase == RunPhase.Over;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _inBurrow ? DisplayStyle.None : DisplayStyle.Flex;
             if (_driver.OnTitle) return;
 
             UpdateHud(run);
@@ -102,6 +108,7 @@ namespace RadishRampage
         private VisualElement WantedScreen(Run run)
         {
             if (_helping) return _help;
+            if (_inBurrow) return _burrow;
             if (_driver.OnTitle) return _title;
             if (_driver.Paused) return _paused;
             switch (run.Phase)
@@ -126,6 +133,7 @@ namespace RadishRampage
             if (screen == _over) SumUp(run);
             if (screen == _title) SetTitle(run);
             if (screen == _help) ShowSwitches();
+            if (screen == _burrow) FillShelf("Tap something to see what it does");
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
@@ -171,6 +179,57 @@ namespace RadishRampage
             var button = _root.Q<Button>(name);
             button.text = $"{label}:  {(on ? "On" : "Off")}";
             button.EnableInClassList("quiet-button", !on);
+        }
+
+        private string NextOnTheShelf()
+        {
+            if (!_driver.Burrow.TryFindNext(_driver.Content, out ShelfItem next)) return "The shelf is empty!";
+            int missing = next.Price - _driver.Burrow.Clover;
+            return missing <= 0 ? $"Enough for {next.Title}!" : $"{missing} more for {next.Title}";
+        }
+
+        private void FillShelf(string hint)
+        {
+            _root.Q<Label>("clover").text = _driver.Burrow.Clover.ToString();
+            _root.Q<Label>("shelf-hint").text = hint;
+            VisualElement shelf = _root.Q("shelf");
+            shelf.Clear();
+            foreach (ShelfItem item in Burrow.Shelf(_driver.Content))
+            {
+                bool has = _driver.Burrow.Has(item);
+                var tile = new Button(() => TapShelf(item)) { name = item.Key, text = "" };
+                tile.AddToClassList("tile");
+                tile.EnableInClassList("tile-locked", !has);
+                tile.EnableInClassList("tile-ready", !has && _driver.Burrow.Clover >= item.Price);
+                var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+                icon.AddToClassList("tile-icon");
+                icon.style.backgroundImage = item.Icon;
+                tile.Add(icon);
+                tile.Add(Text(item.Title, "tile-title"));
+                if (!has) tile.Add(Price(item.Price));
+                shelf.Add(tile);
+            }
+        }
+
+        private static VisualElement Price(int clover)
+        {
+            var price = new VisualElement { pickingMode = PickingMode.Ignore };
+            price.AddToClassList("price");
+            var leaf = new VisualElement { pickingMode = PickingMode.Ignore };
+            leaf.AddToClassList("clover-leaf");
+            price.Add(leaf);
+            price.Add(Text(clover.ToString(), "price-text"));
+            return price;
+        }
+
+        private void TapShelf(ShelfItem item)
+        {
+            string hint;
+            if (_driver.Burrow.Has(item)) hint = item.Blurb;
+            else if (_driver.Burrow.TryBuy(item)) hint = $"{item.Title} is yours! Look out for it in your next run";
+            else hint = $"{item.Blurb}. {item.Price - _driver.Burrow.Clover} more Clover needed";
+            FillShelf(hint);
+            _root.Q<Button>(item.Key).Focus();
         }
 
         private void DealCards(Run run)
@@ -256,6 +315,9 @@ namespace RadishRampage
             _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
             string ending = run.BossBeaten ? "Big Brother is salad" : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
             _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
+
+            _root.Q<Label>("over-clover").text = $"+{run.Clover}";
+            _root.Q<Label>("over-next").text = NextOnTheShelf();
 
             _damage.Clear();
             float most = math.max(1f, run.DroppingDamage);

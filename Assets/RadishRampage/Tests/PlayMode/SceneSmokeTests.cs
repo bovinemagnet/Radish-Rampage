@@ -233,6 +233,46 @@ namespace RadishRampage.Tests
                 StringAssert.StartsWith(bunny.Body.name, Object.FindObjectsByType<BunnyBody>(FindObjectsSortMode.None).Single().name);
         }
 
+        [UnityTest]
+        public IEnumerator CloverIsPaidOnceWhenARunEndsAndBuysThingsForTheNextOne()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            Time.timeScale = 8f;
+            while (driver.Run.Clock < 11f)
+            {
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            int earned = driver.Run.Clover;
+            Assert.Greater(earned, 0);
+            Assert.AreEqual(earned, driver.Burrow.Clover);
+
+            // A run thrown away half way pays too.
+            driver.Play(Run.FullLength);
+            Assert.AreEqual(earned, driver.Burrow.Clover, "the finished run is not paid again");
+            driver.Burrow.Bank(100);
+            driver.GoToTitle();
+            yield return null;
+
+            Assert.IsTrue(driver.Burrow.TryFindNext(driver.Content, out ShelfItem next));
+            yield return Submit("title-burrow");
+            yield return Submit(next.Key);
+            Assert.IsTrue(driver.Burrow.Has(next));
+            Assert.AreEqual(earned + 100 - next.Price, driver.Burrow.Clover);
+            yield return Submit("burrow-done");
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            Assert.AreEqual(earned + 100 - next.Price, driver.Burrow.Clover);
+            driver.Play(Run.FullLength);
+            Assert.IsTrue(driver.Run.Open.Has(next.Kind, next.Id));
+        }
+
         // Sent straight to the button: menus ignore devices while the editor is in the background.
         private static IEnumerator Submit(string name)
         {

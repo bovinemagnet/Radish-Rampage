@@ -16,6 +16,8 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
+| The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
+| Closest unlock (half of G12) | The end of a run says what it paid and how much more the next thing needs |
 
 **Still to do in this milestone:** dropping in a sound file, and sliders for the numbers while playing.
 
@@ -46,6 +48,15 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 
 The arrows appear once there is more than one bunny.
 
+## Clover and the Burrow
+
+- A run pays 1 Clover for every 10 seconds, and 25 more for beating the boss.
+- A new player has three weapons (Carrot Boomerang, Watering Can, Muddy Paws) and three charms (Alarm Clock, Spring Boots, Second Breakfast).
+- The rest cost Clover: Acorn Sling 15, Big Ears 25, Dandelion Puff 40 and Lucky Foot 60. That is 140 in all.
+- The price is a number on each weapon's or charm's data file. 0 means Radish has it from the start.
+- Something bought while a run is waiting on the title screen joins in from the next run.
+- Starting a new run over a waiting one still pays for what was played of it.
+
 ## Choices
 
 | Decision | Chosen | Why |
@@ -56,7 +67,10 @@ The arrows appear once there is more than one bunny.
 | Droppings | A burst is one more circle in the list that weapons already use | No new kind of damage to test |
 | Slower vegetables | Enemies are given 70% of real time | One number slows walking, rolling, charging, the boss and his rings alike |
 | Recharging Thump | Vegetables splatted by a Thump do not charge the next one | In a big enough crowd each Thump paid for the next, and Radish could stand still for ever |
-| Boss health | 2,400, up from 1,600 | Four weapons beat him in about 20 seconds |
+| Boss health | 2,000 | At 2,400 the bot beat him in 1 of 6 first-day runs. At 1,600 nobody with a full Burrow ever lost to him |
+| What pays Clover | Time and the boss, not splats | Splats shoot up late in a run, so they would pay strong players many times more |
+| What a run may offer | Fixed when the run starts, and kept in its save | A seed gives the same cards only when both phones have the same things open |
+| Clover saved before the finished run is deleted | A crash in that instant pays twice | The other order could lose what a child has earned |
 | Bunnies | Looks only. A run is never told which bunny is playing | No bunny is better than another, and seeds still match |
 | Bunny coats | A lit material that glows with its picture | The shading is painted on. The unlit shader would look the same but casts no shadow, and players judge jumps by the shadow |
 | Help and seeds | Help never touches the map or the cards | Two phones with the same seed still match when one player has help |
@@ -67,10 +81,11 @@ These say the numbers are not broken. They do not say the game is fun.
 
 | Check | Result |
 | --- | --- |
-| Whole runs, 6 seeds, walking to the gate at 5:00 | 4 beat the boss, 22 to 69 s after he wakes. 2 flop to him. All flop before 15:00 |
+| Whole runs with everything bought, 6 seeds, walking to the gate at 5:00 | 5 beat the boss, 19 to 52 s after he wakes. 1 flops to him. All flop before 15:00 |
+| The same with only what a new player has | 2 beat the boss, 40 and 96 s after he wakes. 4 flop. These runs pay 48 to 85 Clover |
 | Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 287 s, and the luckiest lasts 604 s |
 | Never moving, with all the help | The middle run lasts about 460 s and the luckiest 762 s. It cannot win, because the gate has to be walked to |
-| Stick only and slow to react | Beats 0 of 8 bosses without help, and 8 of 8 with it |
+| Stick only and slow to react, with a new player's things or with everything | Beats 0 of 8 bosses without help, and 8 of 8 with it |
 | Every upgrade, starting in the Stampede | Flops at 98 to 127 s, or 157 to 230 s with all the help. 15:00 is 420 s |
 
 **Two limits were loosened for the new weapons.** These are test limits, not PRD ones. Both used to cap the luckiest run that never moves: 240 s without help and 540 s with it. Now it only has to end before 15:00, as every run must (G6). In its place, without help, 27 of the 30 runs must end within 300 s.

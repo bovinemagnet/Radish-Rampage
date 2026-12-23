@@ -29,6 +29,8 @@ namespace RadishRampage.EditorTools
             }
 
             Need(content.Weapons.Length > 0, content, "needs a starter weapon");
+            Need(content.Weapons.Length <= ItemSet.MostOfAKind && content.Charms.Length <= ItemSet.MostOfAKind, content, $"has more than {ItemSet.MostOfAKind} weapons or charms");
+            if (content.Weapons.Length > 0 && content.Weapons[0] != null) Need(content.Weapons[0].Price == 0, content.Weapons[0], "is the starter weapon, so its price must be 0");
             Need(content.Enemies.Any(e => e != null && e.FirstSeen <= 0f && e.Weight > 0), content, "needs an enemy that appears from the start");
 
             foreach (WeaponData w in content.Weapons)
@@ -39,6 +41,7 @@ namespace RadishRampage.EditorTools
                 Need(!string.IsNullOrWhiteSpace(w.BonusBlurb), w, "has no bonus words");
                 Need(w.Mesh != null, w, "has no mesh");
                 Need(w.Icon != null, w, "has no picture");
+                Need(w.Price >= 0, w, "has a price below 0");
                 WeaponStats s = w.LevelOne;
                 Need(s.Damage > 0f && s.Cooldown > 0f && s.Radius > 0f && s.Count > 0, w, "needs damage, cooldown, radius and count above 0");
                 if (w.Behaviour == WeaponBehaviour.Throw) Need(s.Speed > 0f && s.Range > 0f, w, "needs speed and range above 0");
@@ -54,6 +57,7 @@ namespace RadishRampage.EditorTools
                 if (c == null) continue;
                 Named(c, c.Title, c.Blurb);
                 Need(c.Icon != null, c, "has no picture");
+                Need(c.Price >= 0, c, "has a price below 0");
                 Need(c.AmountPerLevel > 0f, c, "needs an amount above 0");
             }
 

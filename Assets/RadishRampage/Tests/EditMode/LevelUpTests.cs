@@ -7,8 +7,7 @@ namespace RadishRampage.Tests
 {
     public class LevelUpTests
     {
-        private const int Weapons = 10;
-        private const int Charms = 10;
+        private static readonly ItemSet Ten = ItemSet.FirstOf(10, 10);
 
         private static Loadout Full(int level)
         {
@@ -30,7 +29,7 @@ namespace RadishRampage.Tests
 
             for (int level = 2; level < 200; level++)
             {
-                Offer[] offers = LevelUps.Roll(5, level, loadout, Weapons, Charms);
+                Offer[] offers = LevelUps.Roll(5, level, loadout, Ten);
                 Assert.AreEqual(3, offers.Length);
                 Assert.AreEqual(3, offers.Select(o => (o.Treat, o.Kind, o.Id)).Distinct().Count());
             }
@@ -42,7 +41,7 @@ namespace RadishRampage.Tests
             Loadout loadout = Full(1);
 
             for (int level = 2; level < 500; level++)
-                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Weapons, Charms))
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Ten))
                 {
                     Assert.AreEqual(Treat.None, offer.Treat);
                     Assert.Greater(loadout.LevelOf(offer.Kind, offer.Id), 0);
@@ -58,7 +57,7 @@ namespace RadishRampage.Tests
 
             var fresh = new HashSet<ItemKind>();
             for (int level = 2; level < 200; level++)
-                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Weapons, Charms))
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Ten))
                     if (offer.NextLevel == 1) fresh.Add(offer.Kind);
 
             CollectionAssert.AreEquivalent(new[] { ItemKind.Charm }, fresh);
@@ -67,10 +66,25 @@ namespace RadishRampage.Tests
         [Test]
         public void WhenEverythingIsMaxedTreatsFillTheCards()
         {
-            Offer[] offers = LevelUps.Roll(1, 60, Full(Loadout.MaxLevel), Weapons, Charms);
+            Offer[] offers = LevelUps.Roll(1, 60, Full(Loadout.MaxLevel), Ten);
 
             Assert.IsTrue(offers.All(o => o.Treat != Treat.None));
             Assert.AreEqual(3, offers.Select(o => o.Treat).Distinct().Count());
+        }
+
+        [Test]
+        public void OnlyWhatIsOpenIsOffered()
+        {
+            ItemSet open = ItemSet.FirstOf(2, 0).With(ItemKind.Charm, 7);
+            var loadout = new Loadout();
+            loadout.Take(ItemKind.Weapon, 0);
+
+            var offered = new HashSet<(ItemKind, int)>();
+            for (int level = 2; level < 200; level++)
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, open))
+                    if (offer.Treat == Treat.None) offered.Add((offer.Kind, offer.Id));
+
+            CollectionAssert.AreEquivalent(new[] { (ItemKind.Weapon, 0), (ItemKind.Weapon, 1), (ItemKind.Charm, 7) }, offered);
         }
 
         [Test]
@@ -78,9 +92,9 @@ namespace RadishRampage.Tests
         {
             Loadout loadout = Full(2);
 
-            CollectionAssert.AreEqual(LevelUps.Roll(77, 12, loadout, Weapons, Charms), LevelUps.Roll(77, 12, loadout, Weapons, Charms));
+            CollectionAssert.AreEqual(LevelUps.Roll(77, 12, loadout, Ten), LevelUps.Roll(77, 12, loadout, Ten));
             bool everDiffers = Enumerable.Range(2, 20).Any(level =>
-                !LevelUps.Roll(77, level, loadout, Weapons, Charms).SequenceEqual(LevelUps.Roll(78, level, loadout, Weapons, Charms)));
+                !LevelUps.Roll(77, level, loadout, Ten).SequenceEqual(LevelUps.Roll(78, level, loadout, Ten)));
             Assert.IsTrue(everDiffers);
         }
 

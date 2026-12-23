@@ -22,13 +22,13 @@ namespace RadishRampage.Rules
         private const int CrumbShare = 35;
 
         /// <param name="luck">Percentage points added to the chance of an item.</param>
-        public static Find Open(ulong seed, int chest, int luck, Loadout loadout, int weaponCount, int charmCount)
+        public static Find Open(ulong seed, int chest, int luck, Loadout loadout, ItemSet open)
         {
             var random = new SeededRandom(seed, FirstStream + (ulong)chest);
             int roll = random.NextInt(100) - luck;
             if (roll < ItemShare)
             {
-                Offer offer = LevelUps.RollOne(ref random, loadout, weaponCount, charmCount);
+                Offer offer = LevelUps.RollOne(ref random, loadout, open);
                 return offer.Treat == Treat.None ? new Find { Kind = FindKind.Item, Offer = offer } : new Find { Kind = FindKind.Hearts };
             }
             return new Find { Kind = roll < ItemShare + CrumbShare ? FindKind.Crumbs : FindKind.Hearts };

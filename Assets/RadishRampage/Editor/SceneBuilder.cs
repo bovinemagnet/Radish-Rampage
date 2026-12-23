@@ -186,6 +186,8 @@ namespace RadishRampage.EditorTools
 
         private static void BuildScreens(RunDriver driver)
         {
+            // Used by the style sheet.
+            GardenArt.Clover();
             if (AssetDatabase.LoadAssetAtPath<FontAsset>($"{UiFolder}/GameFont.asset") == null) BuildFont();
             string path = $"{UiFolder}/Run panel.asset";
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);

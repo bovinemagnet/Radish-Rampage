@@ -52,10 +52,11 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G9_TheYoungestPlayerCanBeatTheBossWithHelp()
+        public void G9_TheYoungestPlayerCanBeatTheBossWithHelp([Values] bool firstDay)
         {
             const int seeds = 8;
-            int plain = BossesBeaten(seeds, Assists.None), helped = BossesBeaten(seeds, Everything);
+            ItemSet? open = firstDay ? BurrowTests.FirstDay(_content) : (ItemSet?)null;
+            int plain = BossesBeaten(seeds, Assists.None, open), helped = BossesBeaten(seeds, Everything, open);
             TestContext.WriteLine($"stick only and slow to react: {plain} of {seeds} bosses beaten without help, {helped} of {seeds} with it");
             Assert.GreaterOrEqual(helped, seeds - 1);
             Assert.Less(plain, helped);
@@ -131,12 +132,12 @@ namespace RadishRampage.Tests
             return quiet;
         }
 
-        private int BossesBeaten(int seeds, Assists assists)
+        private int BossesBeaten(int seeds, Assists assists, ItemSet? open)
         {
             int beaten = 0;
             for (int seed = 1; seed <= seeds; seed++)
             {
-                using var run = new Run(_content, (ulong)seed, Run.FullLength, assists);
+                using var run = new Run(_content, (ulong)seed, Run.FullLength, assists, open);
                 using var bot = new RunBot(run) { UsesButtons = false, ReactionSeconds = 0.5f, SeekGateAt = 180f };
                 bot.PlayUntil(() => run.Phase == RunPhase.Over || run.BossBeaten, 700f);
                 if (run.BossBeaten) beaten++;

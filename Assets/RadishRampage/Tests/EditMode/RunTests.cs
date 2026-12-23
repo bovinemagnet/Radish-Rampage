@@ -255,10 +255,10 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void WholeRunsEndBetweenOneAndFifteenMinutes([Values(1, 2, 3, 4, 5, 6)] int seed)
+        public void WholeRunsEndBetweenOneAndFifteenMinutes([Values(1, 2, 3, 4, 5, 6)] int seed, [Values] bool firstDay)
         {
             // Whether it is fun is for the children to say. This only catches runs that are broken.
-            using var run = new Run(_content, (ulong)seed, Run.FullLength);
+            using var run = new Run(_content, (ulong)seed, Run.FullLength, Assists.None, firstDay ? BurrowTests.FirstDay(_content) : (ItemSet?)null);
             using var bot = new RunBot(run) { SeekGateAt = 300f };
             string line = "";
             float woke = 0f;
@@ -277,7 +277,7 @@ namespace RadishRampage.Tests
                 }
                 line += $" | {run.Clock:0}s L{run.Experience.Level} h{run.Hearts}/{run.MaxHearts} n{run.Swarm.Count} k{run.Defeats}";
             }
-            TestContext.WriteLine($"seed {seed}:{line} | hurt by {bot.Hurts} | damage {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.DamageBy(i):0}"))}");
+            TestContext.WriteLine($"seed {seed}{(firstDay ? ", first day" : "")}: {run.Clover} Clover{line} | hurt by {bot.Hurts} | damage {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.DamageBy(i):0}"))}");
             Assert.Greater(run.Clock, 60f);
             Assert.AreEqual(RunPhase.Over, run.Phase, "G6: no build lasts past 15 minutes");
         }

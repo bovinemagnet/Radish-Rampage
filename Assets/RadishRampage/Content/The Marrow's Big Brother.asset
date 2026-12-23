@@ -16,7 +16,7 @@ MonoBehaviour:
   Mesh: {fileID: 4300000, guid: c8b64d92e07664dcea9d0a115ac8e6df, type: 2}
   Salad: {r: 0.6627451, g: 0.8, b: 0.35686275, a: 1}
   Stats:
-    Health: 2400
+    Health: 2000
     Radius: 1.8
     Speed: 3.6
     StalkSeconds: 2.2

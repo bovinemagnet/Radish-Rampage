@@ -15,5 +15,6 @@ MonoBehaviour:
   Title: Lucky Foot
   Blurb: Still attached. Better things in crates
   Icon: {fileID: 2800000, guid: 1c98778bd327449e68642d454e6d6228, type: 3}
+  Price: 60
   Stat: 3
   AmountPerLevel: 8

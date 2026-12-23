@@ -302,6 +302,15 @@ namespace RadishRampage.EditorTools
             return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - (a * a * a - u * u * v * v * v) * 9f));
         }, true);
 
+        /// <summary>Four round leaves and a stalk. White, so the screens can tint it.</summary>
+        public static Texture2D Clover() => Draw("Clover", 64, 64, (x, y) =>
+        {
+            float across = Mathf.Abs(x - 31.5f) - 12f, up = Mathf.Abs(y - 35.5f) - 12f;
+            float leaf = 13.5f - Mathf.Sqrt(across * across + up * up);
+            float stalk = y < 36 && y > 3 ? 3f - Mathf.Abs(x - 31.5f - (36 - y) * 0.3f) : 0f;
+            return new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(leaf, stalk)));
+        }, true);
+
         public static Texture2D Arrow() => Draw("Arrow", 64, 64, (x, y) =>
             new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Min((60f - y) * 0.45f - Mathf.Abs(x - 31.5f), y - 6f))), true);
 

@@ -115,10 +115,12 @@ namespace RadishRampage
         private float _spawnDebt;
         private int _nextToCheck;
 
-        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None)
+        /// <param name="open">What may be offered. Everything, when nothing is given.</param>
+        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None, ItemSet? open = null)
         {
             _content = content;
             _assists = assists;
+            Open = open ?? ItemSet.FirstOf(content.Weapons.Length, content.Charms.Length);
             Map = new GardenMap(content.Map.Lay(seed));
             _ground = Map.Ground;
             _chestsOpened = new bool[Map.Chests.Length];
@@ -138,6 +140,10 @@ namespace RadishRampage
         }
 
         public ulong Seed => _seed;
+        /// <summary>What may be offered in this run.</summary>
+        public ItemSet Open { get; private set; }
+        /// <summary>What this run has earned so far.</summary>
+        public int Clover => Earnings.Clover(Clock, BossBeaten);
         public float Length { get; }
         public float Clock { get; private set; }
         public RunPhase Phase { get; private set; } = RunPhase.Playing;
@@ -545,7 +551,7 @@ namespace RadishRampage
 
         private void OpenCards()
         {
-            Offers = LevelUps.Roll(_seed, _cardsToOpen.Peek(), Loadout, _content.Weapons.Length, _content.Charms.Length);
+            Offers = LevelUps.Roll(_seed, _cardsToOpen.Peek(), Loadout, Open);
             Phase = RunPhase.Choosing;
         }
 
@@ -572,7 +578,7 @@ namespace RadishRampage
                 if (_chestsOpened[i] || math.distance(_radish.Position.xz, Map.Chests[i]) > ChestReach) continue;
                 _chestsOpened[i] = true;
                 Events |= RunEvents.ChestOpened;
-                LastFind = Chests.Open(_seed, i, ChestLuck, Loadout, _content.Weapons.Length, _content.Charms.Length);
+                LastFind = Chests.Open(_seed, i, ChestLuck, Loadout, Open);
                 switch (LastFind.Kind)
                 {
                     case FindKind.Item:

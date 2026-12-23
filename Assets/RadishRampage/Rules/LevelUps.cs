@@ -32,15 +32,15 @@ namespace RadishRampage.Rules
         private const int UpgradeWeight = 4;
 
         /// <summary>
-        /// Picks three different cards. The answer depends only on the seed, the level and the loadout,
-        /// so two phones playing one seed are offered the same things.
+        /// Picks three different cards. The answer depends only on the seed, the level, the loadout and what is
+        /// open, so two phones that share those are offered the same things.
         /// </summary>
-        public static Offer[] Roll(ulong seed, int level, Loadout loadout, int weaponCount, int charmCount)
+        public static Offer[] Roll(ulong seed, int level, Loadout loadout, ItemSet open)
         {
             var random = new SeededRandom(seed, FirstStream + (ulong)level);
             var pool = new List<Offer>();
-            Collect(pool, loadout, ItemKind.Weapon, weaponCount);
-            Collect(pool, loadout, ItemKind.Charm, charmCount);
+            Collect(pool, loadout, ItemKind.Weapon, open);
+            Collect(pool, loadout, ItemKind.Charm, open);
 
             var offers = new Offer[Choices];
             for (int card = 0; card < Choices; card++)
@@ -49,18 +49,18 @@ namespace RadishRampage.Rules
         }
 
         /// <summary>Picks one new thing or upgrade, or a treat when everything is at its best.</summary>
-        public static Offer RollOne(ref SeededRandom random, Loadout loadout, int weaponCount, int charmCount)
+        public static Offer RollOne(ref SeededRandom random, Loadout loadout, ItemSet open)
         {
             var pool = new List<Offer>();
-            Collect(pool, loadout, ItemKind.Weapon, weaponCount);
-            Collect(pool, loadout, ItemKind.Charm, charmCount);
+            Collect(pool, loadout, ItemKind.Weapon, open);
+            Collect(pool, loadout, ItemKind.Charm, open);
             return pool.Count > 0 ? Draw(pool, ref random) : new Offer { Treat = Treat.Nibble };
         }
 
-        private static void Collect(List<Offer> pool, Loadout loadout, ItemKind kind, int count)
+        private static void Collect(List<Offer> pool, Loadout loadout, ItemKind kind, ItemSet open)
         {
-            for (int id = 0; id < count; id++)
-                if (loadout.CanTake(kind, id))
+            for (int id = 0; id < ItemSet.MostOfAKind; id++)
+                if (open.Has(kind, id) && loadout.CanTake(kind, id))
                     pool.Add(new Offer { Kind = kind, Id = id, NextLevel = loadout.LevelOf(kind, id) + 1 });
         }
 

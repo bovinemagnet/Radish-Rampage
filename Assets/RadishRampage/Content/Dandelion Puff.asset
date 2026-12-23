@@ -16,6 +16,7 @@ MonoBehaviour:
   Blurb: Drifting seeds that pop on whoever they touch
   BonusBlurb: One more seed!
   Icon: {fileID: 2800000, guid: 8fa3284e0e3af4481a653db577f2f267, type: 3}
+  Price: 40
   Mesh: {fileID: 4300000, guid: 363772424953344139dcff5a9319f086, type: 2}
   DrawHeight: 0.8
   Spin: 120

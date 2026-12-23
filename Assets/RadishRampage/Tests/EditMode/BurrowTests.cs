@@ -1,0 +1,104 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using RadishRampage.EditorTools;
+using RadishRampage.Rules;
+using UnityEditor;
+
+namespace RadishRampage.Tests
+{
+    public class BurrowTests
+    {
+        private RunContent _content;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            SavedRun.Folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())).FullName;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Directory.Delete(SavedRun.Folder, true);
+            SavedRun.Folder = null;
+        }
+
+        /// <summary>What a brand-new player has.</summary>
+        internal static ItemSet FirstDay(RunContent content) => new Burrow().Open(content);
+
+        [Test]
+        public void ANewPlayerStartsWithThreeWeaponsAndThreeCharms()
+        {
+            ItemSet open = FirstDay(_content);
+            Assert.IsTrue(open.Has(ItemKind.Weapon, 0), "the starter");
+            Assert.AreEqual(3, Enumerable.Range(0, _content.Weapons.Length).Count(id => open.Has(ItemKind.Weapon, id)));
+            Assert.AreEqual(3, Enumerable.Range(0, _content.Charms.Length).Count(id => open.Has(ItemKind.Charm, id)));
+        }
+
+        [Test]
+        public void ARunPaysWinOrLoseAndMoreForTheBoss()
+        {
+            Assert.AreEqual(0, Earnings.Clover(9.9f, false));
+            Assert.AreEqual(18, Earnings.Clover(180f, false));
+            Assert.AreEqual(43, Earnings.Clover(180f, true));
+        }
+
+        [Test]
+        public void CloverAndWhatItBoughtAreKeptOnTheDevice()
+        {
+            Burrow burrow = Burrow.Load();
+            Assert.AreEqual(0, burrow.Clover);
+            Assert.IsTrue(burrow.TryFindNext(_content, out ShelfItem first));
+            Assert.IsFalse(burrow.TryBuy(first), "it is not free");
+
+            burrow.Bank(first.Price - 1);
+            Assert.IsFalse(burrow.TryBuy(first), "one short");
+            burrow.Bank(6);
+            Assert.IsTrue(burrow.TryBuy(first));
+            Assert.IsFalse(burrow.TryBuy(first), "once is enough");
+
+            burrow = Burrow.Load();
+            Assert.AreEqual(5, burrow.Clover);
+            Assert.IsTrue(burrow.Has(first));
+            Assert.IsTrue(burrow.Open(_content).Has(first.Kind, first.Id));
+            Assert.IsTrue(burrow.TryFindNext(_content, out ShelfItem second));
+            Assert.AreNotEqual(first.Key, second.Key);
+            Assert.GreaterOrEqual(second.Price, first.Price);
+        }
+
+        [Test]
+        public void TheShelfRunsOutWhenEverythingIsBought()
+        {
+            Burrow burrow = Burrow.Load();
+            burrow.Bank(10000);
+            while (burrow.TryFindNext(_content, out ShelfItem next)) Assert.IsTrue(burrow.TryBuy(next), next.Key);
+            foreach (ShelfItem item in Burrow.Shelf(_content)) Assert.IsTrue(burrow.Open(_content).Has(item.Kind, item.Id), item.Key);
+        }
+
+        [Test]
+        public void ARunOffersOnlyWhatItStartedWithEvenAfterASave()
+        {
+            ItemSet open = FirstDay(_content);
+            using var run = new Run(_content, 3, Run.FullLength, Assists.None, open);
+            using var bot = new RunBot(run);
+            bot.PlayUntil(() => run.Experience.Level >= 12 || run.Phase == RunPhase.Over, 240f);
+            AssertOnly(open, run);
+
+            // Something is bought while the run waits on the title screen. It counts from the next run.
+            using Run back = Run.Load(_content, run.Save());
+            for (int level = 2; level < 60; level++)
+                CollectionAssert.AreEqual(LevelUps.Roll(run.Seed, level, run.Loadout, run.Open), LevelUps.Roll(back.Seed, level, back.Loadout, back.Open));
+            using var later = new RunBot(back);
+            later.PlayUntil(() => back.Experience.Level >= 20 || back.Phase == RunPhase.Over, 240f);
+            AssertOnly(open, back);
+        }
+
+        private static void AssertOnly(ItemSet open, Run run)
+        {
+            foreach (HeldItem weapon in run.Loadout.Weapons) Assert.IsTrue(open.Has(ItemKind.Weapon, weapon.Id));
+            foreach (HeldItem charm in run.Loadout.Charms) Assert.IsTrue(open.Has(ItemKind.Charm, charm.Id));
+        }
+    }
+}

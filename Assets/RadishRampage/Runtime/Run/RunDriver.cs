@@ -19,10 +19,12 @@ namespace RadishRampage
 
         private Run _run;
         private Settings _settings;
+        private Burrow _burrow;
         private float _savedAt;
 
         public Run Run => _run;
         public RunContent Content => _content;
+        public Burrow Burrow => _burrow;
         public bool OnTitle { get; private set; } = true;
         public bool Paused { get; private set; }
         /// <summary>True on frames when the run has just taken a step.</summary>
@@ -54,6 +56,7 @@ namespace RadishRampage
         private void Awake()
         {
             _settings = Settings.Load();
+            _burrow = Burrow.Load();
             Run saved = SavedRun.Load(_content);
             if (saved != null) Use(saved);
             else NewRun(Run.FullLength);
@@ -119,8 +122,10 @@ namespace RadishRampage
 
         private void NewRun(float length)
         {
+            // A run left waiting still pays for what was played of it.
+            if (_run != null && _run.Phase != RunPhase.Over) _burrow.Bank(_run.Clover);
             SavedRun.Delete();
-            Use(new Run(_content, (ulong)DateTime.UtcNow.Ticks, length, _settings.Assists));
+            Use(new Run(_content, (ulong)DateTime.UtcNow.Ticks, length, _settings.Assists, _burrow.Open(_content)));
         }
 
         private void Use(Run run)
@@ -178,7 +183,9 @@ namespace RadishRampage
             if (_run.Phase == RunPhase.Over)
             {
                 // A finished run is finished: there is no going back to before the flop.
-                if (_savedAt >= 0f) SavedRun.Delete();
+                if (_savedAt < 0f) return;
+                _burrow.Bank(_run.Clover);
+                SavedRun.Delete();
                 _savedAt = -1f;
             }
             else if (_run.Clock - _savedAt >= SaveEverySeconds)

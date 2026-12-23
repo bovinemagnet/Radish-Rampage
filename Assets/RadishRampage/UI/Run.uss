@@ -146,6 +146,111 @@
     rotate: 90deg;
 }
 
+.corner-button {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    margin: 0;
+}
+
+/* Clover, and what it buys */
+.clover-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.clover-leaf {
+    width: 34px;
+    height: 34px;
+    background-image: url("../Art/Clover.png");
+    -unity-background-image-tint-color: rgb(120, 214, 96);
+}
+
+.clover-text {
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin: 0 0 0 4px;
+}
+
+.clover-next {
+    margin: 0 0 0 22px;
+}
+
+.shelf {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 1160px;
+}
+
+.tile {
+    width: 214px;
+    height: 184px;
+    margin: 7px 8px;
+    padding: 10px 6px;
+    align-items: center;
+    border-width: 0;
+    border-bottom-width: 7px;
+    border-color: rgb(196, 170, 120);
+    border-radius: 24px;
+    background-color: rgb(255, 247, 226);
+}
+
+.tile:focus {
+    border-color: rgb(214, 66, 112);
+}
+
+.tile-icon {
+    width: 92px;
+    height: 92px;
+}
+
+.tile-title {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: rgb(70, 44, 30);
+    margin: 2px 0 0 0;
+}
+
+.tile-locked {
+    background-color: rgb(150, 158, 138);
+    border-color: rgb(104, 112, 94);
+}
+
+.tile-locked .tile-icon {
+    -unity-background-image-tint-color: rgba(40, 52, 36, 0.85);
+}
+
+.tile-ready {
+    background-color: rgb(214, 238, 190);
+    border-color: rgb(120, 180, 90);
+}
+
+.price {
+    flex-direction: row;
+    align-items: center;
+}
+
+.price-text {
+    font-size: 25px;
+    -unity-font-style: bold;
+    color: rgb(40, 52, 36);
+    margin: 0 0 0 3px;
+}
+
+.price .clover-leaf {
+    width: 26px;
+    height: 26px;
+    -unity-background-image-tint-color: rgb(46, 120, 44);
+}
+
+.shelf-hint {
+    margin: 8px 0 8px 0;
+}
+
 /* The run display */
 .xp-bar {
     position: absolute;
