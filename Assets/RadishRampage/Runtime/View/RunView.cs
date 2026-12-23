@@ -311,9 +311,11 @@ namespace RadishRampage
         {
             for (int i = 0; i < run.Map.Chests.Length; i++)
             {
-                if (!_sight.Sees(OnGround(run.Map.Chests[i]))) continue;
+                Vector3 place = OnGround(run.Map.Chests[i]);
+                float size = OutOfTheWay(place, 0f);
+                if (size == 0f || !_sight.Sees(place)) continue;
                 float hop = run.IsChestOpen(i) ? 0f : math.max(0f, math.sin(Time.time * 5f + i) - 0.6f) * 0.5f;
-                Graphics.RenderMesh(draw, run.IsChestOpen(i) ? _openChest : _chest, 0, StandAt(run.Map.Chests[i], hop, 1f));
+                Graphics.RenderMesh(draw, run.IsChestOpen(i) ? _openChest : _chest, 0, StandAt(run.Map.Chests[i], hop, 1f) * Matrix4x4.Scale(Vector3.one * size));
             }
         }
 

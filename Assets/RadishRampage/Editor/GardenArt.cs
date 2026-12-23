@@ -1050,11 +1050,15 @@ namespace RadishRampage.EditorTools
             });
         }
 
-        public static Texture2D Heart() => Draw("Heart", 64, 64, (x, y) =>
+        public static Texture2D Heart() => Draw("Heart", 96, 96, (x, y) =>
         {
-            float u = (x - 31.5f) / 25f, v = (y - 27f) / 25f;
+            const float size = 37.5f;
+            float u = (x - 47.5f) / size, v = (y - 41f) / size;
             float a = u * u + v * v - 1f;
-            return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - (a * a * a - u * u * v * v * v) * 9f));
+            // How steep it is there turns the answer into pixels from the edge, so the edge is sharp all the way round.
+            float outside = a * a * a - u * u * v * v * v;
+            var slope = new Vector2(6f * u * a * a - 2f * u * v * v * v, 6f * v * a * a - 3f * u * u * v * v);
+            return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - outside * size / Mathf.Max(slope.magnitude, 0.01f)));
         }, true);
 
         /// <summary>Four round leaves and a stalk. White, so the screens can tint it.</summary>
