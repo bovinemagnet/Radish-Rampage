@@ -154,7 +154,9 @@ The full game used to beat only 22 of 48 bosses, where the free game beat 40. Tw
 
 **The full game still wins less often: 63 of 96 fights against 80 of 96.** It now makes as many recipes, 143 against 151. No paid weapon is behind the rest. The charms that win least are Spring Boots (free), Slippery Soap and Angry Compost. The bot jumps only to clear a boss's rings and never sets out to slide, so it gets little from the first two, and Angry Compost is meant to bring a bigger crowd. Changing numbers to suit the bot could spoil them for people, so this needs players.
 
-The fixes barely help a Radish who never moves. Over 200 gardens the middle run went from 39 to 41 s, and those longer than 300 s from 12 to 15. Those longer than 480 s went from 5 to 12, which may be luck. She always loses in the end.
+A Radish who never moves does a little better. Over 200 gardens the middle run went from 39 to 41 s, and those longer than 300 s from 12 to 15. The luckiest few last longer because of the new recipes: with the new way of dealing cards, 4 runs passed 480 s with the old six recipes and 12 with all ten. She always loses in the end, after 671 s at most.
+
+Three of the new recipes fit in one run, because the carrots always have a slot. Two builds that cover all four last 246 s into the Stampede at most, even with all the help. 15:00 is 420 s.
 
 Three guesses were wrong, and are here to save somebody trying them again. It is not the length of the list alone, one weak paid weapon (adding any one of them to the free game wins 22 or 23 of 24), or the strong Acorn Sling (without it, the free game still wins 18 of 24).
 

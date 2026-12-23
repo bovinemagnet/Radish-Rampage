@@ -20,7 +20,7 @@ MonoBehaviour:
   FullGame: 0
   Mesh: {fileID: 4300000, guid: e7aad528265b5436faa4706b0efdaf1e, type: 2}
   Planted: {fileID: 0}
-  DrawHeight: 0.96
+  DrawHeight: 0.63
   Spin: 0
   Behaviour: 4
   LevelOne:

@@ -207,13 +207,13 @@ namespace RadishRampage.EditorTools
                 Recipe("Clean Sweep", Weapons("Runaway Mower"), Charms("Slippery Soap"), garden, GardenArt.CleanSweep, r =>
                 {
                     r.Blurb = "Somebody put soap in the mowers. All of them";
-                    r.DrawHeight = 0.45f;
+                    r.DrawHeight = 0.66f;
                     r.LevelOne = new WeaponStats { Damage = 55f, Cooldown = 2f, Count = 3, Spread = 40f, Radius = 1.7f, Speed = 15f, Range = 17f, Push = 8f, Returns = true };
                 }),
                 Recipe("The Big Skip", Weapons("Wheelie Bin"), Charms("Giant Seeds"), garden, GardenArt.BigSkip, r =>
                 {
                     r.Blurb = "It has been outside the house for a month";
-                    r.DrawHeight = 0.96f;
+                    r.DrawHeight = 0.63f;
                     r.Behaviour = WeaponBehaviour.Roll;
                     r.LevelOne = new WeaponStats { Damage = 55f, Cooldown = 2f, Count = 3, Spread = 45f, Radius = 1.6f, Speed = 10f, Range = 18f, Push = 9f, Lifetime = 3.5f, Tick = 0.4f };
                 }),

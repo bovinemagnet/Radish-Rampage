@@ -19,7 +19,7 @@ namespace RadishRampage
         private const float StalkStepsPerSecond = 3.5f;
         private const float RushStepsPerSecond = 9f;
         private const int Zeds = 3;
-        // A vegetable this near the camera hides Radish, and it is never near enough to her to matter.
+        // Anything this near the camera hides Radish, and it is never near enough to her to matter.
         private const float CrowdTooNear = 3f;
         private const float CrowdFullSize = 5f;
 
@@ -107,7 +107,6 @@ namespace RadishRampage
         private void DrawCrowd(Run run, in RenderParams draw)
         {
             NativeArray<Matrix4x4> poses = run.Swarm.PosesByKind;
-            Vector3 eye = _eye.transform.position;
             for (int kind = 0; kind < _driver.Content.Enemies.Length; kind++)
             {
                 (int start, int count) = run.Swarm.RangeOf(kind);
@@ -115,12 +114,16 @@ namespace RadishRampage
                 for (int i = start; i < start + count; i++)
                 {
                     Vector3 place = poses[i].GetPosition();
-                    float size = math.saturate(math.unlerp(CrowdTooNear, CrowdFullSize, Vector3.Distance(place, eye)));
+                    float size = OutOfTheWay(place, 0f);
                     if (size > 0f && _sight.Sees(place)) _matrices[seen++] = size < 1f ? poses[i] * Matrix4x4.Scale(Vector3.one * size) : poses[i];
                 }
                 if (seen > 0) Graphics.RenderMeshInstanced(draw, _driver.Content.Enemies[kind].Mesh, 0, _matrices, seen);
             }
         }
+
+        /// <summary>How much of its size to draw something at, so that nothing right by the camera hides Radish.</summary>
+        private float OutOfTheWay(Vector3 place, float radius) =>
+            math.saturate(math.unlerp(CrowdTooNear, CrowdFullSize, Vector3.Distance(place, _eye.transform.position) - radius));
 
         private void DrawProjectiles(Run run, in RenderParams draw)
         {
@@ -161,7 +164,8 @@ namespace RadishRampage
                 float2 gradient = _world.Ground.Gradient(p);
                 turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y)) * turn;
             }
-            return Matrix4x4.TRS(new Vector3(p.x, height, p.y), turn, Vector3.one * size);
+            var place = new Vector3(p.x, height, p.y);
+            return Matrix4x4.TRS(place, turn, Vector3.one * (size * math.max(0.01f, OutOfTheWay(place, size))));
         }
 
         private void DrawCrumbs(Run run, in RenderParams draw)

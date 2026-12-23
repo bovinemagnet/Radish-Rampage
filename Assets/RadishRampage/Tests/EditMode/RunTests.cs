@@ -78,7 +78,10 @@ namespace RadishRampage.Tests
             "Watering Can, Bee Escort, Grumpy Cloud, Giant Seeds, Extra Helping, Snooze Button, Second Breakfast",
             // Four recipes at once, free and then not.
             "Watering Can, Acorn Sling, Dandelion Puff, Big Ears, Second Breakfast, Lucky Foot, Alarm Clock",
-            "Muddy Paws, Bee Escort, Watering Can, Big Ears, Spring Boots, Angry Compost, Second Breakfast"
+            "Muddy Paws, Bee Escort, Watering Can, Big Ears, Spring Boots, Angry Compost, Second Breakfast",
+            // The carrots always have a slot, so only three of the full game's recipes fit at a time.
+            "Garden Gnome, Runaway Mower, Wheelie Bin, Extra Helping, Slippery Soap, Giant Seeds, Big Ears",
+            "Runaway Mower, Wheelie Bin, Grumpy Cloud, Slippery Soap, Giant Seeds, Snooze Button, Big Ears"
         };
 
         [Test]
