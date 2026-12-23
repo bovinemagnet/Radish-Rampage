@@ -30,9 +30,125 @@ namespace RadishRampage.Tests
         [Test]
         public void TheFreeGameHasFiveWeaponsAndFiveCharms()
         {
-            CollectionAssert.AreEquivalent(new[] { "Carrot Boomerang", "Acorn Sling", "Dandelion Puff", "Watering Can", "Muddy Paws" }, _content.Weapons.Select(w => w.Title));
-            CollectionAssert.AreEquivalent(new[] { "Lucky Foot", "Big Ears", "Spring Boots", "Second Breakfast", "Alarm Clock" }, _content.Charms.Select(c => c.Title));
+            CollectionAssert.AreEquivalent(new[] { "Carrot Boomerang", "Acorn Sling", "Dandelion Puff", "Watering Can", "Muddy Paws" }, _content.Weapons.Where(w => !w.FullGame).Select(w => w.Title));
+            CollectionAssert.AreEquivalent(new[] { "Lucky Foot", "Big Ears", "Spring Boots", "Second Breakfast", "Alarm Clock" }, _content.Charms.Where(c => !c.FullGame).Select(c => c.Title));
             Assert.AreEqual("Carrot Boomerang", _content.Weapons[0].Title, "the starter comes first");
+        }
+
+        [Test]
+        public void TheFullGameAddsFiveWeapons()
+        {
+            CollectionAssert.AreEquivalent(new[] { "Bee Escort", "Garden Gnome", "Runaway Mower", "Wheelie Bin", "Grumpy Cloud" }, _content.Weapons.Where(w => w.FullGame).Select(w => w.Title));
+        }
+
+        [Test]
+        public void BeesHurtWhoeverIsInTheirRingAndNobodyElse()
+        {
+            using var run = With("Bee Escort");
+            WeaponStats stats = _quiet.Weapons[0].LevelOne;
+            float2 radish = run.Radish.Position.xz;
+            run.Swarm.Add(0, radish + new float2(0f, stats.Range), Tough);
+            run.Swarm.Add(0, radish + new float2(0f, stats.Range + stats.Radius + 2f), Tough);
+            float before = run.Swarm.Health[0];
+
+            float lap = math.PI2 * stats.Range / stats.Speed;
+            for (float t = 0f; t < lap * 3f; t += RunBot.Dt) run.Step(default, RunBot.Dt);
+
+            Assert.That((before - run.Swarm.Health[0]) / stats.Damage, Is.InRange(2f, 6f), "about once a lap");
+            Assert.AreEqual(before, run.Swarm.Health[1]);
+            Assert.AreEqual(1, run.Projectiles.Count, "one bee stays one bee");
+        }
+
+        [Test]
+        public void AGnomeStaysPutAndTwoOfThemThrowTwiceAsMuch()
+        {
+            float one = DamageFrom(1), two = DamageFrom(2);
+            Assert.Greater(one, 0f);
+            Assert.AreEqual(2f, two / one, 0.35f);
+
+            float DamageFrom(int gnomes)
+            {
+                using var run = With("Garden Gnome");
+                WeaponData gnome = _quiet.Weapons[0];
+                gnome.LevelOne.Cooldown = 0.01f;
+                gnome.LevelOne.Lifetime = 100f;
+                run.Swarm.Add(0, run.Radish.Position.xz + new float2(0f, 6f), Tough);
+                float before = run.Swarm.Health[0];
+                for (int i = 1; i <= gnomes; i++)
+                {
+                    if (i == gnomes) gnome.LevelOne.Cooldown = 100f;
+                    run.Step(default, RunBot.Dt);
+                }
+                float2[] planted = run.Projectiles.Where(p => !p.IsShot).Select(p => p.Position).ToArray();
+                Assert.AreEqual(gnomes, planted.Length);
+
+                // Radish wanders off. They do not.
+                for (float t = 0f; t < 6f; t += RunBot.Dt) run.Step(new RunInput { Move = new float2(1f, 0f) }, RunBot.Dt);
+                CollectionAssert.AreEqual(planted, run.Projectiles.Where(p => !p.IsShot).Select(p => p.Position));
+                Assert.Greater(math.distance(planted[0], run.Radish.Position.xz), 5f);
+                return before - run.Swarm.Health[0];
+            }
+        }
+
+        [Test]
+        public void ABinRollsFasterAndHitsHarderDownhill()
+        {
+            _quiet.Map = Object.Instantiate(_content.Map);
+            _quiet.Map.Start = Object.Instantiate(_content.Map.Start);
+            _quiet.Map.Start.Drawing = "........\n.555555.\n.444444.\n.333r33.\n.222222.\n.111111.\n........\n........";
+
+            (float fastest, float damage) down = RollTowards(-7f), up = RollTowards(7f);
+
+            WeaponStats stats = _content.Weapons.Single(w => w.Title == "Wheelie Bin").LevelOne;
+            Assert.Greater(down.fastest, stats.Speed * 1.3f);
+            Assert.LessOrEqual(up.fastest, stats.Speed * 1.01f);
+            Assert.Greater(down.damage, stats.Damage * 1.2f);
+
+            (float, float) RollTowards(float north)
+            {
+                using var run = With("Wheelie Bin");
+                _quiet.Weapons[0].LevelOne.Cooldown = 100f;
+                run.Swarm.Add(0, run.Radish.Position.xz + new float2(0f, north), Tough);
+                float before = run.Swarm.Health[0], fastest = 0f;
+                for (float t = 0f; t < 1.5f; t += RunBot.Dt)
+                {
+                    run.Step(default, RunBot.Dt);
+                    foreach (Projectile bin in run.Projectiles) fastest = math.max(fastest, math.length(bin.Velocity));
+                }
+                return (fastest, before - run.Swarm.Health[0]);
+            }
+        }
+
+        [Test]
+        public void TheCloudPicksOnAnyoneInRange()
+        {
+            using var run = With("Grumpy Cloud");
+            WeaponStats stats = _quiet.Weapons[0].LevelOne;
+            float2 radish = run.Radish.Position.xz;
+            for (int i = 0; i < 4; i++) run.Swarm.Add(0, radish + new float2(i * 5f - 7.5f, 4f), Tough);
+            run.Swarm.Add(0, radish + new float2(0f, stats.Range + stats.Radius + 2f), Tough);
+            float before = run.Swarm.Health[0];
+
+            for (float t = 0f; t < stats.Cooldown * 25f; t += RunBot.Dt) run.Step(default, RunBot.Dt);
+
+            for (int i = 0; i < 4; i++) Assert.Less(run.Swarm.Health[i], before, $"number {i}, near or not");
+            Assert.AreEqual(before, run.Swarm.Health[4], "out of range");
+        }
+
+        [Test]
+        public void EveryWeaponHurtsACrowd()
+        {
+            foreach (WeaponData weapon in _content.Weapons)
+            {
+                using var run = With(weapon.Title);
+                for (int i = 0; i < 12; i++)
+                {
+                    math.sincos(i, out float s, out float c);
+                    run.Swarm.Add(0, run.Radish.Position.xz + new float2(s, c) * (0.5f + i * 0.5f), Tough);
+                }
+                for (float t = 0f; t < 8f; t += RunBot.Dt) run.Step(default, RunBot.Dt);
+                Assert.Greater(run.DamageBy(0), 0f, weapon.Title);
+            }
         }
 
         [Test]

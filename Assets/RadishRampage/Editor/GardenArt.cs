@@ -100,6 +100,74 @@ namespace RadishRampage.EditorTools
             return seed.Save($"{Folder}/DandelionSeed.asset");
         }
 
+        public static Mesh Bee() => new Sculptor()
+            .Ball(new Vector3(0f, 0f, -0.05f), new Vector3(0.5f, 0.48f, 0.66f), Swatch.Gold)
+            .Ball(new Vector3(0f, 0f, -0.32f), new Vector3(0.52f, 0.5f, 0.12f), Swatch.Black)
+            .Ball(new Vector3(0f, 0f, 0.06f), new Vector3(0.55f, 0.53f, 0.12f), Swatch.Black)
+            .Ball(new Vector3(-0.5f, 0.5f, -0.1f), new Vector3(0.45f, 0.08f, 0.28f), Swatch.White)
+            .Ball(new Vector3(0.5f, 0.5f, -0.1f), new Vector3(0.45f, 0.08f, 0.28f), Swatch.White)
+            .AngryFace(new Vector3(0f, 0.1f, 0.5f), 0.55f)
+            .At(new Vector3(0f, 0f, -0.65f), new Vector3(-90f, 0f, 0f)).Cone(Vector3.zero, 0.08f, 0f, 0.3f, Swatch.Black, 4)
+            .Save($"{Folder}/Bee.asset");
+
+        /// <summary>Life size, because it is planted and not thrown.</summary>
+        public static Mesh Gnome() => new Sculptor()
+            .Cone(Vector3.zero, 0.36f, 0.26f, 0.5f, Swatch.Water, 8)
+            .Ball(new Vector3(0f, 0.6f, 0f), 0.23f, Swatch.Cream)
+            .Ball(new Vector3(0f, 0.48f, 0.15f), new Vector3(0.21f, 0.25f, 0.13f), Swatch.White)
+            .Ball(new Vector3(0f, 0.62f, 0.24f), 0.07f, Swatch.Pink, 0)
+            .Ball(new Vector3(-0.1f, 0.7f, 0.2f), 0.04f, Swatch.Black, 0)
+            .Ball(new Vector3(0.1f, 0.7f, 0.2f), 0.04f, Swatch.Black, 0)
+            .Cone(new Vector3(0f, 0.72f, 0f), 0.29f, 0f, 0.65f, Swatch.Red, 8)
+            .Ball(new Vector3(-0.16f, 0.05f, 0.24f), new Vector3(0.12f, 0.09f, 0.2f), Swatch.Mud, 0)
+            .Ball(new Vector3(0.16f, 0.05f, 0.24f), new Vector3(0.12f, 0.09f, 0.2f), Swatch.Mud, 0)
+            .Ball(new Vector3(0.32f, 0.36f, 0.12f), 0.09f, Swatch.Cream, 0)
+            .At(new Vector3(0.32f, 0.36f, 0.12f), new Vector3(42f, 0f, 0f)).Cone(Vector3.zero, 0.03f, 0.015f, 1f, Swatch.Wood, 4)
+            .Save($"{Folder}/Gnome.asset");
+
+        public static Mesh Fish() => new Sculptor()
+            .Ball(new Vector3(0f, 0f, 0.15f), new Vector3(0.34f, 0.5f, 0.8f), Swatch.Carrot)
+            .Ball(new Vector3(-0.27f, 0.12f, 0.55f), 0.13f, Swatch.White, 0)
+            .Ball(new Vector3(0.27f, 0.12f, 0.55f), 0.13f, Swatch.White, 0)
+            .Ball(new Vector3(-0.34f, 0.12f, 0.6f), 0.07f, Swatch.Black, 0)
+            .Ball(new Vector3(0.34f, 0.12f, 0.6f), 0.07f, Swatch.Black, 0)
+            .At(new Vector3(0f, 0f, -0.5f), new Vector3(-90f, 0f, 0f)).Cone(Vector3.zero, 0.1f, 0.5f, 0.5f, Swatch.Gold, 4)
+            .Save($"{Folder}/Fish.asset");
+
+        public static Mesh Mower() => new Sculptor()
+            .Box(new Vector3(0f, 0.1f, 0.15f), new Vector3(1.25f, 0.4f, 1.4f), Swatch.Red)
+            .Ball(new Vector3(0f, 0.4f, 0.1f), new Vector3(0.4f, 0.28f, 0.4f), Swatch.Grey)
+            .Ball(new Vector3(-0.68f, -0.12f, 0.65f), new Vector3(0.12f, 0.28f, 0.28f), Swatch.Black)
+            .Ball(new Vector3(0.68f, -0.12f, 0.65f), new Vector3(0.12f, 0.28f, 0.28f), Swatch.Black)
+            .Ball(new Vector3(-0.68f, -0.12f, -0.4f), new Vector3(0.12f, 0.28f, 0.28f), Swatch.Black)
+            .Ball(new Vector3(0.68f, -0.12f, -0.4f), new Vector3(0.12f, 0.28f, 0.28f), Swatch.Black)
+            .AngryFace(new Vector3(0f, 0.2f, 0.86f), 0.7f)
+            .Box(new Vector3(0f, 1f, -1.15f), new Vector3(1f, 0.11f, 0.11f), Swatch.Black)
+            .At(new Vector3(-0.42f, 0.2f, -0.45f), new Vector3(-41f, 0f, 0f)).Cone(Vector3.zero, 0.05f, 0.05f, 1.06f, Swatch.Grey, 4)
+            .At(new Vector3(0.42f, 0.2f, -0.45f), new Vector3(-41f, 0f, 0f)).Cone(Vector3.zero, 0.05f, 0.05f, 1.06f, Swatch.Grey, 4)
+            .Save($"{Folder}/Mower.asset");
+
+        /// <summary>Stands on its wheels, which touch the ground 0.98 below its middle.</summary>
+        public static Mesh WheelieBin() => new Sculptor()
+            .Box(new Vector3(0f, -0.1f, 0f), new Vector3(0.95f, 1.4f, 0.95f), Swatch.Leaf)
+            .Box(new Vector3(0f, 0.68f, 0.04f), new Vector3(1.1f, 0.16f, 1.12f), Swatch.LeekGreen)
+            .Box(new Vector3(0f, 0.6f, -0.62f), new Vector3(0.8f, 0.1f, 0.12f), Swatch.Black)
+            .Ball(new Vector3(-0.54f, -0.7f, -0.3f), new Vector3(0.12f, 0.28f, 0.28f), Swatch.Black)
+            .Ball(new Vector3(0.54f, -0.7f, -0.3f), new Vector3(0.12f, 0.28f, 0.28f), Swatch.Black)
+            .AngryFace(new Vector3(0f, 0.15f, 0.5f), 0.75f)
+            .Save($"{Folder}/WheelieBin.asset");
+
+        /// <summary>The bolt touches the ground, and the cloud hangs over it.</summary>
+        public static Mesh Thundercloud() => new Sculptor()
+            .Ball(new Vector3(0f, 2f, 0f), new Vector3(0.46f, 0.34f, 0.38f), Swatch.Grey)
+            .Ball(new Vector3(-0.4f, 1.92f, 0f), new Vector3(0.3f, 0.25f, 0.28f), Swatch.Grey)
+            .Ball(new Vector3(0.4f, 1.94f, 0f), new Vector3(0.31f, 0.26f, 0.28f), Swatch.Grey)
+            .AngryFace(new Vector3(0f, 1.98f, 0.35f), 0.42f)
+            .At(new Vector3(0.16f, 1.45f, 0f), new Vector3(0f, 0f, -22f)).Box(Vector3.zero, new Vector3(0.24f, 0.9f, 0.14f), Swatch.Gold)
+            .At(new Vector3(0.05f, 1.02f, 0f), new Vector3(0f, 0f, 68f)).Box(Vector3.zero, new Vector3(0.2f, 0.5f, 0.14f), Swatch.Gold)
+            .At(new Vector3(0.2f, 1f, 0f), new Vector3(0f, 0f, 168f)).Cone(Vector3.zero, 0.17f, 0f, 1f, Swatch.Gold, 4)
+            .Save($"{Folder}/Thundercloud.asset");
+
         public static Mesh CrumbShape() => new Sculptor().Ball(Vector3.zero, new Vector3(0.16f, 0.2f, 0.16f), Swatch.Gold, 0).Save($"{Folder}/Crumb.asset");
 
         /// <summary>One scrap of salad. The particle system colours it.</summary>
@@ -231,6 +299,11 @@ namespace RadishRampage.EditorTools
                 "Muddy Paws" => (PawPrint(), new Vector3(-75f, 0f, 0f)),
                 "Acorn Sling" => (Acorn(), new Vector3(-20f, 0f, 25f)),
                 "Dandelion Puff" => (DandelionSeed(), new Vector3(-20f, 10f, 20f)),
+                "Bee Escort" => (Bee(), new Vector3(-15f, 215f, 0f)),
+                "Garden Gnome" => (Gnome(), new Vector3(0f, 205f, 0f)),
+                "Runaway Mower" => (Mower(), new Vector3(-18f, 218f, 0f)),
+                "Wheelie Bin" => (WheelieBin(), new Vector3(-10f, 210f, 0f)),
+                "Grumpy Cloud" => (Thundercloud(), new Vector3(0f, 195f, 0f)),
                 "Lucky Foot" => (LuckyFoot(), new Vector3(0f, 200f, 0f)),
                 "Big Ears" => (BigEars(), new Vector3(0f, 180f, 0f)),
                 "Alarm Clock" => (AlarmClock(), new Vector3(0f, 200f, 0f)),

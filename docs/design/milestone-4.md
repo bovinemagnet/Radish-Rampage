@@ -15,6 +15,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Saves (G8) | An unfinished run waits on the title screen |
 | Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
+| Full-game weapons | Bee Escort, Runaway Mower, Garden Gnome, Wheelie Bin and Grumpy Cloud. Nobody sees them until the full game is bought, and there is no way to buy it yet |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
@@ -49,6 +50,23 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 
 
 The arrows appear once there is more than one bunny.
 
+## How to add a weapon
+
+A weapon is a file in `Assets/RadishRampage/Content`: its numbers, a mesh and a picture. It needs no code if it does one of these.
+
+| Behaviour | What it does | Used by |
+| --- | --- | --- |
+| Throw | Flies at the nearest enemy. It can widen, shove, pop, stop on a hit or come back | Carrot Boomerang, Watering Can, Acorn Sling, Dandelion Puff, Runaway Mower |
+| Trail | Lies where Radish stepped | Muddy Paws |
+| Orbit | Circles Radish | Bee Escort |
+| Plant | Stands where Radish put it and throws by itself. It has a second mesh for what stands in the garden | Garden Gnome |
+| Roll | Rolls along the ground, faster and harder downhill | Wheelie Bin |
+| Strike | Lands on somebody at random | Grumpy Cloud |
+
+- Add it at the end of the list in `Run content`. The first weapon in the list is the starter.
+- Tick *Full Game* to keep it out of the free game. It then stays out of family seeds too, so phones with and without the full game still match.
+- A build fails, and says why, if a number that the behaviour needs is missing.
+
 ## Clover and the Burrow
 
 - A run pays 1 Clover for every 10 seconds, and 25 more for beating the boss.
@@ -80,6 +98,8 @@ The arrows appear once there is more than one bunny.
 | What pays Clover | Time and the boss, not splats | Splats shoot up late in a run, so they would pay strong players many times more |
 | What a run may offer | Fixed when the run starts, and kept in its save | A seed gives the same cards only when both phones have the same things open |
 | Clover saved before the finished run is deleted | A crash in that instant pays twice | The other order could lose what a child has earned |
+| Gnomes and a faster fire rate | More gnomes, not faster gnomes | Speeding up both would count the Alarm Clock twice |
+| Whoever the cloud picks | Any enemy in range, with the boss as likely as each of the others | It is a joke about bad luck, and it keeps the cloud from being the best answer to the boss |
 | Bunnies | Looks only. A run is never told which bunny is playing | No bunny is better than another, and seeds still match |
 | Bunny coats | A lit material that glows with its picture | The shading is painted on. The unlit shader would look the same but casts no shadow, and players judge jumps by the shadow |
 | Help and seeds | Help never touches the map or the cards | Two phones with the same seed still match when one player has help |
@@ -92,12 +112,18 @@ These say the numbers are not broken. They do not say the game is fun.
 | --- | --- |
 | Whole runs with everything bought, 6 seeds, walking to the gate at 5:00 | 5 beat the boss, 19 to 52 s after he wakes. 1 flops to him. All flop before 15:00 |
 | The same with only what a new player has | 2 beat the boss, 40 and 96 s after he wakes. 4 flop. These runs pay 48 to 85 Clover |
+| Whole runs with the full game as well | 4 beat the boss, 19 to 28 s after he wakes. 2 flop to him. Paying does not win more often |
 | Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 287 s, and the luckiest lasts 604 s |
+| Never moving, with the full game | The middle run lasts 77 s, and the luckiest 259 s |
 | Never moving, with all the help | The middle run lasts about 460 s and the luckiest 762 s. It cannot win, because the gate has to be walked to |
 | Stick only and slow to react, with a new player's things or with everything | Beats 0 of 8 bosses without help, and 8 of 8 with it |
-| Every upgrade, starting in the Stampede | Flops at 98 to 127 s, or 157 to 230 s with all the help. 15:00 is 420 s |
+| Every upgrade, starting in the Stampede | Flops at 98 to 127 s, or 157 to 230 s with all the help. With full-game weapons it flops at 123 to 261 s. 15:00 is 420 s |
 
 **Two limits were loosened for the new weapons.** These are test limits, not PRD ones. Both used to cap the luckiest run that never moves: 240 s without help and 540 s with it. Now it only has to end before 15:00, as every run must (G6). In its place, without help, 27 of the 30 runs must end within 300 s.
+
+**The full game has a looser limit of its own.** The middle run that never moves must end within 60 s in the free game, and within 120 s in the full game, because bees and clouds look after a Radish who stands still.
+
+**Standing still pays.** With all the help on, about 460 s of it earns about 46 Clover, nearly as much as a first day's played run. It is slow and dull, so it is left alone for now.
 
 The run that lasted 604 s ended with four weapons and four charms, all at level 5. If the kids find that standing still works, start there.
 

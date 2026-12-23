@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2da8fa58d2c84f319a7bb9491ff5e91, type: 3}
+  m_Name: Grumpy Cloud
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.WeaponData
+  Title: Grumpy Cloud
+  Blurb: Lightning for somebody. Nobody knows who
+  BonusBlurb: One more cloud!
+  Icon: {fileID: 2800000, guid: 3586e3047b86f4130b32de6727513703, type: 3}
+  Price: 90
+  FullGame: 1
+  Mesh: {fileID: 4300000, guid: c838314310da945dda124e4a176fef38, type: 2}
+  Planted: {fileID: 0}
+  DrawHeight: 0
+  Spin: 0
+  Behaviour: 5
+  LevelOne:
+    Damage: 20
+    Cooldown: 1.3
+    Count: 1
+    Spread: 0
+    Radius: 1.3
+    Widening: 0
+    Speed: 0
+    Range: 14
+    Push: 2
+    MaxHits: 0
+    Blast: 0
+    Returns: 0
+    Lifetime: 0.55
+    Tick: 0
+  BonusCount: 1
+  BonusRadius: 0

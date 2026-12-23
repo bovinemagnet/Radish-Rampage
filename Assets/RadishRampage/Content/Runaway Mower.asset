@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2da8fa58d2c84f319a7bb9491ff5e91, type: 3}
+  m_Name: Runaway Mower
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.WeaponData
+  Title: Runaway Mower
+  Blurb: Ploughs a straight line, then comes back
+  BonusBlurb: A much wider mower!
+  Icon: {fileID: 2800000, guid: 5baea8d0217a14cd281c44152a860dc9, type: 3}
+  Price: 45
+  FullGame: 1
+  Mesh: {fileID: 4300000, guid: 21a4e5715022f47148103277dab346dc, type: 2}
+  Planted: {fileID: 0}
+  DrawHeight: 0.45
+  Spin: 0
+  Behaviour: 0
+  LevelOne:
+    Damage: 19
+    Cooldown: 3
+    Count: 1
+    Spread: 0
+    Radius: 1.1
+    Widening: 0
+    Speed: 12
+    Range: 13
+    Push: 6
+    MaxHits: 0
+    Blast: 0
+    Returns: 1
+    Lifetime: 0
+    Tick: 0
+  BonusCount: 0
+  BonusRadius: 0.3

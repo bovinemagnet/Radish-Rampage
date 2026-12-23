@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2da8fa58d2c84f319a7bb9491ff5e91, type: 3}
+  m_Name: Garden Gnome
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.WeaponData
+  Title: Garden Gnome
+  Blurb: Stands where Radish put him and throws tiny fish
+  BonusBlurb: One more fish at a time!
+  Icon: {fileID: 2800000, guid: 6d3f3e5736ecf49d0b2e8c2db0bc31dd, type: 3}
+  Price: 60
+  FullGame: 1
+  Mesh: {fileID: 4300000, guid: 64df69569c1df41ad90ec8bd5ed3f869, type: 2}
+  Planted: {fileID: 4300000, guid: bc3ab679062fa4e1f8108bfde22e7059, type: 2}
+  DrawHeight: 0.6
+  Spin: 0
+  Behaviour: 3
+  LevelOne:
+    Damage: 11
+    Cooldown: 5
+    Count: 1
+    Spread: 14
+    Radius: 0.45
+    Widening: 0
+    Speed: 16
+    Range: 11
+    Push: 3
+    MaxHits: 1
+    Blast: 0
+    Returns: 0
+    Lifetime: 9
+    Tick: 0.8
+  BonusCount: 1
+  BonusRadius: 0

@@ -44,8 +44,11 @@ namespace RadishRampage.EditorTools
                 Need(w.Price >= 0, w, "has a price below 0");
                 WeaponStats s = w.LevelOne;
                 Need(s.Damage > 0f && s.Cooldown > 0f && s.Radius > 0f && s.Count > 0, w, "needs damage, cooldown, radius and count above 0");
-                if (w.Behaviour == WeaponBehaviour.Throw) Need(s.Speed > 0f && s.Range > 0f, w, "needs speed and range above 0");
-                else Need(s.Lifetime > 0f && s.Tick > 0f, w, "needs lifetime and tick above 0");
+                if (w.Behaviour != WeaponBehaviour.Trail) Need(s.Range > 0f, w, "needs a range above 0");
+                if (w.Behaviour != WeaponBehaviour.Trail && w.Behaviour != WeaponBehaviour.Strike) Need(s.Speed > 0f, w, "needs a speed above 0");
+                if (w.Behaviour != WeaponBehaviour.Throw && w.Behaviour != WeaponBehaviour.Orbit) Need(s.Lifetime > 0f, w, "needs a lifetime above 0");
+                if (w.Behaviour == WeaponBehaviour.Trail || w.Behaviour == WeaponBehaviour.Plant || w.Behaviour == WeaponBehaviour.Roll) Need(s.Tick > 0f, w, "needs a tick above 0");
+                Need((w.Behaviour == WeaponBehaviour.Plant) == (w.Planted != null), w, "needs a planted mesh if it is planted, and none if it is not");
             }
 
             foreach (WeaponData w in content.Weapons)

@@ -29,6 +29,12 @@ namespace RadishRampage.Tests
         /// <summary>What a brand-new player has.</summary>
         internal static ItemSet FirstDay(RunContent content) => new Burrow().Open(content);
 
+        /// <summary>How much of the Burrow a player has emptied.</summary>
+        public enum Has { FirstDay, FreeGame, FullGame }
+
+        internal static ItemSet Items(RunContent content, Has has) =>
+            has == Has.FirstDay ? FirstDay(content) : has == Has.FreeGame ? Burrow.FreeItems(content) : Burrow.EveryItem(content);
+
         [Test]
         public void ANewPlayerStartsWithThreeWeaponsAndThreeCharms()
         {
@@ -97,7 +103,7 @@ namespace RadishRampage.Tests
             burrow.HasFullGame = true;
             burrow = Burrow.Load();
             Assert.IsTrue(burrow.HasFullGame);
-            Assert.AreEqual(2, burrow.Shelf(content).Count(item => item.FullGame));
+            Assert.AreEqual(content.Weapons.Length + content.Charms.Length, burrow.Shelf(content).Count());
             Assert.AreEqual(Burrow.FreeItems(_content), burrow.Open(content), "it still has to be earned");
             Assert.IsTrue(burrow.TryFindNext(content, out ShelfItem paid) && burrow.TryBuy(paid));
             Assert.IsTrue(burrow.Open(content).Has(paid.Kind, paid.Id));

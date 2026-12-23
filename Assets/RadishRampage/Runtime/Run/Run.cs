@@ -68,6 +68,7 @@ namespace RadishRampage
         private const int DroppingSource = 7;
 
         private const ulong SpawnStream = 2;
+        private const ulong StrikeStream = 3;
         private const float LongestMotorStep = 1f / 60f;
         private const float SpawnNear = 20f;
         private const float SpawnFar = 32f;
@@ -134,7 +135,7 @@ namespace RadishRampage
             for (int i = 0; i < kinds.Length; i++) kinds[i] = content.Enemies[i].Stats;
             _swarm = new Swarm(_ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies);
             _swarm.Aim(Map.Start);
-            _rack = new WeaponRack(content.Weapons);
+            _rack = new WeaponRack(content.Weapons, new SeededRandom(seed, StrikeStream));
             Loadout.Take(ItemKind.Weapon, 0);
             Hearts = MaxHearts;
         }
@@ -333,27 +334,44 @@ namespace RadishRampage
         internal int HitsBy(int hitIndex) => _swarm.HitCounts[hitIndex];
 
         /// <summary>The nearest enemy or boss within range.</summary>
-        internal bool TryFindTarget(float range, out float2 target)
+        internal bool TryFindTarget(float2 from, float range, out float2 target)
         {
-            float2 radish = _radish.Position.xz;
             float best = range * range;
             target = default;
             bool found = false;
             for (int i = 0; i < _swarm.Count; i++)
             {
-                float distance = math.distancesq(_swarm.Positions[i], radish);
+                float distance = math.distancesq(_swarm.Positions[i], from);
                 if (distance >= best) continue;
                 best = distance;
                 target = _swarm.Positions[i];
                 found = true;
             }
 
-            if (Boss == null || Boss.Mood == BossMood.Defeated) return found;
-            float toBoss = math.max(0f, math.distance(Boss.Position, radish) - Boss.Radius);
+            if (!BossIsUp) return found;
+            float toBoss = math.max(0f, math.distance(Boss.Position, from) - Boss.Radius);
             if (toBoss * toBoss >= best) return found;
             target = Boss.Position;
             return true;
         }
+
+        /// <summary>Any enemy within range of Radish, or the boss. He is as likely as each of the others.</summary>
+        internal bool TryPickTarget(float range, ref SeededRandom random, out float2 target)
+        {
+            target = default;
+            int count = _swarm.Count + (BossIsUp ? 1 : 0);
+            if (count == 0) return false;
+            int first = random.NextInt(count);
+            for (int i = 0; i < count; i++)
+            {
+                int index = (first + i) % count;
+                target = index < _swarm.Count ? _swarm.Positions[index] : Boss.Position;
+                if (math.distancesq(target, _radish.Position.xz) < range * range) return true;
+            }
+            return false;
+        }
+
+        private bool BossIsUp => Boss != null && Boss.Mood != BossMood.Defeated;
 
         /// <summary>Percentage points added to the chance of finding something to keep in a crate.</summary>
         public int ChestLuck => (int)math.round(CharmTotal(CharmStat.ChestLuck));

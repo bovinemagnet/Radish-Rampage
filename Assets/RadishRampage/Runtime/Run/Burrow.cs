@@ -60,6 +60,9 @@ namespace RadishRampage
         /// </summary>
         public static ItemSet FreeItems(RunContent content) => Set(All(content).Where(item => !item.FullGame));
 
+        /// <summary>Everything there is, for a player who has bought it all.</summary>
+        public static ItemSet EveryItem(RunContent content) => Set(All(content));
+
         private static IEnumerable<ShelfItem> All(RunContent content) =>
             content.Weapons.Select((w, id) => new ShelfItem(id, w)).Concat(content.Charms.Select((c, id) => new ShelfItem(id, c)));
 

@@ -68,17 +68,17 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G6_TheStrongestBuildCannotOutlastTheStampede([Values(1, 2, 3)] int seed)
+        public void G6_TheStrongestBuildCannotOutlastTheStampede([Values(1, 2, 3)] int seed, [Values(0, 5, 7)] int firstWeapon)
         {
             // A one-second run puts the Stampede at the start, where 15:00 on the clock is 7 minutes in.
             using var run = new Run(_content, (ulong)seed, 1f);
-            Autopilot.FillLoadout(run.Loadout, _content);
+            Autopilot.FillLoadout(run.Loadout, _content, firstWeapon);
 
             using var bot = new RunBot(run);
 
             bot.PlayUntil(() => run.Phase == RunPhase.Over, 430f);
 
-            TestContext.WriteLine($"seed {seed}: flopped {run.Clock:0} s into the Stampede, {run.Defeats} splats");
+            TestContext.WriteLine($"seed {seed}: flopped {run.Clock:0} s into the Stampede, {run.Defeats} splats, with {GrazingTests.Describe(_content, run)}");
             Assert.AreEqual(RunPhase.Over, run.Phase);
             Assert.Less(run.Clock, 421f);
         }
@@ -255,10 +255,10 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void WholeRunsEndBetweenOneAndFifteenMinutes([Values(1, 2, 3, 4, 5, 6)] int seed, [Values] bool firstDay)
+        public void WholeRunsEndBetweenOneAndFifteenMinutes([Values(1, 2, 3, 4, 5, 6)] int seed, [Values] BurrowTests.Has has)
         {
             // Whether it is fun is for the children to say. This only catches runs that are broken.
-            using var run = new Run(_content, (ulong)seed, Run.FullLength, Assists.None, firstDay ? BurrowTests.FirstDay(_content) : (ItemSet?)null);
+            using var run = new Run(_content, (ulong)seed, Run.FullLength, Assists.None, BurrowTests.Items(_content, has));
             using var bot = new RunBot(run) { SeekGateAt = 300f };
             string line = "";
             float woke = 0f;
@@ -277,7 +277,7 @@ namespace RadishRampage.Tests
                 }
                 line += $" | {run.Clock:0}s L{run.Experience.Level} h{run.Hearts}/{run.MaxHearts} n{run.Swarm.Count} k{run.Defeats}";
             }
-            TestContext.WriteLine($"seed {seed}{(firstDay ? ", first day" : "")}: {run.Clover} Clover{line} | hurt by {bot.Hurts} | damage {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.DamageBy(i):0}"))}");
+            TestContext.WriteLine($"seed {seed}, {has}: {run.Clover} Clover{line} | hurt by {bot.Hurts} | damage {string.Join("/", run.Loadout.Weapons.Select((w, i) => $"{_content.Weapons[w.Id].Title}={run.DamageBy(i):0}"))}");
             Assert.Greater(run.Clock, 60f);
             Assert.AreEqual(RunPhase.Over, run.Phase, "G6: no build lasts past 15 minutes");
         }

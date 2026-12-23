@@ -100,32 +100,39 @@ namespace RadishRampage
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
             {
                 WeaponData weapon = _driver.Content.Weapons[run.Loadout.Weapons[slot].Id];
-                int count = 0;
-                foreach (Projectile projectile in run.Projectiles)
-                {
-                    if (projectile.Slot != slot || count == _matrices.Length) continue;
-                    _matrices[count++] = Pose(weapon, projectile);
-                }
-                if (count > 0) Graphics.RenderMeshInstanced(draw, weapon.Mesh, 0, _matrices, count);
+                bool plants = weapon.Planted != null;
+                if (plants) DrawProjectiles(run, draw, slot, weapon, weapon.Planted, false);
+                DrawProjectiles(run, draw, slot, weapon, weapon.Mesh, plants);
             }
+        }
+
+        private void DrawProjectiles(Run run, in RenderParams draw, int slot, WeaponData weapon, Mesh mesh, bool shots)
+        {
+            int count = 0;
+            foreach (Projectile projectile in run.Projectiles)
+                if (projectile.Slot == slot && projectile.IsShot == shots && count < _matrices.Length) _matrices[count++] = Pose(weapon, projectile);
+            if (count > 0) Graphics.RenderMeshInstanced(draw, mesh, 0, _matrices, count);
         }
 
         private Matrix4x4 Pose(WeaponData weapon, in Projectile projectile)
         {
             float2 p = projectile.Position;
-            float height = _world.Ground.Height(p) + weapon.DrawHeight;
-            float size = projectile.Radius;
-            if (weapon.Behaviour == WeaponBehaviour.Trail)
-            {
-                // Lie flat on the slope, and shrink away at the end.
-                float2 gradient = _world.Ground.Gradient(p);
-                Quaternion tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y));
-                size *= math.saturate((projectile.Stats.Lifetime - projectile.Age) * 2.5f) * math.saturate(projectile.Age * 10f);
-                return Matrix4x4.TRS(new Vector3(p.x, height, p.y), tilt * Quaternion.Euler(0f, p.x * 97f + p.y * 53f, 0f), Vector3.one * math.max(size, 0.01f));
-            }
+            bool planted = weapon.Planted != null && !projectile.IsShot;
+            bool print = weapon.Behaviour == WeaponBehaviour.Trail;
+            float height = _world.Ground.Height(p) + (planted ? 0f : weapon.DrawHeight);
+            float size = planted ? 1f : projectile.Radius;
+            float heading = print ? p.x * 97f + p.y * 53f : math.degrees(math.atan2(projectile.Velocity.x, projectile.Velocity.y));
+            Quaternion turn = Quaternion.Euler(0f, heading + (planted ? 0f : projectile.Age * weapon.Spin), 0f);
 
-            float heading = math.degrees(math.atan2(projectile.Velocity.x, projectile.Velocity.y));
-            return Matrix4x4.TRS(new Vector3(p.x, height, p.y), Quaternion.Euler(0f, heading + projectile.Age * weapon.Spin, 0f), Vector3.one * size);
+            // Things that stay put pop up, and shrink away at the end.
+            if (print || planted || weapon.Behaviour == WeaponBehaviour.Strike)
+                size *= math.max(0.01f, math.saturate((projectile.Stats.Lifetime - projectile.Age) * 2.5f) * math.saturate(projectile.Age * 10f));
+            if (print || weapon.Behaviour == WeaponBehaviour.Roll)
+            {
+                float2 gradient = _world.Ground.Gradient(p);
+                turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y)) * turn;
+            }
+            return Matrix4x4.TRS(new Vector3(p.x, height, p.y), turn, Vector3.one * size);
         }
 
         private void DrawCrumbs(Run run, in RenderParams draw)

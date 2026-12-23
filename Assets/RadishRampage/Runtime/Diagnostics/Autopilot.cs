@@ -30,11 +30,12 @@ namespace RadishRampage
             _driver.Bot = new RunBot(_driver.Run) { SeekGateAt = length * 0.25f };
         }
 
-        public static void FillLoadout(Loadout loadout, RunContent content)
+        /// <param name="firstWeapon">Where in the list of weapons to start filling the empty slots.</param>
+        public static void FillLoadout(Loadout loadout, RunContent content, int firstWeapon = 0)
         {
             for (int level = 0; level < Loadout.MaxLevel; level++)
             {
-                for (int id = 0; id < content.Weapons.Length; id++)
+                for (int id = firstWeapon; id < content.Weapons.Length; id++)
                     if (loadout.CanTake(ItemKind.Weapon, id)) loadout.Take(ItemKind.Weapon, id);
                 for (int id = 0; id < content.Charms.Length; id++)
                     if (loadout.CanTake(ItemKind.Charm, id)) loadout.Take(ItemKind.Charm, id);

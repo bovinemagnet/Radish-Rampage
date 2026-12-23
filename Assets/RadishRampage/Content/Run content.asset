@@ -18,6 +18,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 38004c93161894ec2bc24129fda41214, type: 2}
   - {fileID: 11400000, guid: c1e1640fafa9941be9cbbf95dbc7c91d, type: 2}
   - {fileID: 11400000, guid: ca8c835a7cfdd4d219320cdb5c644671, type: 2}
+  - {fileID: 11400000, guid: ce7fcff8383774625ba910a583ffc053, type: 2}
+  - {fileID: 11400000, guid: a0dfdd1986e5c4fd795728d6e1e8249e, type: 2}
+  - {fileID: 11400000, guid: d0f499a45a040429cafd5f71c867ad48, type: 2}
+  - {fileID: 11400000, guid: 175712ee18ee249549729171451358bf, type: 2}
+  - {fileID: 11400000, guid: efc17fb2d109c40a4ae38558bb020535, type: 2}
   Charms:
   - {fileID: 11400000, guid: 4d5ed768f3cd9416784104172f894e24, type: 2}
   - {fileID: 11400000, guid: a3ee7795fceea45db8adb77ca0e402cf, type: 2}

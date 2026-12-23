@@ -68,10 +68,11 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G14_GrazingAllDayStillLoses()
+        public void G14_GrazingAllDayStillLoses([Values(BurrowTests.Has.FreeGame, BurrowTests.Has.FullGame)] BurrowTests.Has has)
         {
-            List<float> lasted = StandStill(_content, 30, Assists.None);
-            Assert.Less(lasted[lasted.Count / 2], 60f, "seconds, for the middle run");
+            List<float> lasted = StandStill(_content, 30, Assists.None, has);
+            // Bees and clouds look after a Radish who stands still, so the full game gives her longer.
+            Assert.Less(lasted[lasted.Count / 2], has == BurrowTests.Has.FreeGame ? 60f : 120f, "seconds, for the middle run");
             Assert.Less(lasted[lasted.Count * 9 / 10], 300f, "seconds, for all but the three luckiest");
             Assert.Less(lasted[lasted.Count - 1], LongestRun, "seconds, for the luckiest run");
         }
@@ -91,12 +92,12 @@ namespace RadishRampage.Tests
         }
 
         /// <summary>How long Radish lasts on each seed without ever moving, shortest first.</summary>
-        internal static List<float> StandStill(RunContent content, int seeds, Assists assists)
+        internal static List<float> StandStill(RunContent content, int seeds, Assists assists, BurrowTests.Has has)
         {
             var lasted = new List<float>();
             for (int seed = 1; seed <= seeds; seed++)
             {
-                using var run = new Run(content, (ulong)seed, Run.FullLength, assists);
+                using var run = new Run(content, (ulong)seed, Run.FullLength, assists, BurrowTests.Items(content, has));
                 while (run.Phase != RunPhase.Over && run.Clock < 900f)
                 {
                     if (run.Phase == RunPhase.Choosing) run.Choose(0);
@@ -111,7 +112,7 @@ namespace RadishRampage.Tests
             return lasted;
         }
 
-        private static string Describe(RunContent content, Run run)
+        internal static string Describe(RunContent content, Run run)
         {
             var parts = new List<string>();
             for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)

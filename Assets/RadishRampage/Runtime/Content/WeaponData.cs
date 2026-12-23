@@ -10,26 +10,34 @@ namespace RadishRampage
         /// <summary>Flies at the nearest enemy. It can widen, shove, stop on a hit or come back.</summary>
         Throw,
         /// <summary>Stays where Radish stepped and hurts whatever stands in it.</summary>
-        Trail
+        Trail,
+        /// <summary>Circles Radish for ever, at its range from her.</summary>
+        Orbit,
+        /// <summary>Stands where Radish put it, and throws at the nearest enemy by itself.</summary>
+        Plant,
+        /// <summary>Rolls along the ground, gathering speed downhill. The faster it goes the harder it hits.</summary>
+        Roll,
+        /// <summary>Lands on an enemy picked at random.</summary>
+        Strike
     }
 
     [Serializable]
     public struct WeaponStats
     {
         public float Damage;
-        [Tooltip("Seconds between shots.")] public float Cooldown;
+        [Tooltip("Seconds between shots. Orbit: seconds before it can hurt the same enemy again.")] public float Cooldown;
         [Tooltip("How many fly out at once.")] public int Count;
         [Tooltip("Angle between them, in degrees.")] public float Spread;
         public float Radius;
         [Tooltip("How much wider it gets each second.")] public float Widening;
         public float Speed;
-        [Tooltip("How far it flies before it stops or turns back.")] public float Range;
+        [Tooltip("How far it flies before it stops or turns back. Orbit: how far from Radish it circles.")] public float Range;
         public float Push;
         [Tooltip("Enemies it can hit before it is used up. 0 means no limit.")] public int MaxHits;
         [Tooltip("When it is used up it pops, and hurts everything this close. 0 means no pop.")] public float Blast;
         [Tooltip("Comes back to Radish, hitting again on the way.")] public bool Returns;
-        [Tooltip("Trail only: seconds each footprint lasts.")] public float Lifetime;
-        [Tooltip("Trail only: seconds between hurts.")] public float Tick;
+        [Tooltip("Seconds it lasts. Not for Throw or Orbit.")] public float Lifetime;
+        [Tooltip("Trail and Roll: seconds between hurts. Plant: seconds between its throws.")] public float Tick;
     }
 
     /// <summary>A weapon, as numbers. Adding one that reuses a behaviour needs no code.</summary>
@@ -43,6 +51,7 @@ namespace RadishRampage
         [Tooltip("Clover it costs in the Burrow. 0 means Radish has it from the start.")] public int Price;
         [Tooltip("Comes with the full game. Until then the Burrow never shows it, and family seeds always leave it out.")] public bool FullGame;
         [Tooltip("Modelled one metre in radius. It is scaled to the weapon's radius.")] public Mesh Mesh;
+        [Tooltip("Plant only: what stands in the garden, at its real size. The other mesh is what it throws.")] public Mesh Planted;
         [Tooltip("Height above the ground.")] public float DrawHeight = 0.6f;
         [Tooltip("Spin in degrees a second.")] public float Spin;
         public WeaponBehaviour Behaviour;

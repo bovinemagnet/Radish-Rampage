@@ -52,10 +52,10 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G9_TheYoungestPlayerCanBeatTheBossWithHelp([Values] bool firstDay)
+        public void G9_TheYoungestPlayerCanBeatTheBossWithHelp([Values] BurrowTests.Has has)
         {
             const int seeds = 8;
-            ItemSet? open = firstDay ? BurrowTests.FirstDay(_content) : (ItemSet?)null;
+            ItemSet open = BurrowTests.Items(_content, has);
             int plain = BossesBeaten(seeds, Assists.None, open), helped = BossesBeaten(seeds, Everything, open);
             TestContext.WriteLine($"stick only and slow to react: {plain} of {seeds} bosses beaten without help, {helped} of {seeds} with it");
             Assert.GreaterOrEqual(helped, seeds - 1);
@@ -83,10 +83,10 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void StandingStillLosesEvenWithHelp()
+        public void StandingStillLosesEvenWithHelp([Values(BurrowTests.Has.FreeGame, BurrowTests.Has.FullGame)] BurrowTests.Has has)
         {
             // The boss gate has to be walked to, so sitting it out can never win. It must not last for ever either.
-            List<float> lasted = GrazingTests.StandStill(_content, 30, Everything);
+            List<float> lasted = GrazingTests.StandStill(_content, 30, Everything, has);
             Assert.Less(lasted[lasted.Count - 1], GrazingTests.LongestRun, "seconds, for the luckiest run");
         }
 
@@ -132,7 +132,7 @@ namespace RadishRampage.Tests
             return quiet;
         }
 
-        private int BossesBeaten(int seeds, Assists assists, ItemSet? open)
+        private int BossesBeaten(int seeds, Assists assists, ItemSet open)
         {
             int beaten = 0;
             for (int seed = 1; seed <= seeds; seed++)

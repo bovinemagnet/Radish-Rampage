@@ -68,6 +68,59 @@ namespace RadishRampage.EditorTools
                     w.Spin = 120f;
                     w.BonusCount = 1;
                     w.LevelOne = new WeaponStats { Damage = 5f, Cooldown = 1.6f, Count = 3, Spread = 35f, Radius = 0.45f, Speed = 5f, Range = 12f, Push = 2f, MaxHits = 1, Blast = 1.9f };
+                }),
+                Weapon("Bee Escort", garden, GardenArt.Bee, w =>
+                {
+                    w.FullGame = true;
+                    w.Price = 30;
+                    w.Blurb = "Bees circle Radish and sting whoever comes close";
+                    w.BonusBlurb = "One more bee!";
+                    w.DrawHeight = 0.9f;
+                    w.Behaviour = WeaponBehaviour.Orbit;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 7f, Cooldown = 0.6f, Count = 2, Radius = 0.55f, Speed = 9f, Range = 2.7f, Push = 2f };
+                }),
+                Weapon("Runaway Mower", garden, GardenArt.Mower, w =>
+                {
+                    w.FullGame = true;
+                    w.Price = 45;
+                    w.Blurb = "Ploughs a straight line, then comes back";
+                    w.BonusBlurb = "A much wider mower!";
+                    w.DrawHeight = 0.45f;
+                    w.BonusRadius = 0.3f;
+                    w.LevelOne = new WeaponStats { Damage = 19f, Cooldown = 3f, Count = 1, Radius = 1.1f, Speed = 12f, Range = 13f, Push = 6f, Returns = true };
+                }),
+                Weapon("Garden Gnome", garden, GardenArt.Fish, w =>
+                {
+                    w.FullGame = true;
+                    w.Price = 60;
+                    w.Blurb = "Stands where Radish put him and throws tiny fish";
+                    w.BonusBlurb = "One more fish at a time!";
+                    w.Behaviour = WeaponBehaviour.Plant;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 11f, Cooldown = 5f, Count = 1, Spread = 14f, Radius = 0.45f, Speed = 16f, Range = 11f, Push = 3f, MaxHits = 1, Lifetime = 9f, Tick = 0.8f };
+                }, GardenArt.Gnome),
+                Weapon("Wheelie Bin", garden, GardenArt.WheelieBin, w =>
+                {
+                    w.FullGame = true;
+                    w.Price = 75;
+                    w.Blurb = "Rolls away. Hits hardest on a steep slope";
+                    w.BonusBlurb = "One more bin!";
+                    w.DrawHeight = 0.88f;
+                    w.Behaviour = WeaponBehaviour.Roll;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 16f, Cooldown = 2.6f, Count = 1, Spread = 40f, Radius = 0.9f, Speed = 8f, Range = 16f, Push = 7f, Lifetime = 3.5f, Tick = 0.5f };
+                }),
+                Weapon("Grumpy Cloud", garden, GardenArt.Thundercloud, w =>
+                {
+                    w.FullGame = true;
+                    w.Price = 90;
+                    w.Blurb = "Lightning for somebody. Nobody knows who";
+                    w.BonusBlurb = "One more cloud!";
+                    w.DrawHeight = 0f;
+                    w.Behaviour = WeaponBehaviour.Strike;
+                    w.BonusCount = 1;
+                    w.LevelOne = new WeaponStats { Damage = 20f, Cooldown = 1.3f, Count = 1, Radius = 1.3f, Range = 14f, Push = 2f, Lifetime = 0.55f };
                 })
             };
 
@@ -172,7 +225,7 @@ namespace RadishRampage.EditorTools
         private static MapPieceData Piece(string name, string drawing) =>
             Load<MapPieceData>($"Allotment/{name}", p => p.Drawing = drawing);
 
-        private static WeaponData Weapon(string title, Material garden, Func<Mesh> mesh, Action<WeaponData> first)
+        private static WeaponData Weapon(string title, Material garden, Func<Mesh> mesh, Action<WeaponData> first, Func<Mesh> planted = null)
         {
             var weapon = Load<WeaponData>(title, w =>
             {
@@ -180,6 +233,7 @@ namespace RadishRampage.EditorTools
                 first(w);
             });
             Fill(weapon, () => weapon.Mesh, m => weapon.Mesh = m, mesh);
+            if (planted != null) Fill(weapon, () => weapon.Planted, m => weapon.Planted = m, planted);
             Fill(weapon, () => weapon.Icon, i => weapon.Icon = i, () => GardenArt.Icon(title, garden));
             return weapon;
         }
