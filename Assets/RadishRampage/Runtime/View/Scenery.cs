@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 namespace RadishRampage
 {
     /// <summary>Grass, daisies and the garden fence. Only for looks: nothing here can be bumped into.</summary>
+    [DefaultExecutionOrder(60)]
     public sealed class Scenery : MonoBehaviour
     {
         private const ulong LooksStream = 9000;
@@ -14,8 +15,12 @@ namespace RadishRampage
         private const int Daisies = 160;
         private const float FenceInset = 4.8f;
         private const float PanelWidth = 3f;
+        // Beyond this a tuft of grass is a few dots in the haze.
+        private const float PlantsSeenWithin = 60f;
+        private const float FenceSeenWithin = 140f;
 
         [SerializeField] private RunDriver _driver;
+        [SerializeField] private Camera _camera;
         [SerializeField] private Material _material;
         [SerializeField] private Mesh _tuft;
         [SerializeField] private Mesh _daisy;
@@ -24,6 +29,8 @@ namespace RadishRampage
         private readonly List<Matrix4x4> _tufts = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _daisies = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _panels = new List<Matrix4x4>();
+        private readonly List<Matrix4x4> _seen = new List<Matrix4x4>();
+        private readonly Sight _sight = new Sight();
 
         private void Start()
         {
@@ -71,7 +78,7 @@ namespace RadishRampage
             }
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             var draw = new RenderParams(_material)
             {
@@ -79,9 +86,22 @@ namespace RadishRampage
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = true
             };
-            Graphics.RenderMeshInstanced(draw, _tuft, 0, _tufts);
-            Graphics.RenderMeshInstanced(draw, _daisy, 0, _daisies);
-            Graphics.RenderMeshInstanced(draw, _fence, 0, _panels);
+            _sight.Look(_camera);
+            Draw(draw, _tuft, _tufts, PlantsSeenWithin);
+            Draw(draw, _daisy, _daisies, PlantsSeenWithin);
+            Draw(draw, _fence, _panels, FenceSeenWithin);
+        }
+
+        private void Draw(in RenderParams draw, Mesh mesh, List<Matrix4x4> places, float within)
+        {
+            Vector3 eye = _camera.transform.position;
+            _seen.Clear();
+            foreach (Matrix4x4 place in places)
+            {
+                Vector3 at = place.GetPosition();
+                if ((at - eye).sqrMagnitude < within * within && _sight.Sees(at)) _seen.Add(place);
+            }
+            if (_seen.Count > 0) Graphics.RenderMeshInstanced(draw, mesh, 0, _seen);
         }
     }
 }

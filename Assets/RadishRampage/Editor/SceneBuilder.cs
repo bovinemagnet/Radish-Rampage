@@ -84,7 +84,7 @@ namespace RadishRampage.EditorTools
                 ("_salad", Salad()));
 
             var scenery = new GameObject("Scenery").AddComponent<Scenery>();
-            Wire(scenery, ("_driver", driver), ("_material", garden), ("_tuft", GardenArt.Tuft()), ("_daisy", GardenArt.Daisy()), ("_fence", GardenArt.FencePanel()));
+            Wire(scenery, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_material", garden), ("_tuft", GardenArt.Tuft()), ("_daisy", GardenArt.Daisy()), ("_fence", GardenArt.FencePanel()));
 
             BuildScreens(driver);
             Save(RunScene);

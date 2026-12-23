@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -6,6 +7,8 @@ using UnityEngine.Rendering;
 namespace RadishRampage
 {
     /// <summary>Draws everything in a run apart from Radish: the crowd, weapons, crumbs, gate, boss and splats.</summary>
+    // After the camera has moved, so what is out of sight is right for this frame.
+    [DefaultExecutionOrder(60)]
     public sealed class RunView : MonoBehaviour
     {
         private const int MostSplatsPerFrame = 14;
@@ -33,12 +36,18 @@ namespace RadishRampage
         [SerializeField] private ParticleSystem _salad;
 
         private readonly Matrix4x4[] _matrices = new Matrix4x4[1023];
+        private readonly Sight _sight = new Sight();
+        private Camera _eye;
         private float _moveRingLeft;
         private float _moveRingReach;
         private float _roll;
         private BossMood _lastMood;
 
-        private void Start() => _driver.RunStarted += Restart;
+        private void Start()
+        {
+            _driver.RunStarted += Restart;
+            _eye = _camera.GetComponent<Camera>();
+        }
 
         private void OnDestroy() => _driver.RunStarted -= Restart;
 
@@ -59,6 +68,7 @@ namespace RadishRampage
                 receiveShadows = true
             };
 
+            _sight.Look(_eye);
             DrawCrowd(run, draw);
             DrawProjectiles(run, draw);
             DrawCrumbs(run, draw);
@@ -74,10 +84,14 @@ namespace RadishRampage
 
         private void DrawCrowd(Run run, in RenderParams draw)
         {
+            NativeArray<Matrix4x4> poses = run.Swarm.PosesByKind;
             for (int kind = 0; kind < _driver.Content.Enemies.Length; kind++)
             {
                 (int start, int count) = run.Swarm.RangeOf(kind);
-                if (count > 0) Graphics.RenderMeshInstanced(draw, _driver.Content.Enemies[kind].Mesh, 0, run.Swarm.PosesByKind, count, start);
+                int seen = 0;
+                for (int i = start; i < start + count; i++)
+                    if (_sight.Sees(poses[i].GetPosition())) _matrices[seen++] = poses[i];
+                if (seen > 0) Graphics.RenderMeshInstanced(draw, _driver.Content.Enemies[kind].Mesh, 0, _matrices, seen);
             }
         }
 
@@ -117,13 +131,15 @@ namespace RadishRampage
         private void DrawCrumbs(Run run, in RenderParams draw)
         {
             IReadOnlyList<Crumb> crumbs = run.Crumbs;
-            int count = math.min(crumbs.Count, _matrices.Length);
-            for (int i = 0; i < count; i++)
+            int count = 0;
+            for (int i = 0; i < crumbs.Count && count < _matrices.Length; i++)
             {
                 Crumb crumb = crumbs[i];
+                var place = new Vector3(crumb.Position.x, crumb.Height, crumb.Position.y);
+                if (!_sight.Sees(place)) continue;
                 float bob = crumb.Pull > 0f ? 0f : math.sin(Time.time * 4f + i) * 0.08f;
                 float size = math.min(1f + 0.15f * (crumb.Worth - 1), 2.2f);
-                _matrices[i] = Matrix4x4.TRS(new Vector3(crumb.Position.x, crumb.Height + bob, crumb.Position.y), Quaternion.Euler(0f, Time.time * 120f + i * 40f, 0f), Vector3.one * size);
+                _matrices[count++] = Matrix4x4.TRS(place + Vector3.up * bob, Quaternion.Euler(0f, Time.time * 120f + i * 40f, 0f), Vector3.one * size);
             }
             if (count > 0) Graphics.RenderMeshInstanced(draw, _crumbMesh, 0, _matrices, count);
         }
@@ -145,6 +161,7 @@ namespace RadishRampage
         {
             for (int i = 0; i < run.Map.Chests.Length; i++)
             {
+                if (!_sight.Sees(OnGround(run.Map.Chests[i]))) continue;
                 float hop = run.IsChestOpen(i) ? 0f : math.max(0f, math.sin(Time.time * 5f + i) - 0.6f) * 0.5f;
                 Graphics.RenderMesh(draw, run.IsChestOpen(i) ? _openChest : _chest, 0, StandAt(run.Map.Chests[i], hop, 1f));
             }
@@ -159,7 +176,7 @@ namespace RadishRampage
                 float charge = run.ShrineCharge(i);
                 // Shakes as it wakes, and slumps once it has been used.
                 float hop = charge > 0f && charge < 1f ? math.abs(math.sin(Time.time * 30f)) * 0.2f * charge : 0f;
-                Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f));
+                if (_sight.Sees(OnGround(run.Map.Shrines[i]))) Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f));
             }
 
             float awake = run.ShrineCharge(nearest);
@@ -174,7 +191,9 @@ namespace RadishRampage
 
         /// <summary>Stands a model on the ground, turned towards the camera's side of the map.</summary>
         private Matrix4x4 StandAt(float2 place, float hop, float height) =>
-            Matrix4x4.TRS(new Vector3(place.x, _world.Ground.Height(place) + hop, place.y), Quaternion.Euler(0f, 180f + place.x * 3f, 0f), new Vector3(1f, height, 1f));
+            Matrix4x4.TRS(OnGround(place) + Vector3.up * hop, Quaternion.Euler(0f, 180f + place.x * 3f, 0f), new Vector3(1f, height, 1f));
+
+        private Vector3 OnGround(float2 place) => new Vector3(place.x, _world.Ground.Height(place), place.y);
 
         private void ShowGate(Run run)
         {

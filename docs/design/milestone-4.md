@@ -1,0 +1,91 @@
+# Milestone 4: Family factory
+
+Paul Snow · version 0.0.0 · 23 December 2026
+
+PRD scope: the content tools, then the finished Allotment map. Gate: one idea card goes from paper to playable in a single sitting. Some milestone 5 work came early, because saves and help matter as soon as children play.
+
+## What is in
+
+| Part | What it does |
+| --- | --- |
+| Seeded maps (G4, G5) | 16 squares picked and turned by the seed from 8 hand-drawn pieces, plus a starting piece |
+| Crates and scarecrows (G7) | 8 or more crates that give an item, crumbs or hearts, and 3 or more shrines that call a crowd and give a card |
+| Sprouts | Roll faster downhill and slower uphill |
+| Grazing (G14) | Stop, and Radish chews grass and leaves droppings that burst when a vegetable treads in one |
+| Saves (G8) | An unfinished run waits on the title screen |
+| Help (G9) | 5 more hearts, slower vegetables, and hopping the boss's rings, each switched on or off at any time |
+
+**Still to do in this milestone:** dropping in a sound file, sliders for the numbers while playing, and the remaining Allotment weapons and charms.
+
+## How to draw a map piece
+
+A piece is a file in `Assets/RadishRampage/Content/Allotment`. Its drawing is 8 lines of 8 characters, with north at the top. Each character is a tile 4 metres wide.
+
+| Character | Means |
+| --- | --- |
+| `.` | Flat ground |
+| `1` to `9` | Higher ground, 1.5 metres a step |
+| `#` | A tall rock. Rocks that touch, even at a corner, join into one wall |
+| `c` | A crate |
+| `s` | A scarecrow shrine |
+| `g` | A place for the boss gate |
+| `r` | Where Radish starts. Only in the starting piece |
+
+- Neighbouring tiles up to 2 steps apart make a slope anything can climb. 4 steps or more is a wall.
+- To add a piece, copy an existing file, change the drawing, and list it in `The Allotment`.
+- A mistake fails the build and says in plain words which line is wrong.
+- A test builds 1,000 maps and checks that every crate, shrine and gate can be reached.
+
+## Choices
+
+| Decision | Chosen | Why |
+| --- | --- | --- |
+| Map heights | Whole millimetres from an integer-only generator | The same seed must give the same map on Android and iOS |
+| Hiding places | Radish tumbles off anywhere the crowd cannot follow | Otherwise the best plan is to sit on a rock for 8 minutes |
+| Save file | Written beside the old one, then swapped in, with a checksum | A crash half way through a write leaves the last good save |
+| Droppings | A burst is one more circle in the list that weapons already use | No new kind of damage to test |
+| Slower vegetables | Enemies are given 70% of real time | One number slows walking, rolling, charging, the boss and his rings alike |
+| Help and seeds | Help never touches the map or the cards | Two phones with the same seed still match when one player has help |
+
+## Balance, from the bot
+
+These say the numbers are not broken. They do not say the game is fun.
+
+| Check | Result |
+| --- | --- |
+| Whole runs, 6 seeds | All beat the boss, at 417 to 651 s, and all flop before 15:00 |
+| Never moving, 30 seeds | The middle run lasts 34 s and the luckiest 211 s |
+| Never moving, with all the help | The middle run lasts about 290 s and the luckiest 472 s. It cannot win, because the gate has to be walked to |
+| Stick only and slow to react | Beats 0 of 8 bosses without help, and 8 of 8 with it |
+| Every upgrade and all the help, starting in the Stampede | Flops at 372 to 411 s, where 15:00 is 420 s |
+
+The first version of grazing let a third of runs stand still for two minutes or more. Droppings now grow more slowly with the run, and Radish does not graze just after a hit.
+
+## Frame rate on the phone
+
+The same test each time: a Galaxy S9+, the fullest build of the day, the Stampede, about 90 seconds.
+
+| Build | Average | Late frames | Over 33.6 ms | GPU time |
+| --- | --- | --- | --- | --- |
+| Milestone 3 | 60.1 fps | 23 of 5,409 | 0 | about 12.3 ms |
+| With maps, droppings and help | 56.6 fps | 175 of 4,533 | 72 | 16 to 17 ms |
+| After the changes below | 60.1 fps | 18 of 4,808 | 0 | about 12 ms |
+
+Two things changed: only what the camera can see is drawn, and a shine setting that Unity kept switching back on is now off for good.
+
+**The cause of the slow run is not known.** Switching things off one at a time inside a single run gave readings too close together to say which change mattered, and a warm phone may have played a part. If it comes back, compare two whole builds at the same battery temperature.
+
+## Runs that survive a closed app (G8)
+
+Checked by hand on the phone. The limit is 10 seconds lost.
+
+| What was done | Clock before | Clock after |
+| --- | --- | --- |
+| App force-stopped while playing | 0:09 | 0:05 |
+| Home button, then force-stopped | 0:09 | 0:09 |
+
+## Still waiting for people
+
+- **Milestone 4's gate:** an idea card from paper to playable in one sitting.
+- **G9:** the youngest tester beats a boss with help switched on. A bot that is slow and uses only the stick can.
+- **G14:** whether the kids find grazing funny.

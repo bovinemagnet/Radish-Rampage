@@ -15,6 +15,7 @@ A gate is only marked passed with evidence. Gates that need people or devices we
 | 2 Swarm | Mid-range phone: 60 fps with 300 enemies | Pending: no mid-range phone | Encouraging: the S9+ already holds 60 fps with 300 |
 | 2 Swarm | iPhone 11 class: 30 fps with 150 enemies | Pending: no signing identity or iPhone | |
 | 3 First real run | Both kids start a second run without being asked | Pending: needs the kids | Playable on the phone, see [milestone-3.md](milestone-3.md) |
+| 4 Family factory | One idea card goes from paper to playable in one sitting | Pending: needs the kids, and the sound and slider tools are still to build | See [milestone-4.md](milestone-4.md) |
 
 ### Measurements, 23 December 2026
 

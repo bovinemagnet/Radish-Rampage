@@ -296,7 +296,8 @@ namespace RadishRampage.EditorTools
                 material = new Material(Shader.Find("Universal Render Pipeline/Simple Lit"));
                 AssetDatabase.CreateAsset(material, path);
             }
-            material.SetFloat("_SpecularHighlights", 0f);
+            // In Simple Lit 1 means none. With 0 Unity turns the shine back on whenever it checks the material.
+            material.SetFloat("_SpecularHighlights", 1f);
             material.DisableKeyword("_SPECULAR_COLOR");
             material.SetColor("_SpecColor", Color.black);
             set(material);
