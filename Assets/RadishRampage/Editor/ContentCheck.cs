@@ -129,6 +129,7 @@ namespace RadishRampage.EditorTools
                 if (b == null) continue;
                 Named(b, b.Title, "-");
                 Need(b.Body != null, b, "has no body");
+                Need(b.Body == null || b.Body.Hat != null, b, "has nowhere to put a hat");
             }
 
             foreach (HatData h in content.Hats)

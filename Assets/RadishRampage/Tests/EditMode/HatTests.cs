@@ -43,6 +43,26 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void EveryBunnyHasAPlaceForAHatOnTopOfItsHead()
+        {
+            foreach (BunnyData bunny in _content.Bunnies)
+            {
+                Transform hat = bunny.Body.Hat.transform;
+                Assert.IsNull(bunny.Body.Hat.sharedMesh, $"{bunny.Title} starts with bare ears");
+                Assert.That(hat.position.y, Is.InRange(1f, 1.3f), bunny.Title);
+                Assert.That(hat.lossyScale.x, Is.EqualTo(1f).Within(0.01f), $"a hat is the same size on {bunny.Title}");
+            }
+        }
+
+        [Test]
+        public void SettingsNeverPutAHatOutOfReach()
+        {
+            // The fewest tunnels that Settings allows, apart from none at all.
+            const int fewest = 3;
+            Assert.LessOrEqual(_content.Hats.Single(hat => hat.Feat == Feat.DigTunnels).Goal, fewest);
+        }
+
+        [Test]
         public void FloppingLateIsNotSilly()
         {
             HatData hat = Object.Instantiate(_content.Hats.Single(h => h.Feat == Feat.FlopWithin));

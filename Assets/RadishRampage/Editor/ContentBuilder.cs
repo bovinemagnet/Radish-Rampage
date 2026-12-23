@@ -350,7 +350,7 @@ namespace RadishRampage.EditorTools
             {
                 Hat("Flowerpot", garden, GardenArt.FlowerpotHat, "Flop in the first minute", Feat.FlopWithin, 60),
                 Hat("The Poo Hat", garden, GardenArt.PooHat, "Leave 50 droppings in one run", Feat.LeaveDroppings, 50),
-                Hat("Molehill", garden, GardenArt.MolehillHat, "Dig 5 tunnels in one run", Feat.DigTunnels, 5),
+                Hat("Molehill", garden, GardenArt.MolehillHat, "Dig 3 tunnels in one run", Feat.DigTunnels, 3),
                 Hat("Slice of Marrow", garden, GardenArt.MarrowHat, "Beat a boss", Feat.BeatABoss),
                 Hat("Saucepan", garden, GardenArt.SaucepanHat, "Make a recipe", Feat.MakeARecipe),
                 Hat("Party Hat", garden, GardenArt.PartyHat, "Stay out until the Stampede", Feat.ReachTheStampede)

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Molehill
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.HatData
   Title: Molehill
-  Hint: Dig 5 tunnels in one run
+  Hint: Dig 3 tunnels in one run
   Feat: 2
-  Goal: 5
+  Goal: 3
   Mesh: {fileID: 4300000, guid: 2f1a780caf3ff4d8ba1b30d36cb35fc6, type: 2}
   Icon: {fileID: 2800000, guid: 91419c70d38b94ce9a7ab744aaa273db, type: 3}
