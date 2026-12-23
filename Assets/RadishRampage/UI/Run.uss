@@ -370,6 +370,16 @@
     border-color: rgb(120, 180, 90);
 }
 
+.tile-worn {
+    border-color: rgb(255, 184, 40);
+    background-color: rgb(255, 226, 140);
+}
+
+.over-hat {
+    -unity-font-style: bold;
+    color: rgb(255, 201, 60);
+}
+
 .price {
     display: none;
     flex-direction: row;

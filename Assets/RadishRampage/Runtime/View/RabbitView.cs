@@ -26,6 +26,7 @@ namespace RadishRampage
         private void LateUpdate()
         {
             Wear(_content.Bunnies[_rabbit.Bunny]);
+            PutOn(_rabbit.Hat == null ? null : _rabbit.Hat.Mesh);
             _bunnyBody.gameObject.SetActive(_rabbit.DigDepth < 1f);
             float dt = math.min(_rabbit.DeltaTime, 0.05f);
             if (dt <= 0f) return;
@@ -81,6 +82,13 @@ namespace RadishRampage
             _bunnyBody = Instantiate(bunny.Body, transform, false);
             _body = _bunnyBody.transform;
             // Arrives with a bounce.
+            _stretchSpeed = 5f;
+        }
+
+        private void PutOn(Mesh hat)
+        {
+            if (_bunnyBody.Hat.sharedMesh == hat) return;
+            _bunnyBody.Hat.sharedMesh = hat;
             _stretchSpeed = 5f;
         }
 

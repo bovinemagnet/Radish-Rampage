@@ -27,13 +27,15 @@ namespace RadishRampage
             (Kind, Id, Key, Title, Blurb, Icon, Price, FullGame) = (ItemKind.Charm, id, charm.name, charm.Title, charm.Blurb, charm.Icon, charm.Price, charm.FullGame);
     }
 
-    /// <summary>What has been earned on this device: Clover, and the things it has bought.</summary>
+    /// <summary>What has been earned on this device: Clover, the things it has bought, and hats.</summary>
     public sealed class Burrow
     {
         // Only ever add to the end, so that every version reads every other. Nobody should lose what they have earned.
-        private const byte Version = 2;
+        private const byte Version = 3;
 
         private readonly HashSet<string> _bought = new HashSet<string>();
+        private readonly HashSet<string> _hats = new HashSet<string>();
+        private string _wearing = "";
         private bool _hasFullGame;
 
         public int Clover { get; private set; }
@@ -77,6 +79,9 @@ namespace RadishRampage
             burrow.Clover = from.ReadInt32();
             for (int count = from.ReadInt32(); count > 0; count--) burrow._bought.Add(from.ReadString());
             if (version >= 2) burrow._hasFullGame = from.ReadBoolean();
+            if (version < 3) return burrow;
+            for (int count = from.ReadInt32(); count > 0; count--) burrow._hats.Add(from.ReadString());
+            burrow._wearing = from.ReadString();
             return burrow;
         }
 
@@ -107,6 +112,28 @@ namespace RadishRampage
             return item.Kind == ItemKind.Weapon ? $"Psst! At level 5 it goes with {recipe.With.Title}" : $"Psst! It goes with a level 5 {recipe.From.Title}";
         }
 
+        public bool Has(HatData hat) => _hats.Contains(hat.name);
+
+        /// <summary>Keeps the hats that this run has earned, and returns the ones that are new.</summary>
+        public HatData[] Award(RunContent content, Run run)
+        {
+            HatData[] earned = content.Hats.Where(hat => !Has(hat) && hat.EarnedIn(run)).ToArray();
+            if (earned.Length == 0) return earned;
+            foreach (HatData hat in earned) _hats.Add(hat.name);
+            Save();
+            return earned;
+        }
+
+        /// <summary>The hat that is on, or null for bare ears.</summary>
+        public HatData Wearing(RunContent content) => content.Hats.FirstOrDefault(hat => hat.name == _wearing);
+
+        /// <summary>Puts a hat on, or takes it off with null.</summary>
+        public void Wear(HatData hat)
+        {
+            _wearing = hat == null ? "" : hat.name;
+            Save();
+        }
+
         public void Bank(int clover)
         {
             Clover += clover;
@@ -132,6 +159,9 @@ namespace RadishRampage
             to.Write(_bought.Count);
             foreach (string key in _bought) to.Write(key);
             to.Write(_hasFullGame);
+            to.Write(_hats.Count);
+            foreach (string key in _hats) to.Write(key);
+            to.Write(_wearing);
             SavedRun.TryWrite(FilePath, stream.ToArray());
         }
     }

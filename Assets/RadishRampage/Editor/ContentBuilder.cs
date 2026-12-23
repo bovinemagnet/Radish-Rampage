@@ -28,6 +28,7 @@ namespace RadishRampage.EditorTools
             foreach (WeaponData weapon in content.Weapons) GardenArt.Icon(weapon.name, garden);
             foreach (RecipeData recipe in content.Recipes) GardenArt.Icon(recipe.name, garden);
             foreach (CharmData charm in content.Charms) GardenArt.Icon(charm.name, garden);
+            foreach (HatData hat in content.Hats) GardenArt.Icon(hat.name, garden);
             AssetDatabase.SaveAssets();
         }
 
@@ -39,6 +40,7 @@ namespace RadishRampage.EditorTools
             Directory.CreateDirectory(Folder + "/Greenhouse");
             Directory.CreateDirectory(Folder + "/Bunnies");
             Directory.CreateDirectory(Folder + "/Recipes");
+            Directory.CreateDirectory(Folder + "/Hats");
             Directory.CreateDirectory(GardenArt.Folder);
             Material garden = GardenArt.GardenMaterial();
 
@@ -344,12 +346,23 @@ namespace RadishRampage.EditorTools
                 Bunny("Lop", "Pikachu", () => BunnyArt.FromModel("Lop"))
             };
 
+            HatData[] hats =
+            {
+                Hat("Flowerpot", garden, GardenArt.FlowerpotHat, "Flop in the first minute", Feat.FlopWithin, 60),
+                Hat("The Poo Hat", garden, GardenArt.PooHat, "Leave 50 droppings in one run", Feat.LeaveDroppings, 50),
+                Hat("Molehill", garden, GardenArt.MolehillHat, "Dig 5 tunnels in one run", Feat.DigTunnels, 5),
+                Hat("Slice of Marrow", garden, GardenArt.MarrowHat, "Beat a boss", Feat.BeatABoss),
+                Hat("Saucepan", garden, GardenArt.SaucepanHat, "Make a recipe", Feat.MakeARecipe),
+                Hat("Party Hat", garden, GardenArt.PartyHat, "Stay out until the Stampede", Feat.ReachTheStampede)
+            };
+
             var content = Load<RunContent>("Run content", _ => { });
             content.Weapons = WithNew(content.Weapons, weapons);
             content.Charms = WithNew(content.Charms, charms);
             content.Recipes = WithNew(content.Recipes, recipes);
             content.Enemies = WithNew(content.Enemies, enemies);
             content.Bunnies = WithNew(content.Bunnies, bunnies);
+            content.Hats = WithNew(content.Hats, hats);
             if (content.Map == null) content.Map = Allotment();
             if (content.Map.Bosses == null || content.Map.Bosses.Length == 0)
             {
@@ -579,6 +592,14 @@ namespace RadishRampage.EditorTools
             var bunny = Load<BunnyData>($"Bunnies/{file}", b => b.Title = title);
             Fill(bunny, () => bunny.Body, b => bunny.Body = b, body);
             return bunny;
+        }
+
+        private static HatData Hat(string title, Material garden, Func<Mesh> mesh, string hint, Feat feat, int goal = 0)
+        {
+            var hat = Load<HatData>($"Hats/{title}", h => (h.Title, h.Hint, h.Feat, h.Goal) = (title, hint, feat, goal));
+            Fill(hat, () => hat.Icon, i => hat.Icon = i, () => GardenArt.Icon(title, garden));
+            Fill(hat, () => hat.Mesh, m => hat.Mesh = m, mesh);
+            return hat;
         }
 
         private static MapData Allotment()

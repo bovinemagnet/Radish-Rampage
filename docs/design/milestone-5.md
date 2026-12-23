@@ -16,8 +16,9 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | The Dog | A second boss for the Allotment, who comes with the full game |
 | Compost Canyon | A second map, with its own look, its own vegetables, the Fox and the Ferret. It comes with the full game |
 | The Midnight Greenhouse | A third map, at night, with three more vegetables, the Cat and the Ride-On Mower. It comes with the full game |
+| Hats (G13) | Six hats, each earned by doing one silly thing. They are looks only, and free |
 
-**Still to do in this milestone:** a real shop, and hats if there is time.
+**Still to do in this milestone:** a real shop.
 
 ## The page for grown-ups
 
@@ -254,10 +255,40 @@ The bot has only just learnt to step out of a rush, so the figures in [milestone
 
 A build fails, and says why, if a move has no warning or no rest, or if one ring would cut off another.
 
+## Hats
+
+| Hat | How to earn it, in one run |
+| --- | --- |
+| Flowerpot | Flop in the first minute |
+| The Poo Hat | Leave 50 droppings |
+| Molehill | Dig 5 tunnels |
+| Slice of Marrow | Beat a boss |
+| Saucepan | Make a recipe |
+| Party Hat | Stay out until the Stampede |
+
+- A hat is kept for good. The end of the run says which ones are new, and they are put on in the Burrow, behind *Hats*.
+- Tapping one that is not earned yet says how to earn it. Tapping the one she is wearing takes it off.
+- Every bunny can wear every hat. They change nothing in a run, cost no Clover and are never sold.
+- A run counts when it is over. One that is put away counts when it ends, or when a new run takes its place.
+- The names and the silly things are placeholders, until the children have had their say.
+
+The two that count something are set from the bot, over 24 gardens each. Tunnelling out of trouble came to 5 tunnels or more in 13 of them. Grazing whenever nobody is near came to at least 61 droppings in every one.
+
+### How to add a hat
+
+1. In `Assets/RadishRampage/Content/Hats`, copy a hat that is earned in the way you want.
+2. Change its *Title*, *Hint* and *Goal*. The goal is how many, or how many seconds.
+3. Give it a *Mesh* and an *Icon*. The mesh stands on its own origin and looks along +Z. Radish's head is about 0.75 wide.
+4. Add it to *Hats* in `Run content`. No code is needed.
+
+A new kind of silly thing does need code: one more *Feat*, and one line in `HatData.EarnedIn`. A build fails, and says why, if a hat has no hint, mesh, icon or goal.
+
 ## Choices
 
 | Decision | Chosen | Why |
 | --- | --- | --- |
+| Where hats live | In the Burrow, on a page of their own | The title screen has enough buttons, and under the shelf nobody would find them |
+| When a hat is awarded | When the Clover is paid | Everything it asks about is already in the save, so there is nothing new to keep during a run |
 | Which button digs | The paw, held | The PRD allows two buttons in play, and both were taken |
 | How many tunnels were dug | The last thing in the save, and optional | Runs put away before it was counted still load |
 | Tunnel settings and seeds | They never touch the map or the cards | Two phones on the same family seed still match |

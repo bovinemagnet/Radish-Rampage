@@ -93,6 +93,7 @@
         <ui:ScrollView name="shelf" class="shelf" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden" touch-scroll-type="Clamped" />
         <ui:Label name="shelf-hint" class="hint shelf-hint" />
         <ui:Button name="burrow-done" class="big-button" text="Done" />
+        <ui:Button name="burrow-hats" class="big-button quiet-button corner-button" text="Hats" />
     </ui:VisualElement>
 
     <ui:VisualElement name="family" class="layer overlay hidden">
@@ -148,6 +149,7 @@
         <ui:Label name="over-title" class="heading" text="Radish flopped!" />
         <ui:Label name="over-line" class="hint" text="Home in the wheelbarrow" />
         <ui:Label name="over-seed" class="hint" />
+        <ui:Label name="over-hat" class="hint over-hat" />
         <ui:VisualElement class="clover-line">
             <ui:VisualElement class="clover-leaf" />
             <ui:Label name="over-clover" class="clover-text" text="+0" />

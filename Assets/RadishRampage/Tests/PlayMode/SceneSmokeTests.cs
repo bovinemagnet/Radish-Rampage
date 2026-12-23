@@ -351,6 +351,49 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator G13_AHatIsEarnedPutOnInTheBurrowAndStillOnTomorrow()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Mesh OnHerHead() => Object.FindAnyObjectByType<BunnyBody>().Hat.sharedMesh;
+            HatData hat = driver.Content.Hats.Single(h => h.Feat == Feat.ReachTheStampede);
+
+            yield return Submit("title-burrow");
+            yield return Submit("burrow-hats");
+            yield return Submit(hat.name);
+            Assert.IsNull(driver.Hat, "not earned yet");
+            StringAssert.Contains(hat.Hint, root.Q<Label>("shelf-hint").text);
+            yield return Submit("burrow-done");
+
+            // The Stampede is on from the start.
+            driver.Play(1f);
+            yield return new WaitForSeconds(1.5f);
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            CollectionAssert.Contains(driver.NewHats, hat);
+            StringAssert.Contains(hat.Title, root.Q<Label>("over-hat").text);
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("over-hat").style.display.value);
+
+            driver.GoToTitle();
+            yield return null;
+            yield return Submit("title-burrow");
+            yield return Submit("burrow-hats");
+            yield return Submit(hat.name);
+            yield return null;
+            Assert.AreSame(hat.Mesh, OnHerHead());
+
+            yield return Load("Run");
+            yield return null;
+            Assert.AreSame(hat.Mesh, OnHerHead());
+            yield return Submit("title-burrow");
+            yield return Submit("burrow-hats");
+            yield return Submit(hat.name);
+            yield return null;
+            Assert.IsNull(OnHerHead(), "a second tap takes it off");
+        }
+
+        [UnityTest]
         public IEnumerator TheFullGameIsSoldOnlyBehindASumAndTakesNothingAway()
         {
             yield return Load("Run");

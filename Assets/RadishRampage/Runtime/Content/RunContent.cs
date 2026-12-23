@@ -80,6 +80,7 @@ namespace RadishRampage
         [Tooltip("The map that everybody has.")] public MapData Map;
         [Tooltip("The maps that come with the full game.")] public MapData[] FullGameMaps;
         [Tooltip("Who can be played. Add new ones at the end, because a player's choice is kept by number.")] public BunnyData[] Bunnies;
+        [Tooltip("What silly things can earn. The free game has them all.")] public HatData[] Hats;
         public RabbitTuning Rabbit = RabbitTuning.Default;
         public RunTuning Tuning = RunTuning.Default;
 

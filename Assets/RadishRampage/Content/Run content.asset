@@ -65,6 +65,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4eccb892bb8eb42dca60acd652f04367, type: 2}
   - {fileID: 11400000, guid: 2f5b9198561034cbf9cb062c360948d3, type: 2}
   - {fileID: 11400000, guid: 85b91a28d7d0348c29f04d17ab4e0b67, type: 2}
+  Hats:
+  - {fileID: 11400000, guid: f4b964f8e5f4942ecaa81e8fc0400af0, type: 2}
+  - {fileID: 11400000, guid: 797b7a751401443338200deeb17dbde2, type: 2}
+  - {fileID: 11400000, guid: 6101d626afbed4a0bbc5869f01588c1b, type: 2}
+  - {fileID: 11400000, guid: 1b7e8e0f1f9634c68a9e52d4bb399ec6, type: 2}
+  - {fileID: 11400000, guid: e974ea3bfeeeb440681d4749e968953a, type: 2}
+  - {fileID: 11400000, guid: 123f3b904f95f4c2ebc9a4881ef20ec6, type: 2}
   Rabbit:
     WalkSpeed: 7
     GroundAcceleration: 45

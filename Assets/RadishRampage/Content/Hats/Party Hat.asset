@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49620b1908e314770bb2f77aed7c06e4, type: 3}
+  m_Name: Party Hat
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.HatData
+  Title: Party Hat
+  Hint: Stay out until the Stampede
+  Feat: 5
+  Goal: 0
+  Mesh: {fileID: 4300000, guid: 9b220fce6aca94ef1a1efedfe8aab3eb, type: 2}
+  Icon: {fileID: 2800000, guid: 886a7c2e371304ac1bcb2efab2692336, type: 3}

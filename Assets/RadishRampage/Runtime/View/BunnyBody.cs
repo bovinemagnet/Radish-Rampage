@@ -15,6 +15,7 @@ namespace RadishRampage
         }
 
         public Ear[] Ears;
+        [Tooltip("Where a hat stands. Empty until one is put on.")] public MeshFilter Hat;
 
         private Quaternion[] _rest;
 

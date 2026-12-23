@@ -22,6 +22,7 @@ namespace RadishRampage
         private PawButton _paw;
         private Settings _settings;
         private Burrow _burrow;
+        private HatData _hat;
         private float _savedAt;
 
         public Run Run => _run;
@@ -69,6 +70,7 @@ namespace RadishRampage
         {
             _settings = Settings.Load();
             _burrow = Burrow.Load();
+            _hat = _burrow.Wearing(_content);
             Run saved = SavedRun.Load(_content);
             if (saved != null) Use(saved);
             else NewRun(Run.FullLength, NextMap);
@@ -179,14 +181,33 @@ namespace RadishRampage
             _settings.Save();
         }
 
+        public override HatData Hat => _hat;
+
+        /// <summary>The hats that the last run earned for the first time.</summary>
+        public HatData[] NewHats { get; private set; } = Array.Empty<HatData>();
+
+        /// <summary>Changes hats, or goes without for null. Looks only, like the bunny.</summary>
+        public void PutOn(HatData hat)
+        {
+            _burrow.Wear(hat);
+            _hat = hat;
+        }
+
         private void NewRun(float length, MapData map) => NewRun(length, (ulong)DateTime.UtcNow.Ticks, _burrow.Open(_content), map);
 
         private void NewRun(float length, ulong seed, ItemSet open, MapData map)
         {
             // A run left waiting still pays for what was played of it.
-            if (_run != null && _run.Phase != RunPhase.Over) _burrow.Bank(_run.Clover);
+            if (_run != null && _run.Phase != RunPhase.Over) Settle();
             SavedRun.Delete();
             Use(new Run(_content, seed, length, _settings.Assists, open, map));
+        }
+
+        /// <summary>Pays for a run, in Clover and in hats.</summary>
+        private void Settle()
+        {
+            _burrow.Bank(_run.Clover);
+            NewHats = _burrow.Award(_content, _run);
         }
 
         private void Use(Run run)
@@ -254,7 +275,7 @@ namespace RadishRampage
             {
                 // A finished run is finished: there is no going back to before the flop.
                 if (_savedAt < 0f) return;
-                _burrow.Bank(_run.Clover);
+                Settle();
                 SavedRun.Delete();
                 _savedAt = -1f;
             }

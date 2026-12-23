@@ -9,6 +9,8 @@ namespace RadishRampage
         public abstract float WalkSpeed { get; }
         /// <summary>Which of the content's bunnies to draw.</summary>
         public virtual int Bunny => 0;
+        /// <summary>What is on her head, or null.</summary>
+        public virtual HatData Hat => null;
 
         /// <summary>Seconds that passed for Radish this frame: 0 while a card or menu is open.</summary>
         public virtual float DeltaTime => Time.deltaTime;

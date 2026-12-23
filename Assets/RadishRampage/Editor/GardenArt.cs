@@ -14,6 +14,7 @@ namespace RadishRampage.EditorTools
 
         // Everyone with a face has a dark edge round them, and nothing else does.
         private const float CrowdOutline = 0.035f;
+        private const float HatOutline = 0.025f;
 
         public static Mesh Pea() => new Sculptor()
             .Ball(new Vector3(0f, 0.45f, 0f), 0.45f, Swatch.Pea, 2)
@@ -893,6 +894,62 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0f, 0.75f, 0f), new Vector3(0.28f, 0.85f, 0.16f), Swatch.White, 2).Ball(new Vector3(0f, 0.75f, 0.1f), new Vector3(0.16f, 0.66f, 0.1f), Swatch.Pink, 2)
             .Save($"{Folder}/IconBigEars.asset");
 
+        // Hats stand on the origin, and look along +Z.
+
+        /// <summary>Upside down, with somebody's daisy still in it.</summary>
+        public static Mesh FlowerpotHat()
+        {
+            var pot = new Sculptor()
+                .Cone(Vector3.zero, 0.34f, 0.34f, 0.11f, Swatch.Terracotta, 10)
+                .Cone(new Vector3(0f, 0.11f, 0f), 0.29f, 0.21f, 0.28f, Swatch.Terracotta, 10)
+                .At(new Vector3(0.03f, 0.38f, 0f), new Vector3(0f, 0f, -12f)).Cone(Vector3.zero, 0.025f, 0.02f, 0.26f, Swatch.Leaf, 4);
+            for (int i = 0; i < 6; i++) pot.At(new Vector3(0.09f, 0.66f, 0f), new Vector3(20f, 0f, i * 60f)).Ball(new Vector3(0f, 0.09f, 0f), new Vector3(0.045f, 0.08f, 0.025f), Swatch.White);
+            return pot.At(new Vector3(0.09f, 0.66f, 0f)).Ball(new Vector3(0f, 0f, 0.02f), 0.055f, Swatch.Gold).At(Vector3.zero).Outline(HatOutline).Save($"{Folder}/HatFlowerpot.asset");
+        }
+
+        public static Mesh PooHat() => new Sculptor()
+            .Ball(new Vector3(0f, 0.08f, 0f), new Vector3(0.33f, 0.14f, 0.31f), Swatch.Mud, 2)
+            .Ball(new Vector3(0.02f, 0.25f, 0f), new Vector3(0.25f, 0.12f, 0.23f), Swatch.Mud, 2)
+            .Ball(new Vector3(-0.01f, 0.39f, 0f), new Vector3(0.16f, 0.1f, 0.15f), Swatch.Mud, 2)
+            .At(new Vector3(-0.01f, 0.44f, 0f), new Vector3(0f, 0f, -18f)).Cone(Vector3.zero, 0.09f, 0f, 0.17f, Swatch.Mud, 7)
+            .At(Vector3.zero).Outline(HatOutline).Save($"{Folder}/HatPoo.asset");
+
+        /// <summary>The mole is at home, and has noticed.</summary>
+        public static Mesh MolehillHat() => new Sculptor()
+            .Ball(new Vector3(0f, 0.04f, 0f), new Vector3(0.38f, 0.2f, 0.36f), Swatch.Mud)
+            .Ball(new Vector3(0.05f, 0.16f, -0.05f), new Vector3(0.25f, 0.17f, 0.24f), Swatch.Mud)
+            .Ball(new Vector3(-0.27f, 0.05f, 0.14f), 0.1f, Swatch.Mud).Ball(new Vector3(0.28f, 0.04f, 0.12f), 0.09f, Swatch.Mud)
+            .Ball(new Vector3(0f, 0.36f, 0.06f), new Vector3(0.13f, 0.14f, 0.14f), Swatch.Black, 2)
+            .Ball(new Vector3(-0.13f, 0.27f, 0.15f), new Vector3(0.06f, 0.04f, 0.07f), Swatch.Pink).Ball(new Vector3(0.13f, 0.27f, 0.15f), new Vector3(0.06f, 0.04f, 0.07f), Swatch.Pink)
+            .Outline(HatOutline)
+            .Ball(new Vector3(0f, 0.36f, 0.21f), 0.05f, Swatch.Pink)
+            .Ball(new Vector3(-0.055f, 0.42f, 0.17f), 0.022f, Swatch.White, 0).Ball(new Vector3(0.055f, 0.42f, 0.17f), 0.022f, Swatch.White, 0)
+            .Save($"{Folder}/HatMolehill.asset");
+
+        /// <summary>A round of the prize marrow, worn like a beret.</summary>
+        public static Mesh MarrowHat()
+        {
+            Vector3 place = new Vector3(0.03f, 0.05f, -0.03f), tilt = new Vector3(-10f, 0f, -22f);
+            var slice = new Sculptor().At(place, tilt).Cone(Vector3.zero, 0.4f, 0.44f, 0.13f, Swatch.Marrow, 14);
+            // The outline stands everything upright again.
+            slice.Outline(HatOutline).At(place, tilt).Cone(new Vector3(0f, 0.13f, 0f), 0.37f, 0.36f, 0.015f, Swatch.LeekWhite, 14);
+            for (int i = 0; i < 7; i++) slice.Ball(Quaternion.Euler(0f, i * 360f / 7f, 0f) * new Vector3(0f, 0.15f, 0.2f), new Vector3(0.03f, 0.012f, 0.055f), Swatch.Cream);
+            return slice.Save($"{Folder}/HatMarrow.asset");
+        }
+
+        public static Mesh SaucepanHat() => new Sculptor()
+            .Cone(Vector3.zero, 0.36f, 0.36f, 0.05f, Swatch.Grey, 14)
+            .Cone(new Vector3(0f, 0.05f, 0f), 0.32f, 0.3f, 0.26f, Swatch.Grey, 14)
+            .Box(new Vector3(0.52f, 0.12f, 0f), new Vector3(0.44f, 0.05f, 0.09f), Swatch.Black)
+            .Outline(HatOutline).Save($"{Folder}/HatSaucepan.asset");
+
+        public static Mesh PartyHat() => new Sculptor()
+            .Cone(Vector3.zero, 0.28f, 0.187f, 0.2f, Swatch.Radish, 10)
+            .Cone(new Vector3(0f, 0.2f, 0f), 0.187f, 0.093f, 0.2f, Swatch.Gold, 10)
+            .Cone(new Vector3(0f, 0.4f, 0f), 0.093f, 0f, 0.2f, Swatch.Water, 10)
+            .Ball(new Vector3(0f, 0.6f, 0f), 0.09f, Swatch.White)
+            .Outline(HatOutline).Save($"{Folder}/HatParty.asset");
+
         /// <summary>Draws every mesh again.</summary>
         public static void DrawMeshes()
         {
@@ -935,6 +992,12 @@ namespace RadishRampage.EditorTools
                 "Giant Seeds" => (GiantSeeds(), new Vector3(0f, 195f, 0f)),
                 "Extra Helping" => (ExtraHelping(), new Vector3(15f, 180f, 0f)),
                 "Snooze Button" => (SnoozeButton(), new Vector3(30f, 180f, 0f)),
+                "Flowerpot" => (FlowerpotHat(), new Vector3(-12f, 180f, 0f)),
+                "The Poo Hat" => (PooHat(), new Vector3(-10f, 180f, 0f)),
+                "Molehill" => (MolehillHat(), new Vector3(-12f, 195f, 0f)),
+                "Slice of Marrow" => (MarrowHat(), new Vector3(40f, 180f, 0f)),
+                "Saucepan" => (SaucepanHat(), new Vector3(-14f, 200f, 0f)),
+                "Party Hat" => (PartyHat(), new Vector3(-8f, 180f, 0f)),
                 _ => throw new ArgumentException($"No icon is drawn for {name}")
             };
             return Photograph(name, mesh, material, turn);

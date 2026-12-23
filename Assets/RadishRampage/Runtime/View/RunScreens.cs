@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using RadishRampage.Rules;
 using Unity.Mathematics;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace RadishRampage
         private VisualElement _showing;
         // The settings, the Burrow, the family seed or the sliders, opened from another menu.
         private VisualElement _opened;
+        private bool _hatsShown;
         private Offer[] _shownOffers;
         private float _shownSince;
         private float _overSince = -1f;
@@ -99,6 +101,7 @@ namespace RadishRampage
             OnClick("dials-done", () => _opened = _settings);
             OnClick("title-burrow", () => _opened = _burrow);
             OnClick("over-burrow", () => _opened = _burrow);
+            OnClick("burrow-hats", () => FillShelf(!_hatsShown));
             OnClick("burrow-done", () => _opened = null);
             var grownUps = new GrownUpsScreen(_grownUps, _driver);
             OnClick("title-grown-ups", () =>
@@ -168,7 +171,7 @@ namespace RadishRampage
             if (screen == _paused) SaySeed("paused-seed", run);
             if (screen == _title) SetTitle(run);
             if (screen == _settings) _settingsScreen.Show();
-            if (screen == _burrow) FillShelf();
+            if (screen == _burrow) FillShelf(false);
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
@@ -219,25 +222,33 @@ namespace RadishRampage
             return missing <= 0 ? $"Enough for {next.Title}!" : $"{missing} more for {next.Title}";
         }
 
-        private void FillShelf()
+        /// <summary>Fills the Burrow with things for Clover, or with hats.</summary>
+        private void FillShelf(bool hats)
         {
+            _hatsShown = hats;
+            _root.Q<Button>("burrow-hats").text = hats ? "Shelf" : "Hats";
             var shelf = _root.Q<ScrollView>("shelf");
             shelf.Clear();
-            foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content))
+            if (hats)
+                foreach (HatData hat in _driver.Content.Hats) AddTile(hat.name, hat.Title, hat.Icon, () => TapHat(hat));
+            else
+                foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content)) AddTile(item.Key, item.Title, item.Icon, () => TapShelf(item)).Add(Price(item.Price));
+            MarkShelf(hats ? "Silly things earn hats. Tap one to see what" : "Tap something to see what it does");
+
+            Button AddTile(string key, string title, Texture2D picture, Action tap)
             {
-                var tile = new Button(() => TapShelf(item)) { name = item.Key, text = "" };
+                var tile = new Button(tap) { name = key, text = "" };
                 tile.AddToClassList("tile");
                 // A controller can walk past the edge of what is showing.
                 tile.RegisterCallback<FocusInEvent>(_ => shelf.ScrollTo(tile));
                 var icon = new VisualElement { pickingMode = PickingMode.Ignore };
                 icon.AddToClassList("tile-icon");
-                icon.style.backgroundImage = item.Icon;
+                icon.style.backgroundImage = picture;
                 tile.Add(icon);
-                tile.Add(Text(item.Title, "tile-title"));
-                tile.Add(Price(item.Price));
+                tile.Add(Text(title, "tile-title"));
                 shelf.Add(tile);
+                return tile;
             }
-            MarkShelf("Tap something to see what it does");
         }
 
         /// <summary>Shows what is Radish's, and what she could buy.</summary>
@@ -245,6 +256,16 @@ namespace RadishRampage
         {
             _root.Q<Label>("clover").text = _driver.Burrow.Clover.ToString();
             _root.Q<Label>("shelf-hint").text = hint;
+            if (_hatsShown)
+            {
+                foreach (HatData hat in _driver.Content.Hats)
+                {
+                    var tile = _root.Q<Button>(hat.name);
+                    tile.EnableInClassList("tile-locked", !_driver.Burrow.Has(hat));
+                    tile.EnableInClassList("tile-worn", _driver.Hat == hat);
+                }
+                return;
+            }
             foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content))
             {
                 bool has = _driver.Burrow.Has(item);
@@ -272,6 +293,18 @@ namespace RadishRampage
             else if (_driver.Burrow.TryBuy(item)) hint = $"{item.Title} is yours! Look out for it in your next run";
             else hint = $"{item.Blurb}. {item.Price - _driver.Burrow.Clover} more Clover needed";
             MarkShelf(hint);
+        }
+
+        /// <summary>Puts a hat on, or takes it off again. One that is not earned yet says how to.</summary>
+        private void TapHat(HatData hat)
+        {
+            if (!_driver.Burrow.Has(hat))
+            {
+                MarkShelf($"To earn it: {hat.Hint}");
+                return;
+            }
+            _driver.PutOn(_driver.Hat == hat ? null : hat);
+            MarkShelf(_driver.Hat == hat ? $"{hat.Title}: on! Tap it again to take it off" : "Bare ears again");
         }
 
         private void DealCards(Run run)
@@ -361,6 +394,10 @@ namespace RadishRampage
             _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
             string ending = run.BossBeaten ? run.BossKind.Ending : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
             _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
+
+            var newHat = _root.Q<Label>("over-hat");
+            newHat.style.display = _driver.NewHats.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            newHat.text = $"New hat! {string.Join(", ", _driver.NewHats.Select(hat => hat.Title))}. Put it on in the Burrow";
 
             _root.Q<Label>("over-clover").text = $"+{run.Clover}";
             _root.Q<Label>("over-next").text = NextOnTheShelf();

@@ -131,6 +131,16 @@ namespace RadishRampage.EditorTools
                 Need(b.Body != null, b, "has no body");
             }
 
+            foreach (HatData h in content.Hats)
+            {
+                Need(h != null, content, "has an empty hat slot");
+                if (h == null) continue;
+                Named(h, h.Title, h.Hint);
+                Need(h.Mesh != null, h, "has no mesh");
+                Need(h.Icon != null, h, "has no icon");
+                Need(h.Goal > 0 || h.Feat is Feat.BeatABoss or Feat.MakeARecipe or Feat.ReachTheStampede, h, "needs a goal above 0");
+            }
+
             sounds ??= SoundBank.Load();
             foreach (string noise in Noises.All(content))
                 if (sounds.Find(noise).Count == 0) problems.Add($"{noise}: has no sound. Put a file called {noise}.wav in {GardenSounds.OursFolder}");
