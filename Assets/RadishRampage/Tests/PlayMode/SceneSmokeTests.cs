@@ -392,6 +392,33 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator ABossOfTheFullGameIsDrawnAndNamedAllTheWayToTheEnd()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Burrow.HasFullGame = true;
+            for (int i = 0; i < 60 && driver.Run.Phase != RunPhase.Won; i++)
+            {
+                driver.Play(Run.FullLength);
+                if (driver.Run.BossKind == driver.Content.Map.Bosses[0]) continue;
+                using var bot = new RunBot(driver.Run) { SeekGateAt = 240f };
+                bot.PlayUntil(() => driver.Run.Phase == RunPhase.Won || driver.Run.Phase == RunPhase.Over, 600f);
+            }
+            Assert.AreEqual(RunPhase.Won, driver.Run.Phase);
+            yield return null;
+            yield return null;
+
+            BossData kind = driver.Run.BossKind;
+            Assert.AreEqual($"{kind.Ending}!", root.Q<Label>("won-title").text);
+            Assert.AreSame(kind.Nap, GameObject.Find("Boss").GetComponent<MeshFilter>().sharedMesh);
+            driver.Run.GoHome();
+            yield return null;
+            yield return null;
+            StringAssert.StartsWith(kind.Ending, root.Q<Label>("over-line").text);
+        }
+
+        [UnityTest]
         public IEnumerator TheBackButtonClosesAPageBeforeItUnpauses()
         {
             yield return Load("Run");

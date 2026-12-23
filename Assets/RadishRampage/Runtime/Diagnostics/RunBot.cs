@@ -193,6 +193,10 @@ namespace RadishRampage
                 float distance = math.distance(_run.Boss.Position, far);
                 if (distance < 7f) score -= (7f - distance) * 0.8f;
                 if (distance > 12f) score -= (distance - 12f) * 0.1f;
+
+                float2 toBoss = _run.Boss.Position - radish;
+                if (_run.Boss.IsRushing && math.length(toBoss) < 20f)
+                    score -= math.abs(math.dot(direction, math.normalizesafe(toBoss))) * 4f;
             }
 
             score += math.dot(direction, _toGoal) * (SeekingGate ? 2.5f : 0.6f);

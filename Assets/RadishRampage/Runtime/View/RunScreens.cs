@@ -27,7 +27,7 @@ namespace RadishRampage
         private VisualElement _root;
         private VisualElement _hud, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _grownUps;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
-        private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
+        private Label _clock, _level, _splats, _banner, _bossName, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private SettingsScreen _settingsScreen;
         private VisualElement _showing;
@@ -69,7 +69,7 @@ namespace RadishRampage
             _cardsTitle = _root.Q<Label>("cards-title");
             _overTitle = _root.Q<Label>("over-title");
             _overLine = _root.Q<Label>("over-line");
-            _root.Q<Label>("boss-name").text = _driver.Content.Boss.Title;
+            _bossName = _root.Q<Label>("boss-name");
             _arrows = new ThreatArrows(_root.Q("arrows"), _arrow);
 
             _driver.ClosePage = ClosePage;
@@ -157,6 +157,7 @@ namespace RadishRampage
             _shownSince = Time.unscaledTime;
             if (screen == null) return;
             if (screen == _cards) DealCards(run);
+            if (screen == _won) _root.Q<Label>("won-title").text = $"{run.BossKind.Ending}!";
             if (screen == _over) SumUp(run);
             if (screen == _over) SaySeed("over-seed", run);
             if (screen == _paused) SaySeed("paused-seed", run);
@@ -344,7 +345,7 @@ namespace RadishRampage
         private void SumUp(Run run)
         {
             _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
-            string ending = run.BossBeaten ? "Big Brother is salad" : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
+            string ending = run.BossBeaten ? run.BossKind.Ending : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
             _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {run.Defeats} splats  ·  Level {run.Experience.Level}";
 
             _root.Q<Label>("over-clover").text = $"+{run.Clover}";
@@ -383,7 +384,11 @@ namespace RadishRampage
 
             bool boss = run.Boss != null && !run.BossBeaten;
             _bossBar.style.display = boss ? DisplayStyle.Flex : DisplayStyle.None;
-            if (boss) _bossFill.style.width = Length.Percent(100f * run.Boss.Health / run.Boss.MaxHealth);
+            if (boss)
+            {
+                _bossName.text = run.BossKind.Title;
+                _bossFill.style.width = Length.Percent(100f * run.Boss.Health / run.Boss.MaxHealth);
+            }
 
             ShowHearts(run);
             ShowItems(run);
@@ -436,7 +441,7 @@ namespace RadishRampage
             if ((events & RunEvents.Snooze) != 0) Banner("Five more minutes! Up she gets");
             else if ((events & RunEvents.Combined) != 0) Banner($"You made {run.LastRecipe.Title}!");
             else if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
-            else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
+            else if ((events & RunEvents.BossWoke) != 0) Banner(run.BossKind.Hello);
             else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");
             else if ((events & RunEvents.ChestOpened) != 0) Banner(Describe(run.LastFind));
             else if ((events & RunEvents.PoppedUp) != 0 && run.Tunnels.MostInARun > 0)

@@ -80,7 +80,7 @@ namespace RadishRampage.EditorTools
                 ("_shrine", GardenArt.Scarecrow()),
                 ("_shrineRing", Ring("Shrine ring", 0.25f)),
                 ("_gate", Model("Boss gate", GardenArt.Gate(), garden)),
-                ("_boss", Model("Boss", content.Boss.Mesh, garden)),
+                ("_boss", Model("Boss", content.Map.Bosses[0].Mesh, garden)),
                 ("_bossRing", Ring("Boss ring", 0.45f)),
                 ("_moveRing", Ring("Move ring", 0.25f)),
                 ("_salad", Salad()));

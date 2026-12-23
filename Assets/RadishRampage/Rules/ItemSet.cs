@@ -1,6 +1,6 @@
 namespace RadishRampage.Rules
 {
-    /// <summary>Which weapons and charms a run may offer. Two phones match only when they share this as well as the seed.</summary>
+    /// <summary>What a run may meet and offer. Two phones match only when they share this as well as the seed.</summary>
     public readonly struct ItemSet
     {
         public const int MostOfAKind = 64;
@@ -8,11 +8,17 @@ namespace RadishRampage.Rules
         private readonly ulong _weapons;
         private readonly ulong _charms;
 
-        private ItemSet(ulong weapons, ulong charms)
+        private ItemSet(ulong weapons, ulong charms, bool fullGame)
         {
             _weapons = weapons;
             _charms = charms;
+            FullGame = fullGame;
         }
+
+        /// <summary>Whether the bosses of the full game may turn up. They are never earned with Clover.</summary>
+        public bool FullGame { get; }
+
+        public ItemSet WithFullGame() => new ItemSet(_weapons, _charms, true);
 
         /// <summary>The first few of each kind.</summary>
         public static ItemSet FirstOf(int weapons, int charms)
@@ -26,6 +32,6 @@ namespace RadishRampage.Rules
         public bool Has(ItemKind kind, int id) => ((kind == ItemKind.Weapon ? _weapons : _charms) >> id & 1) != 0;
 
         public ItemSet With(ItemKind kind, int id) =>
-            kind == ItemKind.Weapon ? new ItemSet(_weapons | 1UL << id, _charms) : new ItemSet(_weapons, _charms | 1UL << id);
+            kind == ItemKind.Weapon ? new ItemSet(_weapons | 1UL << id, _charms, FullGame) : new ItemSet(_weapons, _charms | 1UL << id, FullGame);
     }
 }

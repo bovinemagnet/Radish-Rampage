@@ -6,17 +6,15 @@ namespace RadishRampage
     public enum BossMood
     {
         Stalk,
-        SlamWindUp,
-        SlamJump,
-        RollWindUp,
-        Roll,
+        WindUp,
+        Act,
         Dizzy,
         Defeated
     }
 
     /// <summary>
-    /// The Marrow's Big Brother. He takes turns between two attacks, and always warns first: a slam that
-    /// sends out a ring to jump over, and a roll to step out of. After each he is dizzy for a moment.
+    /// Whatever is behind the gate. It goes round and round its list of moves, and always warns first. After
+    /// each move it is dizzy for a moment.
     /// </summary>
     public sealed class Boss
     {
@@ -25,12 +23,16 @@ namespace RadishRampage
         private const float RingThickness = 0.7f;
         private const float RingClearance = 0.5f;
         private const float FarAway = 30f;
+        // It stops turning this long before a rush, so a sidestep works.
+        private const float RushAim = 0.2f;
 
         private readonly BossStats _stats;
         private readonly int[] _lastSerials = new int[Swarm.Sources];
         private float2 _jumpFrom;
         private float2 _jumpTo;
-        private bool _rollNext;
+        private float2 _skid;
+        private float _skidLeft;
+        private int _move;
         private bool _ringSpent;
 
         public Boss(in BossStats stats, float2 position, float maxHealth, float health)
@@ -43,13 +45,19 @@ namespace RadishRampage
         }
 
         public float2 Position { get; private set; }
-        /// <summary>Height above the ground, during a slam.</summary>
+        /// <summary>Height above the ground, during a leap.</summary>
         public float Air { get; private set; }
         public float2 Heading { get; private set; } = new float2(0f, -1f);
         public float Health { get; private set; }
         public float MaxHealth { get; }
         public BossMood Mood { get; private set; } = BossMood.Stalk;
         public float MoodLeft { get; private set; }
+        /// <summary>The move it is on, or the next one while it stalks.</summary>
+        public BossMove Move => _stats.Moves[_move];
+        /// <summary>How many times it has done this move already, this time round.</summary>
+        public int Done { get; private set; }
+        /// <summary>About to rush, or rushing.</summary>
+        public bool IsRushing => (Mood == BossMood.WindUp || Mood == BossMood.Act) && Move.Trick == BossTrick.Rush;
         public float2 RingCentre { get; private set; }
         /// <summary>Radius of the shock ring, or 0 when there is none.</summary>
         public float RingRadius { get; private set; }
@@ -76,60 +84,39 @@ namespace RadishRampage
             }
         }
 
-        /// <summary>Moves the boss and returns true when he hurts Radish.</summary>
+        /// <summary>Moves the boss and returns true when it hurts Radish.</summary>
         public bool Step(in HeightField ground, float2 radish, float radishAir, float speedScale, float dt)
         {
             if (Mood == BossMood.Defeated) return false;
 
             MoodLeft -= dt;
             float2 toRadish = math.normalizesafe(radish - Position, Heading);
+            Skid(ground, dt);
             switch (Mood)
             {
                 case BossMood.Stalk:
                     float hurry = math.distance(radish, Position) > FarAway ? 2.5f : 1f;
                     Heading = toRadish;
                     Walk(ground, toRadish * _stats.Speed * speedScale * hurry, dt);
-                    if (MoodLeft <= 0f) Enter(_rollNext ? BossMood.RollWindUp : BossMood.SlamWindUp, _stats.WindUpSeconds);
+                    if (MoodLeft <= 0f) Enter(BossMood.WindUp, Move.WindUpSeconds);
                     break;
 
-                case BossMood.SlamWindUp:
-                    Heading = toRadish;
-                    if (MoodLeft > 0f) break;
-                    _jumpFrom = Position;
-                    float2 leap = radish - Position;
-                    _jumpTo = Position + math.normalizesafe(leap) * math.min(math.length(leap), _stats.SlamReach);
-                    Enter(BossMood.SlamJump, _stats.SlamJumpSeconds);
+                case BossMood.WindUp:
+                    if (Move.Trick != BossTrick.Rush || MoodLeft > RushAim) Heading = toRadish;
+                    if (MoodLeft <= 0f) Begin(radish);
                     break;
 
-                case BossMood.SlamJump:
-                    float t = math.saturate(1f - MoodLeft / _stats.SlamJumpSeconds);
-                    float2 glide = (_jumpTo - _jumpFrom) / _stats.SlamJumpSeconds;
-                    Walk(ground, glide, dt);
-                    Air = 4f * JumpHeight * t * (1f - t);
-                    if (MoodLeft > 0f) break;
-                    Air = 0f;
-                    RingCentre = Position;
-                    RingRadius = _stats.Radius;
-                    _ringSpent = false;
-                    _rollNext = true;
-                    Enter(BossMood.Dizzy, _stats.DizzySeconds);
-                    break;
-
-                case BossMood.RollWindUp:
-                    // He stops turning just before he goes, so a sidestep works.
-                    if (MoodLeft > 0.2f) Heading = toRadish;
-                    if (MoodLeft <= 0f) Enter(BossMood.Roll, _stats.RollSeconds);
-                    break;
-
-                case BossMood.Roll:
-                    Walk(ground, Heading * _stats.RollSpeed, dt);
-                    if (MoodLeft > 0f) break;
-                    _rollNext = false;
-                    Enter(BossMood.Dizzy, _stats.DizzySeconds);
+                case BossMood.Act:
+                    Act(ground, dt);
+                    if (MoodLeft <= 0f) End();
                     break;
 
                 case BossMood.Dizzy:
-                    if (MoodLeft <= 0f) Enter(BossMood.Stalk, _stats.StalkSeconds);
+                    if (MoodLeft > 0f) break;
+                    _move = (_move + 1) % _stats.Moves.Length;
+                    Done = 0;
+                    _skidLeft = 0f;
+                    Enter(BossMood.Stalk, _stats.StalkSeconds);
                     break;
             }
 
@@ -145,6 +132,62 @@ namespace RadishRampage
             float gap = math.length(outwards) - RingRadius - RingThickness;
             float closing = _stats.RingSpeed * pace - math.dot(velocity, math.normalizesafe(outwards));
             return gap > -RingThickness && gap < closing * seconds;
+        }
+
+        private void Begin(float2 radish)
+        {
+            if (Move.Trick == BossTrick.Bark) StartRing();
+            if (Move.Trick == BossTrick.Leap)
+            {
+                _jumpFrom = Position;
+                float2 leap = radish - Position;
+                _jumpTo = Position + math.normalizesafe(leap) * math.min(math.length(leap), Move.Reach);
+            }
+            _skidLeft = 0f;
+            Enter(BossMood.Act, Move.Seconds);
+        }
+
+        private void Act(in HeightField ground, float dt)
+        {
+            if (Move.Trick == BossTrick.Rush) Walk(ground, Heading * Move.Speed, dt);
+            if (Move.Trick != BossTrick.Leap) return;
+
+            float t = math.saturate(1f - MoodLeft / Move.Seconds);
+            Walk(ground, (_jumpTo - _jumpFrom) / Move.Seconds, dt);
+            Air = 4f * JumpHeight * t * (1f - t);
+        }
+
+        private void End()
+        {
+            if (Move.Trick == BossTrick.Leap)
+            {
+                Air = 0f;
+                StartRing();
+            }
+            if (Move.Trick == BossTrick.Rush)
+            {
+                _skid = Heading * Move.Speed;
+                _skidLeft = Move.SkidSeconds;
+            }
+
+            Done++;
+            if (Done < Move.Times) Enter(BossMood.WindUp, Move.AgainSeconds);
+            else Enter(BossMood.Dizzy, Move.DizzySeconds);
+        }
+
+        private void StartRing()
+        {
+            RingCentre = Position;
+            RingRadius = _stats.Radius;
+            _ringSpent = false;
+        }
+
+        /// <summary>Slows down after a rush, whichever way it is looking by then.</summary>
+        private void Skid(in HeightField ground, float dt)
+        {
+            if (_skidLeft <= 0f) return;
+            Walk(ground, _skid * (_skidLeft / Move.SkidSeconds), dt);
+            _skidLeft -= dt;
         }
 
         private bool SpreadRing(float2 radish, float radishAir, float dt)

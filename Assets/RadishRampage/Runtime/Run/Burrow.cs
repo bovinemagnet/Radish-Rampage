@@ -61,7 +61,7 @@ namespace RadishRampage
         public static ItemSet FreeItems(RunContent content) => Set(All(content).Where(item => !item.FullGame));
 
         /// <summary>Everything there is, for a player who has bought it all.</summary>
-        public static ItemSet EveryItem(RunContent content) => Set(All(content));
+        public static ItemSet EveryItem(RunContent content) => Set(All(content)).WithFullGame();
 
         private static IEnumerable<ShelfItem> All(RunContent content) =>
             content.Weapons.Select((w, id) => new ShelfItem(id, w)).Concat(content.Charms.Select((c, id) => new ShelfItem(id, c)));
@@ -83,7 +83,11 @@ namespace RadishRampage
         public bool Has(in ShelfItem item) => (_hasFullGame || !item.FullGame) && (item.Price == 0 || _bought.Contains(item.Key));
 
         /// <summary>What a run may offer.</summary>
-        public ItemSet Open(RunContent content) => Set(Shelf(content).Where(item => Has(item)));
+        public ItemSet Open(RunContent content)
+        {
+            ItemSet open = Set(Shelf(content).Where(item => Has(item)));
+            return _hasFullGame ? open.WithFullGame() : open;
+        }
 
         /// <summary>The cheapest thing still to be had. False when the shelf is bare.</summary>
         public bool TryFindNext(RunContent content, out ShelfItem next)

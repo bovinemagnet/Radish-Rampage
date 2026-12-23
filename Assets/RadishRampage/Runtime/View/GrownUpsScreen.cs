@@ -43,7 +43,8 @@ namespace RadishRampage
 
             WeaponData[] weapons = driver.Content.Weapons.Where(weapon => weapon.FullGame).ToArray();
             CharmData[] charms = driver.Content.Charms.Where(charm => charm.FullGame).ToArray();
-            root.Q<Label>("offer-what").text = $"{weapons.Length} more weapons and {charms.Length} more charms";
+            int bosses = driver.Content.Map.Bosses.Count(boss => boss.FullGame);
+            root.Q<Label>("offer-what").text = $"{weapons.Length} more weapons, {charms.Length} more charms and {(bosses == 1 ? "another boss" : $"{bosses} more bosses")}";
             VisualElement icons = root.Q("offer-icons");
             foreach (UnityEngine.Texture2D icon in weapons.Select(weapon => weapon.Icon).Concat(charms.Select(charm => charm.Icon)))
             {

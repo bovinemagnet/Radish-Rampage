@@ -75,7 +75,6 @@ namespace RadishRampage
         public CharmData[] Charms;
         [Tooltip("What a weapon at its best turns into when Radish has the right charm.")] public RecipeData[] Recipes;
         public EnemyData[] Enemies;
-        public BossData Boss;
         public MapData Map;
         [Tooltip("Who can be played. Add new ones at the end, because a player's choice is kept by number.")] public BunnyData[] Bunnies;
         public RabbitTuning Rabbit = RabbitTuning.Default;

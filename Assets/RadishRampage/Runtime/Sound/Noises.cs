@@ -46,7 +46,8 @@ namespace RadishRampage
                 if (recipe != null) yield return recipe.Title;
             foreach (EnemyData enemy in content.Enemies)
                 if (enemy != null) yield return enemy.Title;
-            if (content.Boss != null) yield return content.Boss.Title;
+            foreach (BossData boss in content.Map.Bosses)
+                if (boss != null) yield return boss.Title;
         }
     }
 }

@@ -12,8 +12,10 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | Recipes (G11) | A weapon at level 5 joins up with the right charm and turns into something new. There are six |
 | Digging (G16) | Hold the paw and Radish tunnels under the crowd, then pops up somewhere else |
 | Settings (G17) | One page for help, tunnels, buttons and sound, from the title and from a pause |
+| [A better look](look.md) | Lawn, sky, trees, dark edges, and a Radish cut from the same blocks as everyone else |
+| The Dog | A second boss for the Allotment, who comes with the full game |
 
-**Still to do in this milestone:** a better look for the whole game, five animal and machine bosses, Compost Canyon, the Midnight Greenhouse, a real shop, and hats if there is time.
+**Still to do in this milestone:** the Ferret, the Fox, the Cat and the Ride-On Mower, Compost Canyon, the Midnight Greenhouse, a real shop, and hats if there is time.
 
 ## The page for grown-ups
 
@@ -114,6 +116,39 @@ The numbers are *Dig In Seconds*, *Dig Seconds* and *Dig Speed* in `Run content`
 
 It reaches every player who has not changed a tunnel setting. A number that is not on the page, such as 7 tunnels, shows as that number.
 
+## Bosses
+
+A boss goes round and round a list of moves. It follows Radish, warns, does its move, and is dizzy for a moment.
+
+| Boss | Moves |
+| --- | --- |
+| The Marrow's Big Brother | Leaps and lands with a ring, then rolls |
+| The Dog | Fetches: 3 rushes in a row, overshooting and skidding each time. Then 3 barks, each with a ring |
+
+- The seed decides who is behind the gate. In the full game that is the Dog about half the time.
+- A family seed always has the Marrow, so phones with and without the full game still match.
+- An animal is never salad. A beaten Dog lies down where he is and has a nap, and he is still there in the Stampede. He does not count as a splat.
+
+From the bot:
+
+| | The Marrow | The Dog |
+| --- | --- | --- |
+| Gate opened at 5:00, everything in the free game on offer | Beaten in 11 of 12 gardens, the middle one in 20 s | 10 of 12, the middle one in 20 s |
+| Alone with him, 4 minutes in all, with only a stick | Hit 27 times dodging, 90 standing still | Hit 24 times dodging, 76 standing still |
+| Stick only, slow to react, with all the help | 8 of 8 | 8 of 8 |
+
+The bot has only just learnt to step out of a rush, so the figures in [milestone 4](milestone-4.md) are lower than it would manage now.
+
+### How to change a boss, or add one
+
+1. In `Assets/RadishRampage/Content`, open a boss, or copy one.
+2. Its *Moves* are under *Stats*. Each is a *Leap*, a *Rush* or a *Bark*, with its own warning, length and rest. A new mix needs no code.
+3. Give it a *Hello* that hints at how to dodge, an *Ending*, and a noise with its name.
+4. For an animal, add two *Steps* and a *Nap*. Leave them empty for something that rolls and bursts.
+5. Add it to *Bosses* in `The Allotment`. The first in that list must be in the free game.
+
+A build fails, and says why, if a move has no warning or no rest, or if one ring would cut off another.
+
 ## Choices
 
 | Decision | Chosen | Why |
@@ -122,6 +157,8 @@ It reaches every player who has not changed a tunnel setting. A number that is n
 | How many tunnels were dug | The last thing in the save, and optional | Runs put away before it was counted still load |
 | Tunnel settings and seeds | They never touch the map or the cards | Two phones on the same family seed still match |
 | A run put away in a tunnel | Carries on above ground, with the charge spent | No new part in the save, so waiting runs still load |
+| Who the boss is | The last thing in the save, and optional | Runs put away when there was only the Marrow still load, and still meet him |
+| How animals move | A few poses shown in turn, like a flick book | It suits the blocky look, and each pose is a mesh that the family can replace |
 | Whether a recipe has been made | Worked out from what Radish holds, never stored | Old saves still load, and it cannot disagree with her weapons |
 | The charm afterwards | She keeps it | Taking it away would take its hearts or speed too, in the middle of a fight |
 | A recipe's file | A kind of weapon file | Everything that draws, sounds or checks a weapon already works for it |

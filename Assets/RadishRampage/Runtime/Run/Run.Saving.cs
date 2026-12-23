@@ -76,6 +76,7 @@ namespace RadishRampage
                 to.Write(_swarm.Health[i]);
             }
             to.Write(TunnelsDug);
+            to.Write(BossKind.name);
             return stream.ToArray();
         }
 
@@ -121,11 +122,14 @@ namespace RadishRampage
             for (int i = 0; i < _chestsOpened.Length; i++) _chestsOpened[i] = from.ReadBoolean();
             for (int i = 0; i < _shrineCharge.Length; i++) _shrineCharge[i] = from.ReadSingle();
 
-            if (from.ReadBoolean())
+            bool gateOpen = from.ReadBoolean();
+            float mostHealth = 0f, health = 0f;
+            float2 bossPlace = default;
+            if (gateOpen)
             {
-                float maxHealth = from.ReadSingle(), health = from.ReadSingle();
-                Boss = new Boss(_content.Boss.Stats, ReadFloat2(from), maxHealth, health);
-                BossBeaten = Boss.Mood == BossMood.Defeated;
+                mostHealth = from.ReadSingle();
+                health = from.ReadSingle();
+                bossPlace = ReadFloat2(from);
             }
 
             for (int count = from.ReadInt32(); count > 0; count--) _crumbs.Drop(_ground, ReadFloat2(from), from.ReadInt32());
@@ -149,6 +153,19 @@ namespace RadishRampage
 
             // Runs put away before tunnels were counted stop here.
             if (from.BaseStream.Position < from.BaseStream.Length) TunnelsDug = from.ReadInt32();
+            // And runs from when there was only one boss stop here.
+            BossKind = _content.Map.Bosses[0];
+            if (from.BaseStream.Position < from.BaseStream.Length)
+            {
+                int kind = IndexOf(_content.Map.Bosses, from.ReadString());
+                if (kind < 0) return false;
+                BossKind = _content.Map.Bosses[kind];
+            }
+            if (gateOpen)
+            {
+                Boss = new Boss(BossKind.Stats, bossPlace, mostHealth, health);
+                BossBeaten = Boss.Mood == BossMood.Defeated;
+            }
 
             if (Phase == RunPhase.Choosing) OpenCards();
             return true;

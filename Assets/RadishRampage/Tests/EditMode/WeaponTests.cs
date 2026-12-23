@@ -215,7 +215,7 @@ namespace RadishRampage.Tests
         [Test]
         public void TheBossUsesUpWhatHitsHim()
         {
-            var boss = new Boss(_content.Boss.Stats, float2.zero, 100f, 100f);
+            var boss = new Boss(_content.Map.Bosses[0].Stats, float2.zero, 100f, 100f);
             using var hits = new NativeArray<HitCircle>(2, Allocator.Temp)
             {
                 [0] = new HitCircle { Radius = 0.5f, Damage = 10f, Serial = 1, MaxHits = 1 },

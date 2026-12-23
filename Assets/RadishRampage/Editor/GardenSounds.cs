@@ -58,6 +58,7 @@ namespace RadishRampage.EditorTools
             ["Leek"] = new[] { Hiss(0f, 0.16f, 1800f, 300f), Tone(0f, 0.14f, 340f, 130f) },
             ["Sprout"] = new[] { Hiss(0f, 0.1f, 1200f, 300f), Tone(0f, 0.12f, 450f, 170f, 0.5f, 25f) },
             ["The Marrow's Big Brother"] = new[] { Buzz(0f, 1.1f, 95f, 52f, 0.6f, 9f), Hiss(0f, 0.9f, 500f, 150f, 0.4f) },
+            ["The Dog"] = new[] { Buzz(0f, 0.16f, 240f, 130f, 0.7f, 6f), Hiss(0f, 0.1f, 1400f, 300f, 0.35f), Buzz(0.24f, 0.2f, 260f, 110f, 0.7f, 6f), Hiss(0.24f, 0.12f, 1400f, 300f, 0.35f) },
 
             [Noises.Binky] = new[] { Tone(0f, 0.17f, 360f, 820f) },
             [Noises.Twist] = new[] { Tone(0f, 0.22f, 500f, 1150f, 0.4f, 16f), Hiss(0f, 0.2f, 1500f, 4000f, 0.2f) },

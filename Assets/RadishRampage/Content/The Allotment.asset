@@ -23,3 +23,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b902998a56f364421a94ce20004e32ee, type: 2}
   - {fileID: 11400000, guid: b6fbe4e383fe545a1a3a189dcfdeb042, type: 2}
   - {fileID: 11400000, guid: 8b3fb3abf00f349029a6b0ed978c6c53, type: 2}
+  Bosses:
+  - {fileID: 11400000, guid: df48e58dffe8d46bcb41b9dcbffabc15, type: 2}
+  - {fileID: 11400000, guid: 8ad04856844b04c29a91180cb66abe84, type: 2}

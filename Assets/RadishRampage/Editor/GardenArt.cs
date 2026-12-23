@@ -480,8 +480,9 @@ namespace RadishRampage.EditorTools
         /// <summary>Draws every mesh again.</summary>
         public static void DrawMeshes()
         {
-            foreach (MethodInfo method in typeof(GardenArt).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
-                if (method.ReturnType == typeof(Mesh) && method.GetParameters().Length == 0) method.Invoke(null, null);
+            foreach (Type artist in new[] { typeof(GardenArt), typeof(AnimalArt) })
+                foreach (MethodInfo method in artist.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+                    if (method.ReturnType == typeof(Mesh) && method.GetParameters().Length == 0) method.Invoke(null, null);
         }
 
         public static Texture2D Icon(string name, Material material)

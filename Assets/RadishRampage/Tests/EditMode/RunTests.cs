@@ -262,9 +262,8 @@ namespace RadishRampage.Tests
         [Test]
         public void BeatingTheBossWinsAndTheRunCanGoOn()
         {
-            RunContent easy = Object.Instantiate(_content);
-            easy.Boss = Object.Instantiate(_content.Boss);
-            easy.Boss.Stats.Health = 60f;
+            RunContent easy = BossTests.Only(_content, _content.Map.Bosses[0].name);
+            easy.Map.Bosses[0].Stats.Health = 60f;
             easy.Tuning.Hearts = 60;
             using var run = new Run(easy, 3, Run.FullLength);
             using var bot = new RunBot(run) { SeekGateAt = 0f };

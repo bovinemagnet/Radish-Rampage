@@ -56,7 +56,8 @@ namespace RadishRampage.Tests
         {
             const int seeds = 8;
             ItemSet open = BurrowTests.Items(_content, has);
-            int plain = BossesBeaten(seeds, Assists.None, open), helped = BossesBeaten(seeds, Everything, open);
+            RunContent content = BossTests.Only(_content, _content.Map.Bosses[0].name);
+            int plain = BossesBeaten(content, seeds, Assists.None, open), helped = BossesBeaten(content, seeds, Everything, open);
             TestContext.WriteLine($"stick only and slow to react: {plain} of {seeds} bosses beaten without help, {helped} of {seeds} with it");
             Assert.GreaterOrEqual(helped, seeds - 1);
             Assert.Less(plain, helped);
@@ -150,12 +151,21 @@ namespace RadishRampage.Tests
             return quiet;
         }
 
-        private int BossesBeaten(int seeds, Assists assists, ItemSet open)
+        [Test]
+        public void G9_HelpIsEnoughForTheBossesOfTheFullGameToo([ValueSource(typeof(BossTests), nameof(BossTests.FullGameNames))] string name)
+        {
+            const int seeds = 8;
+            int helped = BossesBeaten(BossTests.Only(_content, name), seeds, Everything, Burrow.FreeItems(_content));
+            TestContext.WriteLine($"{name}: stick only and slow to react: {helped} of {seeds} beaten with help");
+            Assert.GreaterOrEqual(helped, seeds - 1);
+        }
+
+        private static int BossesBeaten(RunContent content, int seeds, Assists assists, ItemSet open)
         {
             int beaten = 0;
             for (int seed = 1; seed <= seeds; seed++)
             {
-                using var run = new Run(_content, (ulong)seed, Run.FullLength, assists, open);
+                using var run = new Run(content, (ulong)seed, Run.FullLength, assists, open);
                 using var bot = new RunBot(run) { UsesButtons = false, ReactionSeconds = 0.5f, SeekGateAt = 180f };
                 bot.PlayUntil(() => run.Phase == RunPhase.Over || run.BossBeaten, 700f);
                 if (run.BossBeaten) beaten++;

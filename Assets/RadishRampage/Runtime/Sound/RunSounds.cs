@@ -102,7 +102,7 @@ namespace RadishRampage
             On(RunEvents.Stampede, Noises.Stampede);
             On(RunEvents.Snooze, Noises.Snooze);
             On(RunEvents.Combined, Noises.Recipe);
-            On(RunEvents.BossWoke, content.Boss.Title);
+            On(RunEvents.BossWoke, run.BossKind.Title);
             On(RunEvents.BossBeaten, Noises.BossBeaten);
 
             foreach (Splat splat in run.Splats)
@@ -122,10 +122,14 @@ namespace RadishRampage
             if (run.Experience.Level > _level) Play(Noises.LevelUp, MomentLoudness);
             _level = run.Experience.Level;
 
-            // He roars to warn that something is coming.
-            BossMood mood = run.Boss?.Mood ?? BossMood.Stalk;
-            if (mood != _mood && (mood == BossMood.SlamWindUp || mood == BossMood.RollWindUp)) Play(content.Boss.Title, MomentLoudness);
-            _mood = mood;
+            // It roars to warn that something is coming, and again for every bark.
+            Boss boss = run.Boss;
+            if (boss != null && boss.Mood != _mood)
+            {
+                bool warns = boss.Mood == BossMood.WindUp && boss.Done == 0, barks = boss.Mood == BossMood.Act && boss.Move.Trick == BossTrick.Bark;
+                if (warns || barks) Play(run.BossKind.Title, MomentLoudness);
+                _mood = boss.Mood;
+            }
 
             bool over = run.Phase == RunPhase.Over;
             if (over && !_over && run.Hearts <= 0) Play(Noises.Flop, MomentLoudness);

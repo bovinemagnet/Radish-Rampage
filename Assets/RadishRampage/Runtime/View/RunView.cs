@@ -16,6 +16,8 @@ namespace RadishRampage
         private const float MoveRingSeconds = 0.35f;
         private const float RidgeFade = 1.2f;
         private const float EarthSeconds = 0.05f;
+        private const float StalkStepsPerSecond = 3.5f;
+        private const float RushStepsPerSecond = 9f;
 
         private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
         private static readonly Color EarthColour = new Color(0.48f, 0.32f, 0.2f);
@@ -50,12 +52,14 @@ namespace RadishRampage
         private float _ridgeLeft;
         private bool _cavedIn;
         private float _nextEarth;
+        private MeshFilter _bossShape;
         private BossMood _lastMood;
 
         private void Start()
         {
             _driver.RunStarted += Restart;
             _eye = _camera.GetComponent<Camera>();
+            _bossShape = _boss.GetComponent<MeshFilter>();
         }
 
         private void OnDestroy() => _driver.RunStarted -= Restart;
@@ -269,7 +273,8 @@ namespace RadishRampage
         private void ShowBoss(Run run)
         {
             Boss boss = run.Boss;
-            bool there = boss != null && boss.Mood != BossMood.Defeated;
+            BossData kind = run.BossKind;
+            bool there = boss != null && (boss.Mood != BossMood.Defeated || kind.Nap != null);
             _boss.gameObject.SetActive(there);
             if (!there)
             {
@@ -277,33 +282,47 @@ namespace RadishRampage
                 return;
             }
 
-            if (_lastMood == BossMood.SlamJump && boss.Mood == BossMood.Dizzy) _camera.Shake(1f);
+            BossMove move = boss.Move;
+            if (_lastMood == BossMood.Act && boss.Mood != BossMood.Act && move.Trick == BossTrick.Leap) _camera.Shake(1f);
             _lastMood = boss.Mood;
 
+            bool rolls = kind.Steps.Length == 0;
             float lean = 0f, sway = 0f, squash = 1f + math.sin(Time.time * 6f) * 0.03f;
+            Mesh pose = kind.Mesh;
             switch (boss.Mood)
             {
-                case BossMood.SlamWindUp:
-                    squash = 0.7f;
-                    sway = math.sin(Time.time * 50f) * 3f;
+                case BossMood.Stalk:
+                    if (!rolls) pose = Stepping(kind, StalkStepsPerSecond);
                     break;
-                case BossMood.RollWindUp:
-                    lean = -25f;
+                case BossMood.WindUp:
                     sway = math.sin(Time.time * 50f) * 3f;
+                    if (move.Ready != null) pose = move.Ready;
+                    else if (move.Trick == BossTrick.Rush) lean = -25f;
+                    else squash = 0.7f;
                     break;
-                case BossMood.Roll:
-                    _roll += _driver.DeltaTime * 700f;
-                    lean = _roll;
+                case BossMood.Act:
+                    if (move.Doing != null) pose = move.Doing;
+                    else if (move.Trick == BossTrick.Rush && !rolls) pose = Stepping(kind, RushStepsPerSecond);
+                    else if (move.Trick == BossTrick.Rush)
+                    {
+                        _roll += _driver.DeltaTime * 700f;
+                        lean = _roll;
+                    }
                     break;
                 case BossMood.Dizzy:
                     sway = math.sin(Time.time * 7f) * 14f;
                     break;
+                case BossMood.Defeated:
+                    pose = kind.Nap;
+                    squash = 1f + math.sin(Time.time * 1.8f) * 0.05f;
+                    break;
             }
+            _bossShape.sharedMesh = pose;
 
             float2 p = boss.Position;
             // Roll about the middle of the marrow rather than its foot.
             Quaternion turn = Quaternion.Euler(0f, math.degrees(math.atan2(boss.Heading.x, boss.Heading.y)), 0f) * Quaternion.Euler(lean, 0f, sway);
-            Vector3 middle = new Vector3(0f, boss.Mood == BossMood.Roll ? 1.25f * boss.Radius : 0f, 0f);
+            Vector3 middle = new Vector3(0f, rolls && boss.Mood == BossMood.Act && move.Trick == BossTrick.Rush ? 1.25f * boss.Radius : 0f, 0f);
             Vector3 foot = new Vector3(p.x, _world.Ground.Height(p) + boss.Air, p.y);
             _boss.SetPositionAndRotation(foot + middle - turn * middle, turn);
             _boss.localScale = new Vector3(boss.Radius / math.sqrt(squash), boss.Radius * squash, boss.Radius / math.sqrt(squash));
@@ -312,9 +331,17 @@ namespace RadishRampage
             else _bossRing.Hide();
         }
 
+        /// <summary>One of the two steps, in turn.</summary>
+        private static Mesh Stepping(BossData kind, float perSecond) => kind.Steps[(int)(Time.time * perSecond) % kind.Steps.Length];
+
         private void Celebrate(Run run)
         {
             RunEvents events = run.Events;
+            if ((events & RunEvents.BossBeaten) != 0 && run.BossKind.Nap != null)
+            {
+                _camera.Shake(0.6f);
+                Burst(run.Boss.Position, run.BossKind.Salad, 40, 1.6f);
+            }
             if ((events & RunEvents.Hurt) != 0) _camera.Shake(0.7f);
             if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke | RunEvents.Snooze)) != 0) _camera.Shake(1f);
             if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
@@ -347,7 +374,7 @@ namespace RadishRampage
                 bool boss = splat.Kind == Run.BossSplat;
                 if (boss) _camera.Shake(1.3f);
                 else if (++shown > MostSplatsPerFrame) continue;
-                Color colour = boss ? _driver.Content.Boss.Salad : _driver.Content.Enemies[splat.Kind].Salad;
+                Color colour = boss ? run.BossKind.Salad : _driver.Content.Enemies[splat.Kind].Salad;
                 Burst(splat.Position, colour, boss ? 160 : BitsPerSplat, boss ? 3f : 1f);
             }
         }

@@ -233,18 +233,7 @@ namespace RadishRampage.EditorTools
             Fill(enemies[1], () => enemies[1].Mesh, m => enemies[1].Mesh = m, GardenArt.Leek);
             Fill(enemies[2], () => enemies[2].Mesh, m => enemies[2].Mesh = m, GardenArt.Sprout);
 
-            var boss = Load<BossData>("The Marrow's Big Brother", b =>
-            {
-                b.Title = "The Marrow's Big Brother";
-                b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
-                b.Stats = new BossStats
-                {
-                    Health = 2300f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
-                    SlamJumpSeconds = 0.7f, SlamReach = 9f, RingSpeed = 9f, RingReach = 15f,
-                    RollSpeed = 15f, RollSeconds = 1.3f, DizzySeconds = 1.8f, Crumbs = 60
-                };
-            });
-            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, GardenArt.Marrow);
+            BossData[] bosses = { Marrow(), Dog() };
 
             BunnyData[] bunnies =
             {
@@ -256,12 +245,70 @@ namespace RadishRampage.EditorTools
             content.Charms = charms;
             content.Recipes = recipes;
             content.Enemies = enemies;
-            content.Boss = boss;
             content.Bunnies = bunnies;
             if (content.Map == null) content.Map = Allotment();
+            if (content.Map.Bosses == null || content.Map.Bosses.Length == 0)
+            {
+                content.Map.Bosses = bosses;
+                EditorUtility.SetDirty(content.Map);
+            }
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;
+        }
+
+        private static BossData Marrow()
+        {
+            var boss = Load<BossData>("The Marrow's Big Brother", b =>
+            {
+                b.Title = "The Marrow's Big Brother";
+                b.Hello = "He looks cross. Jump the rings!";
+                b.Ending = "Big Brother is salad";
+                b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
+                b.Steps = Array.Empty<Mesh>();
+                b.Stats = new BossStats
+                {
+                    Health = 2300f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, RingSpeed = 9f, RingReach = 15f, Crumbs = 60,
+                    Moves = new[]
+                    {
+                        new BossMove { Trick = BossTrick.Leap, WindUpSeconds = 0.9f, Seconds = 0.7f, Reach = 9f, Times = 1, DizzySeconds = 1.8f },
+                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 0.9f, Seconds = 1.3f, Speed = 15f, Times = 1, DizzySeconds = 1.8f }
+                    }
+                };
+            });
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, GardenArt.Marrow);
+            return boss;
+        }
+
+        private static BossData Dog()
+        {
+            var boss = Load<BossData>("The Dog", b =>
+            {
+                b.Title = "The Dog";
+                b.Hello = "He only wants to play. Mind out, and jump his barks!";
+                b.Ending = "The Dog needs a nap";
+                b.FullGame = true;
+                b.Salad = Sculptor.Palette[(int)Swatch.Cream];
+                b.Steps = new Mesh[2];
+                b.Stats = new BossStats
+                {
+                    Health = 2300f, Radius = 1.7f, Speed = 4.2f, StalkSeconds = 1.6f, RingSpeed = 9f, RingReach = 13f, Crumbs = 60,
+                    Moves = new[]
+                    {
+                        new BossMove { Trick = BossTrick.Rush, WindUpSeconds = 0.9f, Seconds = 0.8f, Speed = 17f, Times = 3, AgainSeconds = 0.8f, SkidSeconds = 0.5f, DizzySeconds = 1.8f },
+                        new BossMove { Trick = BossTrick.Bark, WindUpSeconds = 0.8f, Seconds = 0.35f, Times = 3, AgainSeconds = 1f, DizzySeconds = 1.6f }
+                    }
+                };
+            });
+            BossMove[] moves = boss.Stats.Moves;
+            Fill(boss, () => boss.Mesh, m => boss.Mesh = m, AnimalArt.DogStanding);
+            Fill(boss, () => boss.Steps[0], m => boss.Steps[0] = m, AnimalArt.DogReaching);
+            Fill(boss, () => boss.Steps[1], m => boss.Steps[1] = m, AnimalArt.DogGathered);
+            Fill(boss, () => boss.Nap, m => boss.Nap = m, AnimalArt.DogNapping);
+            Fill(boss, () => moves[0].Ready, m => moves[0].Ready = m, AnimalArt.DogBowing);
+            Fill(boss, () => moves[1].Ready, m => moves[1].Ready = m, AnimalArt.DogBreathingIn);
+            Fill(boss, () => moves[1].Doing, m => moves[1].Doing = m, AnimalArt.DogBarking);
+            return boss;
         }
 
         private static BunnyData Bunny(string file, string title, Func<BunnyBody> body)

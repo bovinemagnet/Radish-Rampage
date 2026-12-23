@@ -104,7 +104,7 @@ namespace RadishRampage.Tests
             burrow = Burrow.Load();
             Assert.IsTrue(burrow.HasFullGame);
             Assert.AreEqual(content.Weapons.Length + content.Charms.Length, burrow.Shelf(content).Count());
-            Assert.AreEqual(Burrow.FreeItems(_content), burrow.Open(content), "it still has to be earned");
+            Assert.AreEqual(Burrow.FreeItems(_content).WithFullGame(), burrow.Open(content), "it still has to be earned");
             Assert.IsTrue(burrow.TryFindNext(content, out ShelfItem paid) && burrow.TryBuy(paid));
             Assert.IsTrue(burrow.Open(content).Has(paid.Kind, paid.Id));
             Assert.AreEqual(Burrow.FreeItems(_content), Burrow.FreeItems(content), "family seeds still match a phone without it");

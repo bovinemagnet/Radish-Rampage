@@ -13,19 +13,41 @@ MonoBehaviour:
   m_Name: The Marrow's Big Brother
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BossData
   Title: The Marrow's Big Brother
+  Hello: He looks cross. Jump the rings!
+  Ending: Big Brother is salad
+  FullGame: 0
   Mesh: {fileID: 4300000, guid: c8b64d92e07664dcea9d0a115ac8e6df, type: 2}
+  Steps: []
+  Nap: {fileID: 0}
   Salad: {r: 0.6627451, g: 0.8, b: 0.35686275, a: 1}
   Stats:
     Health: 2300
     Radius: 1.8
     Speed: 3.6
     StalkSeconds: 2.2
-    WindUpSeconds: 0.9
-    SlamJumpSeconds: 0.7
-    SlamReach: 9
     RingSpeed: 9
     RingReach: 15
-    RollSpeed: 15
-    RollSeconds: 1.3
-    DizzySeconds: 1.8
     Crumbs: 60
+    Moves:
+    - Trick: 0
+      WindUpSeconds: 0.9
+      Seconds: 0.7
+      Speed: 0
+      Reach: 9
+      Times: 1
+      AgainSeconds: 0
+      SkidSeconds: 0
+      DizzySeconds: 1.8
+      Ready: {fileID: 0}
+      Doing: {fileID: 0}
+    - Trick: 1
+      WindUpSeconds: 0.9
+      Seconds: 1.3
+      Speed: 15
+      Reach: 0
+      Times: 1
+      AgainSeconds: 0
+      SkidSeconds: 0
+      DizzySeconds: 1.8
+      Ready: {fileID: 0}
+      Doing: {fileID: 0}

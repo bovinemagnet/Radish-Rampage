@@ -3,30 +3,57 @@ using UnityEngine;
 
 namespace RadishRampage
 {
+    /// <summary>The tricks a boss can put together. A new boss that uses only these needs no code.</summary>
+    public enum BossTrick
+    {
+        /// <summary>Jumps to where Radish is, and lands with a ring to jump over.</summary>
+        Leap,
+        /// <summary>Runs in a straight line, to be stepped out of.</summary>
+        Rush,
+        /// <summary>Sends out a ring from where it stands.</summary>
+        Bark
+    }
+
+    [Serializable]
+    public struct BossMove
+    {
+        public BossTrick Trick;
+        [Tooltip("The warning before it. Every move must have one.")] public float WindUpSeconds;
+        [Tooltip("How long the leap, the rush or the bark takes.")] public float Seconds;
+        [Tooltip("How fast a rush is, in metres a second.")] public float Speed;
+        [Tooltip("The furthest it can leap, in metres.")] public float Reach;
+        [Tooltip("How many times in a row.")] public int Times;
+        [Tooltip("The shorter warning before the second time, and any after it.")] public float AgainSeconds;
+        [Tooltip("How long it slides on after a rush.")] public float SkidSeconds;
+        [Tooltip("Rest afterwards: the player's chance.")] public float DizzySeconds;
+        [Tooltip("How it looks during the warning. Empty to stand as usual.")] public Mesh Ready;
+        [Tooltip("How it looks during the move. Empty to stand or run as usual.")] public Mesh Doing;
+    }
+
     [Serializable]
     public struct BossStats
     {
         public float Health;
         public float Radius;
         public float Speed;
-        public float StalkSeconds;
-        [Tooltip("Warning before each attack.")] public float WindUpSeconds;
-        public float SlamJumpSeconds;
-        public float SlamReach;
+        [Tooltip("How long it only follows, between moves.")] public float StalkSeconds;
         public float RingSpeed;
         public float RingReach;
-        public float RollSpeed;
-        public float RollSeconds;
-        [Tooltip("Rest after an attack: the player's chance.")] public float DizzySeconds;
         public int Crumbs;
+        [Tooltip("What it does, in turn, over and over.")] public BossMove[] Moves;
     }
 
     [CreateAssetMenu(menuName = "Radish Rampage/Boss")]
     public sealed class BossData : ScriptableObject
     {
         public string Title;
-        public Mesh Mesh;
-        public Color Salad = Color.green;
+        [Tooltip("Said when it wakes. It should hint at how to dodge.")] public string Hello;
+        [Tooltip("Said on the last screen when it is beaten.")] public string Ending;
+        [Tooltip("Only behind the gate for players who have the full game.")] public bool FullGame;
+        [Tooltip("One metre in radius, looking along +Z.")] public Mesh Mesh;
+        [Tooltip("Two steps, shown in turn as it goes. Empty for something that rolls.")] public Mesh[] Steps;
+        [Tooltip("How it lies when it has had enough. Empty for a vegetable, which bursts into salad.")] public Mesh Nap;
+        [Tooltip("The colour of the bits when it is beaten.")] public Color Salad = Color.green;
         public BossStats Stats;
     }
 }

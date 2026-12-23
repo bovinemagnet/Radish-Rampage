@@ -114,6 +114,9 @@ namespace RadishRampage.EditorTools
                 CheckPiece(content.Map.Start, true);
                 Need(content.Map.Pieces.Length > 0, content.Map, "needs at least one piece");
                 foreach (MapPieceData piece in content.Map.Pieces) CheckPiece(piece, false);
+                Need(content.Map.Bosses.Length > 0 && content.Map.Bosses.All(boss => boss != null) && !content.Map.Bosses[0].FullGame, content.Map, "needs a boss, and the first must be in the free game");
+                foreach (BossData boss in content.Map.Bosses)
+                    if (boss != null) CheckBoss(boss);
             }
 
             Need(content.Bunnies.Length > 0, content, "needs a bunny to play as");
@@ -137,14 +140,28 @@ namespace RadishRampage.EditorTools
             Need(rules.Tunnels.LengthPercent > 0 && rules.Tunnels.MostInARun >= TunnelRules.NoLimit, content, "needs a tunnel length percent above 0, and -1 or more tunnels in a run");
             Need(rules.AssistHearts > 0 && rules.AssistEnemyPace > 0f && rules.AssistEnemyPace < 1f, content, "needs assist hearts above 0, and an assist enemy pace between 0 and 1");
 
-            Need(content.Boss != null, content, "has no boss");
-            if (content.Boss != null)
-            {
-                Named(content.Boss, content.Boss.Title, "-");
-                Need(content.Boss.Mesh != null, content.Boss, "has no mesh");
-                Need(content.Boss.Stats.Health > 0f && content.Boss.Stats.Radius > 0f, content.Boss, "needs health and radius above 0");
-            }
             return problems;
+
+            void CheckBoss(BossData boss)
+            {
+                Named(boss, boss.Title, "-");
+                Need(!string.IsNullOrWhiteSpace(boss.Hello) && !string.IsNullOrWhiteSpace(boss.Ending), boss, "needs words for when it wakes and when it is beaten");
+                Need(boss.Mesh != null, boss, "has no mesh");
+                Need(boss.Steps.Length != 1 && boss.Steps.All(step => step != null), boss, "needs two steps, or none if it rolls");
+                BossStats s = boss.Stats;
+                Need(s.Health > 0f && s.Radius > 0f && s.Speed > 0f && s.StalkSeconds > 0f && s.Crumbs > 0, boss, "needs health, radius, speed, stalk seconds and crumbs above 0");
+                Need(s.Moves.Length > 0, boss, "needs a move");
+                foreach (BossMove move in s.Moves)
+                {
+                    Need(move.WindUpSeconds > 0f && move.Seconds > 0f && move.Times > 0 && move.DizzySeconds > 0f, boss, $"{move.Trick}: needs wind-up seconds, seconds, times and dizzy seconds above 0");
+                    if (move.Times > 1) Need(move.AgainSeconds > 0f, boss, $"{move.Trick}: happens more than once, so it needs again seconds above 0");
+                    if (move.Trick == BossTrick.Rush) Need(move.Speed > 0f, boss, $"{move.Trick}: needs a speed above 0");
+                    if (move.Trick == BossTrick.Rush) continue;
+                    Need(s.RingSpeed > 0f && s.RingReach > s.Radius, boss, $"{move.Trick}: sends out a ring, so it needs a ring speed, and a ring reach beyond its radius");
+                    if (move.Trick == BossTrick.Leap) Need(move.Reach > 0f, boss, $"{move.Trick}: needs a reach above 0");
+                    if (move.Times > 1) Need(move.Seconds + move.AgainSeconds > (s.RingReach - s.Radius) / s.RingSpeed, boss, $"{move.Trick}: needs longer again seconds, so that each ring is gone before the next");
+                }
+            }
 
             void CheckPiece(MapPieceData piece, bool isStart)
             {

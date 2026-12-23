@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f250030187e7241bdab21036f70a7f97, type: 3}
+  m_Name: The Dog
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BossData
+  Title: The Dog
+  Hello: He only wants to play. Mind out, and jump his barks!
+  Ending: The Dog needs a nap
+  FullGame: 1
+  Mesh: {fileID: 4300000, guid: 570ea5724d04c481ab2108c6cbcfd4e1, type: 2}
+  Steps:
+  - {fileID: 4300000, guid: c1af95939165045bb845c4893851e0e9, type: 2}
+  - {fileID: 4300000, guid: ab141b9c806b84e8daf66bdad7d60abc, type: 2}
+  Nap: {fileID: 4300000, guid: eb041eac332294a5c824cbd00aa9476a, type: 2}
+  Salad: {r: 0.9529412, g: 0.8901961, b: 0.7529412, a: 1}
+  Stats:
+    Health: 2300
+    Radius: 1.7
+    Speed: 4.2
+    StalkSeconds: 1.6
+    RingSpeed: 9
+    RingReach: 13
+    Crumbs: 60
+    Moves:
+    - Trick: 1
+      WindUpSeconds: 0.9
+      Seconds: 0.8
+      Speed: 17
+      Reach: 0
+      Times: 3
+      AgainSeconds: 0.8
+      SkidSeconds: 0.5
+      DizzySeconds: 1.8
+      Ready: {fileID: 4300000, guid: 3d82574c992e949628249b25e528d174, type: 2}
+      Doing: {fileID: 0}
+    - Trick: 2
+      WindUpSeconds: 0.8
+      Seconds: 0.35
+      Speed: 0
+      Reach: 0
+      Times: 3
+      AgainSeconds: 1
+      SkidSeconds: 0
+      DizzySeconds: 1.6
+      Ready: {fileID: 4300000, guid: ee3b15195961e4c14a515a6527011076, type: 2}
+      Doing: {fileID: 4300000, guid: f26f1e66bf4d84b5d89cdedd371ad84f, type: 2}

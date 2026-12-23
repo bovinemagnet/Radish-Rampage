@@ -81,6 +81,7 @@ namespace RadishRampage
 
         private const ulong SpawnStream = 2;
         private const ulong StrikeStream = 3;
+        private const ulong BossStream = 4;
         private const float LongestMotorStep = 1f / 60f;
         private const float SpawnNear = 20f;
         private const float SpawnFar = 32f;
@@ -157,6 +158,8 @@ namespace RadishRampage
             _assists = assists;
             Tunnels = content.Tuning.Tunnels;
             Open = open ?? Burrow.FreeItems(content);
+            BossData[] bosses = Array.FindAll(content.Map.Bosses, boss => Open.FullGame || !boss.FullGame);
+            BossKind = bosses[new SeededRandom(seed, BossStream).NextInt(bosses.Length)];
             Map = new GardenMap(content.Map.Lay(seed));
             _ground = Map.Ground;
             _chestsOpened = new bool[Map.Chests.Length];
@@ -199,6 +202,9 @@ namespace RadishRampage
             }
         }
         public int Defeats { get; private set; }
+        /// <summary>Who is behind the gate. The seed decides.</summary>
+        public BossData BossKind { get; private set; }
+        /// <summary>Whoever was behind the gate, once it is open.</summary>
         public Boss Boss { get; private set; }
         public bool BossBeaten { get; private set; }
         /// <summary>Where everything is. Disposed with the run.</summary>
@@ -744,10 +750,14 @@ namespace RadishRampage
             if (Boss.Mood == BossMood.Defeated)
             {
                 BossBeaten = true;
-                Defeats++;
                 Events |= RunEvents.BossBeaten;
-                _splats.Add(new Splat { Position = Boss.Position, Kind = BossSplat });
-                ScatterCrumbs(Boss.Position, 10, _content.Boss.Stats.Crumbs / 10);
+                // Only vegetables turn into salad. Anyone else has had enough, and lies down.
+                if (BossKind.Nap == null)
+                {
+                    Defeats++;
+                    _splats.Add(new Splat { Position = Boss.Position, Kind = BossSplat });
+                }
+                ScatterCrumbs(Boss.Position, 10, BossKind.Stats.Crumbs / 10);
                 _crumbs.PullAll();
                 return;
             }
@@ -862,9 +872,9 @@ namespace RadishRampage
         {
             if (GateOpen || math.distance(_radish.Position.xz, Gate) > GateReach) return;
             float2 place = Gate + math.normalizesafe(Gate - _radish.Position.xz, new float2(0f, 1f)) * 4f;
-            // He grows with the clock, but not as fast as the crowd: waiting is still a fair choice.
-            float health = _content.Boss.Stats.Health * Dials.Share(Dial.BossHealth) * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length));
-            Boss = new Boss(_content.Boss.Stats, place, health, health);
+            // It grows with the clock, but not as fast as the crowd: waiting is still a fair choice.
+            float health = BossKind.Stats.Health * Dials.Share(Dial.BossHealth) * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length));
+            Boss = new Boss(BossKind.Stats, place, health, health);
             Events |= RunEvents.BossWoke;
         }
 
