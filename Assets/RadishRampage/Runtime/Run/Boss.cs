@@ -33,12 +33,13 @@ namespace RadishRampage
         private bool _rollNext;
         private bool _ringSpent;
 
-        public Boss(in BossStats stats, float2 position, float healthScale)
+        public Boss(in BossStats stats, float2 position, float maxHealth, float health)
         {
             _stats = stats;
             Position = position;
-            Health = MaxHealth = stats.Health * healthScale;
-            MoodLeft = stats.StalkSeconds;
+            MaxHealth = maxHealth;
+            Health = health;
+            Enter(health > 0f ? BossMood.Stalk : BossMood.Defeated, stats.StalkSeconds);
         }
 
         public float2 Position { get; private set; }

@@ -61,6 +61,7 @@ namespace RadishRampage
             _root.Q<Label>("boss-name").text = _driver.Content.Boss.Title;
             _arrows = new ThreatArrows(_root.Q("arrows"), _arrow);
 
+            OnClick("resume", _driver.CarryOn);
             OnClick("play", () => _driver.Play(Run.FullLength));
             OnClick("quick", () => _driver.Play(Run.QuickHopLength));
             OnClick("carry-on", _driver.CarryOn);
@@ -111,9 +112,21 @@ namespace RadishRampage
             if (screen == null) return;
             if (screen == _cards) DealCards(run);
             if (screen == _over) SumUp(run);
+            if (screen == _title) SetTitle(run);
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
-            if (screen != _cards) screen.Q<Button>()?.Focus();
+            if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
+        }
+
+        private void SetTitle(Run run)
+        {
+            bool waiting = _driver.CanCarryOn;
+            var resume = _root.Q<Button>("resume");
+            var play = _root.Q<Button>("play");
+            resume.style.display = waiting ? DisplayStyle.Flex : DisplayStyle.None;
+            resume.text = $"Carry on  {Clock(run.Clock)}";
+            play.text = waiting ? "New run" : "Play";
+            play.EnableInClassList("quiet-button", waiting);
         }
 
         private void DealCards(Run run)

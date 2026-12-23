@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace RadishRampage
 {
@@ -8,7 +9,9 @@ namespace RadishRampage
         /// <summary>Runs straight at Radish.</summary>
         Chase,
         /// <summary>Stops, winds up, then charges in a straight line.</summary>
-        Charge
+        Charge,
+        /// <summary>Rolls: fast downhill, slow uphill, and too heavy to turn quickly.</summary>
+        Roll
     }
 
     public enum EnemyMood : byte
@@ -34,6 +37,9 @@ namespace RadishRampage
         public float ChargeSpeed;
         public float ChargeSeconds;
         public float RestSeconds;
+
+        // Used by the Roll trick only.
+        [Tooltip("How much a slope changes its speed. 2 doubles it on ground that falls half a metre each metre.")] public float RollGain;
 
         /// <summary>The plain chaser from milestone 2.</summary>
         public static EnemyStats Plain => new EnemyStats { Speed = 4.6f, Health = 10f, Size = 1f, Crumbs = 1 };

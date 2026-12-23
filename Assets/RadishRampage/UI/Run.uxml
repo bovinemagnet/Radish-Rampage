@@ -35,6 +35,7 @@
         <ui:Label class="game-title" text="Radish Rampage" />
         <ui:Label class="hint title-hint" text="The vegetables have come to complain" />
         <ui:VisualElement class="button-row">
+            <ui:Button name="resume" class="big-button" text="Carry on" />
             <ui:Button name="play" class="big-button" text="Play" />
             <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
         </ui:VisualElement>

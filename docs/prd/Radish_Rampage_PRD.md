@@ -30,6 +30,7 @@ Her moves come from things real rabbits do, which gives the game its own identit
 | Zoomies | Sprint in wild circles | Slide downhill to build speed, then carry it into a jump |
 | Thump | Stamp to warn others | Charged ground pound that stuns; recharges as enemies are defeated |
 | Loaf | Tuck in all paws and sit | Stand still for 2 seconds to heal slowly; any hit ends it |
+| Graze | Stop to chew some grass | Stand still and droppings pop out behind her. Each one bursts when an enemy touches it |
 
 **Tone:** slapstick, with no blood, guns or corpses. Defeated vegetables burst into salad. Radish never dies: she flops over dramatically and is carried home in a wheelbarrow.
 
@@ -97,6 +98,7 @@ The Must rows make up the smallest version worth releasing.
 | G11 | Recipes: a maxed weapon and its matching charm combine | Should | At least 4 recipes, hinted at in the Burrow |
 | G12 | The run summary shows damage by weapon and the closest unlock | Should | A player can name their best weapon afterwards |
 | G13 | Hats for Radish, earned by silly achievements | Could | Hats never change stats |
+| G14 | Grazing: standing still drops small bunny poos that burst when an enemy touches them | Should | A dropping defeats an enemy, never hurts Radish, and standing still for a whole run still loses |
 
 ## Launch content
 

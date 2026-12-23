@@ -28,6 +28,22 @@ namespace RadishRampage.EditorTools
             .At(new Vector3(0f, 1.3f, 0f), new Vector3(0f, 0f, -32f)).Cone(Vector3.zero, 0.16f, 0f, 0.75f, Swatch.Leaf, 4)
             .Save($"{Folder}/Leek.asset");
 
+        /// <summary>A ball of leaves with its middle 0.45 up, because it rolls.</summary>
+        public static Mesh Sprout()
+        {
+            var sprout = new Sculptor().Ball(new Vector3(0f, 0.45f, 0f), 0.4f, Swatch.LeekGreen, 2);
+            for (int i = 0; i < 5; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, 36f + i * 72f, 0f);
+                sprout.At(new Vector3(0f, 0.45f, 0f) + turn * new Vector3(0f, -0.04f, 0.2f), turn.eulerAngles)
+                    .Ball(Vector3.zero, new Vector3(0.24f, 0.34f, 0.26f), i % 2 == 0 ? Swatch.Leaf : Swatch.Pea);
+            }
+            return sprout
+                .At(Vector3.zero, Vector3.zero).Cone(new Vector3(0f, -0.02f, 0f), 0.13f, 0.1f, 0.12f, Swatch.LeekWhite, 6)
+                .AngryFace(new Vector3(0f, 0.6f, 0.4f), 0.4f)
+                .Save($"{Folder}/Sprout.asset");
+        }
+
         /// <summary>One metre in radius, so the boss's radius scales it.</summary>
         public static Mesh Marrow()
         {

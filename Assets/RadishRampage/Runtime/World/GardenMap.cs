@@ -25,6 +25,7 @@ namespace RadishRampage
             NativeArray<float> heights = _ground.Heights;
             for (int i = 0; i < heights.Length; i++) heights[i] = layout.Heights[i] * 0.001f;
 
+            Fingerprint = layout.Fingerprint();
             Start = Place(layout.Start);
             Gate = Place(layout.Gate);
             Chests = Array.ConvertAll(layout.Chests, Place);
@@ -33,6 +34,8 @@ namespace RadishRampage
         }
 
         public ref readonly HeightField Ground => ref _ground;
+        /// <summary>Differs if anything at all about two maps differs.</summary>
+        public ulong Fingerprint { get; }
         public float2 Start { get; }
         public float2 Gate { get; }
         public float2[] Chests { get; }

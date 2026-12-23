@@ -9,6 +9,7 @@ namespace RadishRampage
     public sealed class RunDriver : RabbitSource
     {
         private const float LongestFrame = 0.05f;
+        private const float SaveEverySeconds = 5f;
 
         [SerializeField] private RunContent _content;
         [SerializeField] private HillWorld _world;
@@ -16,6 +17,7 @@ namespace RadishRampage
         [SerializeField] private FollowCamera _camera;
 
         private Run _run;
+        private float _savedAt;
 
         public Run Run => _run;
         public RunContent Content => _content;
@@ -42,7 +44,15 @@ namespace RadishRampage
 
         public event Action RunStarted;
 
-        private void Awake() => NewRun(Run.FullLength);
+        /// <summary>True on the title screen when an unfinished run is waiting there.</summary>
+        public bool CanCarryOn => OnTitle && _run.Clock > 0f;
+
+        private void Awake()
+        {
+            Run saved = SavedRun.Load(_content);
+            if (saved != null) Use(saved);
+            else NewRun(Run.FullLength);
+        }
 
         private void Start()
         {
@@ -61,9 +71,11 @@ namespace RadishRampage
             RunStarted?.Invoke();
         }
 
+        /// <summary>Leaves the run. One that is not over yet waits on the title screen, in case it was a slip.</summary>
         public void GoToTitle()
         {
-            NewRun(Run.FullLength);
+            if (_run.Phase == RunPhase.Over) NewRun(Run.FullLength);
+            else SavedRun.WriteNow(_run);
             OnTitle = true;
             Paused = false;
             _camera.FaceRabbit();
@@ -75,19 +87,34 @@ namespace RadishRampage
             if (Moving) Paused = true;
         }
 
-        public void CarryOn() => Paused = false;
+        public void CarryOn()
+        {
+            if (OnTitle) _camera.Restart();
+            OnTitle = Paused = false;
+        }
 
         private void NewRun(float length)
         {
+            SavedRun.Delete();
+            Use(new Run(_content, (ulong)DateTime.UtcNow.Ticks, length));
+        }
+
+        private void Use(Run run)
+        {
             Run last = _run;
-            _run = new Run(_content, (ulong)DateTime.UtcNow.Ticks, length);
-            _world.Show(_run.Map.Ground);
+            _run = run;
+            _savedAt = run.Clock;
+            _world.Show(run.Map.Ground);
             last?.Dispose();
         }
 
         private void OnApplicationPause(bool leaving)
         {
-            if (leaving && _run != null) Pause();
+            if (!leaving || _run == null) return;
+            // The phone may interrupt half way through a frame, while the crowd is still moving.
+            _run.Finish();
+            if (!OnTitle && _run.Phase != RunPhase.Over) SavedRun.WriteNow(_run);
+            Pause();
         }
 
         private void Update()
@@ -123,6 +150,17 @@ namespace RadishRampage
         {
             _run.Finish();
             transform.position = _run.Radish.Position;
+            if (_run.Phase == RunPhase.Over)
+            {
+                // A finished run is finished: there is no going back to before the flop.
+                if (_savedAt >= 0f) SavedRun.Delete();
+                _savedAt = -1f;
+            }
+            else if (_run.Clock - _savedAt >= SaveEverySeconds)
+            {
+                _savedAt = _run.Clock;
+                SavedRun.Write(_run);
+            }
         }
     }
 }

@@ -54,7 +54,7 @@ Requirements covered: G1, G2, G3, G6, and the walk-in boss gate of G5 on this on
 
 Of the six whole runs the bot plays, every one lasts beyond 6 minutes and some beat the boss. That shows the numbers are not broken, not that the game is fun or fair for a child.
 
-**The frame-rate run was 90 seconds, not a soak.** The phone was at 1480x720 with the shipping render scale of 0.8, so it compares with the 0.8 rows in the [milestone 2 table](milestones-1-and-2.md), not the 1.25 ones. It it includes the second or so that each card stays open. Heat has not been measured with the full game.
+**The frame-rate run was 90 seconds, not a soak.** The phone was at 1480x720 with the shipping render scale of 0.8, so it compares with the 0.8 rows in the [milestone 2 table](milestones-1-and-2.md), not the 1.25 ones. It includes the second or so that each card stays open. Heat has not been measured with the full game.
 
 A test also adds a made-up third enemy from data alone and checks that it appears and gets splatted, which is the part of milestone 4's gate a machine can check.
 

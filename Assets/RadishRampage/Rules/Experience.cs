@@ -3,7 +3,13 @@ namespace RadishRampage.Rules
     /// <summary>Turns crumbs into levels.</summary>
     public sealed class Experience
     {
-        public int Level { get; private set; } = 1;
+        public Experience(int level = 1, int crumbs = 0)
+        {
+            Level = level;
+            Crumbs = crumbs;
+        }
+
+        public int Level { get; private set; }
         public int Crumbs { get; private set; }
 
         /// <summary>Crumbs needed to go from this level to the next.</summary>

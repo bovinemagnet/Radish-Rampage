@@ -167,5 +167,29 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(first.Positions[i], second.Positions[i]);
             }
         }
+
+        [Test]
+        public void SproutsRollFasterDownhillThanUp()
+        {
+            // A plain slope that rises to the north, half a metre for every metre.
+            using var slope = new HeightField(65, 1f, Allocator.Persistent);
+            NativeArray<float> heights = slope.Heights;
+            for (int i = 0; i < heights.Length; i++) heights[i] = i / 65 * 0.5f;
+
+            EnemyStats sprout = EnemyStats.Plain;
+            sprout.Trick = EnemyTrick.Roll;
+            sprout.RollGain = 2f;
+
+            Assert.Greater(Travelled(new float2(0f, 25f), new float2(0f, -25f)), 1.6f * Travelled(new float2(0f, -25f), new float2(0f, 25f)));
+
+            float Travelled(float2 from, float2 radish)
+            {
+                using var swarm = new Swarm(slope, SwarmTuning.Default, new[] { sprout }, 1);
+                swarm.Aim(radish);
+                swarm.Add(0, from, 1f);
+                for (float t = 0f; t < 3f; t += Dt) swarm.Schedule(slope, new float3(radish.x, 0f, radish.y), 0f, 1f, Dt).Complete();
+                return math.distance(from, swarm.Positions[0]);
+            }
+        }
     }
 }

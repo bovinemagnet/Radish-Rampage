@@ -66,6 +66,9 @@ namespace RadishRampage.EditorTools
                         e, "charges, so every charge number must be above 0");
             }
 
+            foreach (EnemyData e in content.Enemies)
+                if (e != null && e.Stats.Trick == EnemyTrick.Roll) Need(e.Stats.RollGain > 0f, e, "rolls, so it needs a roll gain above 0");
+
             Need(content.Map != null, content, "has no map");
             if (content.Map != null)
             {

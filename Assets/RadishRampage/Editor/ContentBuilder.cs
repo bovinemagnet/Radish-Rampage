@@ -77,10 +77,19 @@ namespace RadishRampage.EditorTools
                         Trick = EnemyTrick.Charge, Speed = 3.4f, Health = 28f, Size = 1.15f, Crumbs = 3,
                         ChargeRange = 10f, WindUpSeconds = 1f, ChargeSpeed = 13f, ChargeSeconds = 0.8f, RestSeconds = 1.2f
                     };
+                }),
+                Load<EnemyData>("Sprout", e =>
+                {
+                    e.Title = "Sprout";
+                    e.Salad = Sculptor.Palette[(int)Swatch.Leaf];
+                    e.Weight = 3;
+                    e.FirstSeen = 0.06f;
+                    e.Stats = new EnemyStats { Trick = EnemyTrick.Roll, Speed = 4.4f, Health = 14f, Size = 1.05f, Crumbs = 2, RollGain = 2f };
                 })
             };
             Fill(enemies[0], () => enemies[0].Mesh, m => enemies[0].Mesh = m, GardenArt.Pea);
             Fill(enemies[1], () => enemies[1].Mesh, m => enemies[1].Mesh = m, GardenArt.Leek);
+            Fill(enemies[2], () => enemies[2].Mesh, m => enemies[2].Mesh = m, GardenArt.Sprout);
 
             var boss = Load<BossData>("The Marrow's Big Brother", b =>
             {

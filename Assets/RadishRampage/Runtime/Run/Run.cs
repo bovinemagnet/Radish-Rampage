@@ -52,7 +52,7 @@ namespace RadishRampage
     /// Each step is <see cref="Begin"/>, which leaves the crowd moving on worker threads, then
     /// <see cref="Finish"/>, which gathers the results.
     /// </summary>
-    public sealed class Run : IDisposable
+    public sealed partial class Run : IDisposable
     {
         public const int BossSplat = -1;
         public const float FullLength = 480f;
@@ -81,7 +81,7 @@ namespace RadishRampage
         private readonly Swarm _swarm;
         private readonly WeaponRack _rack;
         private readonly CrumbField _crumbs = new CrumbField();
-        private readonly Experience _experience = new Experience();
+        private Experience _experience = new Experience();
         private readonly List<Splat> _splats = new List<Splat>();
         private readonly float[] _bossDamage = new float[Swarm.Sources];
         private SeededRandom _spawns;
@@ -127,7 +127,7 @@ namespace RadishRampage
         public float Length { get; }
         public float Clock { get; private set; }
         public RunPhase Phase { get; private set; } = RunPhase.Playing;
-        public Loadout Loadout { get; } = new Loadout();
+        public Loadout Loadout { get; private set; } = new Loadout();
         public Offer[] Offers { get; private set; } = Array.Empty<Offer>();
         public int Hearts { get; private set; }
         public int MaxHearts => _content.Tuning.Hearts + (int)math.round(CharmTotal(CharmStat.Hearts));
@@ -523,7 +523,8 @@ namespace RadishRampage
             if (GateOpen || math.distance(_radish.Position.xz, Gate) > GateReach) return;
             float2 place = Gate + math.normalizesafe(Gate - _radish.Position.xz, new float2(0f, 1f)) * 4f;
             // He grows with the clock, but not as fast as the crowd: waiting is still a fair choice.
-            Boss = new Boss(_content.Boss.Stats, place, math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length)));
+            float health = _content.Boss.Stats.Health * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length));
+            Boss = new Boss(_content.Boss.Stats, place, health, health);
             Events |= RunEvents.BossWoke;
         }
 

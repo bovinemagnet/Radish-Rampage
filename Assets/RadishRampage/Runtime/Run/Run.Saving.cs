@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using System.IO;
+using RadishRampage.Rules;
+using Unity.Collections;
+using Unity.Mathematics;
+
+namespace RadishRampage
+{
+    /// <summary>Puts a run away and takes it out again.</summary>
+    public sealed partial class Run
+    {
+        // Raise this whenever the order or meaning of anything below changes.
+        private const int SaveVersion = 1;
+
+        /// <summary>
+        /// Everything needed to carry on. Things in mid-air, such as thrown carrots, are left out: they are
+        /// gone within a second anyway.
+        /// </summary>
+        public byte[] Save()
+        {
+            using var stream = new MemoryStream(16 * 1024);
+            using var to = new BinaryWriter(stream);
+            to.Write(SaveVersion);
+            to.Write(_seed);
+            to.Write(Length);
+            to.Write(Map.Fingerprint);
+
+            WriteItems(to, Loadout.Weapons, _content.Weapons);
+            WriteItems(to, Loadout.Charms, _content.Charms);
+            for (int slot = 0; slot < Loadout.SlotsPerKind; slot++) to.Write(DamageBy(slot));
+
+            to.Write(Clock);
+            to.Write((byte)Phase);
+            to.Write(Hearts);
+            to.Write(Defeats);
+            to.Write(_thumpCharge);
+            to.Write(_experience.Level);
+            to.Write(_experience.Crumbs);
+            Write(to, _radish.Position.xz);
+
+            to.Write(_cardsToOpen.Count);
+            foreach (int cards in _cardsToOpen) to.Write(cards);
+            foreach (bool open in _chestsOpened) to.Write(open);
+            foreach (float charge in _shrineCharge) to.Write(charge);
+
+            to.Write(GateOpen);
+            if (GateOpen)
+            {
+                to.Write(Boss.MaxHealth);
+                to.Write(Boss.Health);
+                Write(to, Boss.Position);
+            }
+
+            to.Write(_crumbs.Crumbs.Count);
+            foreach (Crumb crumb in _crumbs.Crumbs)
+            {
+                Write(to, crumb.Position);
+                to.Write(crumb.Worth);
+            }
+
+            to.Write(_content.Enemies.Length);
+            foreach (EnemyData enemy in _content.Enemies) to.Write(enemy.name);
+            to.Write(_swarm.Count);
+            for (int i = 0; i < _swarm.Count; i++)
+            {
+                to.Write(_swarm.Kinds[i]);
+                Write(to, _swarm.Positions[i]);
+                to.Write(_swarm.Health[i]);
+            }
+            return stream.ToArray();
+        }
+
+        /// <summary>
+        /// Returns null for a run this version of the game cannot carry on, because the save is of another
+        /// kind, the garden has been redrawn, or something Radish was carrying is gone.
+        /// </summary>
+        public static Run Load(RunContent content, byte[] data)
+        {
+            using var from = new BinaryReader(new MemoryStream(data));
+            if (from.ReadInt32() != SaveVersion) return null;
+
+            var run = new Run(content, from.ReadUInt64(), from.ReadSingle());
+            if (run.TryRestore(from)) return run;
+            run.Dispose();
+            return null;
+        }
+
+        private bool TryRestore(BinaryReader from)
+        {
+            if (from.ReadUInt64() != Map.Fingerprint) return false;
+
+            var loadout = new Loadout();
+            if (!TryReadItems(from, loadout, ItemKind.Weapon, _content.Weapons) || !TryReadItems(from, loadout, ItemKind.Charm, _content.Charms)) return false;
+            Loadout = loadout;
+            NativeArray<float> damage = _swarm.DamageBySource;
+            for (int slot = 0; slot < Loadout.SlotsPerKind; slot++) damage[slot] = from.ReadSingle();
+
+            Clock = from.ReadSingle();
+            Phase = (RunPhase)from.ReadByte();
+            Hearts = from.ReadInt32();
+            Defeats = from.ReadInt32();
+            _thumpCharge = from.ReadSingle();
+            _experience = new Experience(from.ReadInt32(), from.ReadInt32());
+            _radish = RabbitMotor.Spawn(_ground, ReadFloat2(from));
+            // A moment to find her feet.
+            _safe = _content.Tuning.SafeSeconds;
+
+            for (int count = from.ReadInt32(); count > 0; count--) _cardsToOpen.Enqueue(from.ReadInt32());
+            for (int i = 0; i < _chestsOpened.Length; i++) _chestsOpened[i] = from.ReadBoolean();
+            for (int i = 0; i < _shrineCharge.Length; i++) _shrineCharge[i] = from.ReadSingle();
+
+            if (from.ReadBoolean())
+            {
+                float maxHealth = from.ReadSingle(), health = from.ReadSingle();
+                Boss = new Boss(_content.Boss.Stats, ReadFloat2(from), maxHealth, health);
+                BossBeaten = Boss.Mood == BossMood.Defeated;
+            }
+
+            for (int count = from.ReadInt32(); count > 0; count--) _crumbs.Drop(_ground, ReadFloat2(from), from.ReadInt32());
+
+            var kinds = new byte[from.ReadInt32()];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                int kind = IndexOf(_content.Enemies, from.ReadString());
+                if (kind < 0) return false;
+                kinds[i] = (byte)kind;
+            }
+            _swarm.Aim(Map.NearestReachable(_radish.Position.xz));
+            for (int count = from.ReadInt32(); count > 0; count--)
+            {
+                int kind = kinds[from.ReadByte()];
+                _swarm.Add(kind, ReadFloat2(from), from.ReadSingle() / _content.Enemies[kind].Stats.Health);
+            }
+
+            if (Phase == RunPhase.Choosing) OpenCards();
+            return true;
+        }
+
+        private static void WriteItems(BinaryWriter to, IReadOnlyList<HeldItem> held, UnityEngine.Object[] items)
+        {
+            // By name, because an update may add items and change the order.
+            to.Write(held.Count);
+            foreach (HeldItem item in held)
+            {
+                to.Write(items[item.Id].name);
+                to.Write(item.Level);
+            }
+        }
+
+        private static bool TryReadItems(BinaryReader from, Loadout loadout, ItemKind kind, UnityEngine.Object[] items)
+        {
+            for (int count = from.ReadInt32(); count > 0; count--)
+            {
+                int id = IndexOf(items, from.ReadString());
+                if (id < 0) return false;
+                for (int level = from.ReadInt32(); level > 0; level--) loadout.Take(kind, id);
+            }
+            return true;
+        }
+
+        private static int IndexOf(UnityEngine.Object[] items, string name) => System.Array.FindIndex(items, item => item.name == name);
+
+        private static void Write(BinaryWriter to, float2 value)
+        {
+            to.Write(value.x);
+            to.Write(value.y);
+        }
+
+        private static float2 ReadFloat2(BinaryReader from) => new float2(from.ReadSingle(), from.ReadSingle());
+    }
+}

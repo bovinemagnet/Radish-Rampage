@@ -428,6 +428,11 @@ namespace RadishRampage
             private const float Agility = 8f;
             private const float KnockFade = 4f;
             private const float ChargeCooldown = 1.5f;
+            private const float RollAgility = 2.2f;
+            private const float SlowestRoll = 0.55f;
+            private const float FastestRoll = 2.6f;
+            // The height of the middle of a rolling enemy, for one of size 1.
+            private const float RollRadius = 0.45f;
 
             [ReadOnly] public HeightField Ground;
             [ReadOnly] public FlowField Flow;
@@ -464,7 +469,8 @@ namespace RadishRampage
                 }
                 else
                 {
-                    velocity = math.lerp(velocity, WantedVelocity(index, position, stats), 1f - math.exp(-Agility * Dt));
+                    float agility = stats.Trick == EnemyTrick.Roll ? RollAgility : Agility;
+                    velocity = math.lerp(velocity, WantedVelocity(index, position, stats), 1f - math.exp(-agility * Dt));
                     if (Moods[index] == EnemyMood.Charge) velocity = ChargeDirections[index] * stats.ChargeSpeed;
                 }
 
@@ -472,6 +478,8 @@ namespace RadishRampage
                 Hurt[index] = math.max(0f, Hurt[index] - Dt);
                 Velocities[index] = velocity;
                 NextPositions[index] = next;
+                // Rollers have no moods, so this holds how far round they have turned instead.
+                if (stats.Trick == EnemyTrick.Roll) MoodLeft[index] += math.length(velocity) * Dt / (RollRadius * stats.Size);
                 Poses[index] = Pose(index, next, velocity, stats);
             }
 
@@ -484,7 +492,9 @@ namespace RadishRampage
                 float2 ahead = walking ? Flow.DirectionFrom(position, Target) : float2.zero;
                 float2 push = Push(index, position, ahead, out float queue);
                 // Queue behind whoever is in front. Without this the back rows crush the front ones.
-                return ahead * stats.Speed * SpeedScale * (1f - queue) + push * Tuning.PushSpeed;
+                float speed = stats.Speed * SpeedScale;
+                if (stats.Trick == EnemyTrick.Roll) speed *= math.clamp(1f - math.dot(Ground.Gradient(position), ahead) * stats.RollGain, SlowestRoll, FastestRoll);
+                return ahead * speed * (1f - queue) + push * Tuning.PushSpeed;
             }
 
             private void UpdateCharge(int index, float2 position, float distance, in EnemyStats stats)
@@ -578,13 +588,26 @@ namespace RadishRampage
                     hop = 0f;
                     lean = 0.35f;
                 }
+                else if (stats.Trick == EnemyTrick.Roll)
+                {
+                    hop = 1f;
+                    lean = MoodLeft[index];
+                }
 
                 float squash = 1f - 0.18f * (1f - hop);
                 float puff = 1f + Hurt[index] * 2.2f;
                 float size = stats.Size * (0.92f + 0.16f * math.frac(index * 0.618f)) * puff;
                 quaternion turn = math.mul(quaternion.RotateY(math.atan2(facing.x, facing.y)), quaternion.EulerXYZ(lean, 0f, roll));
+                float3 place = new float3(position.x, Ground.Height(position) + hop * 0.25f, position.y);
+                if (stats.Trick == EnemyTrick.Roll)
+                {
+                    // Turns about its middle, not its feet.
+                    float3 middle = new float3(0f, RollRadius * size, 0f);
+                    place += middle - math.rotate(turn, middle);
+                    place.y -= hop * 0.25f;
+                }
                 return float4x4.TRS(
-                    new float3(position.x, Ground.Height(position) + hop * 0.25f, position.y),
+                    place,
                     turn,
                     new float3(1f / math.sqrt(squash), squash, 1f / math.sqrt(squash)) * size);
             }

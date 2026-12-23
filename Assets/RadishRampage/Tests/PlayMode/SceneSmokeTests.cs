@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.IO;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor.SceneManagement;
@@ -28,6 +29,7 @@ namespace RadishRampage.Tests
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _pad = InputSystem.AddDevice<Gamepad>();
+            SavedRun.Folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())).FullName;
         }
 
         [TearDown]
@@ -36,6 +38,8 @@ namespace RadishRampage.Tests
             InputSystem.RemoveDevice(_pad);
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
+            SavedRun.Delete();
+            SavedRun.Folder = null;
         }
 
         [UnityTest]
@@ -130,6 +134,53 @@ namespace RadishRampage.Tests
             Assert.IsTrue(input.Zones.StickActive, "the thumb that stayed down steers again");
             Assert.IsFalse(input.ButtonHeld, "the finger that was on the menu does not jump");
             InputSystem.RemoveDevice(screen);
+        }
+
+        [UnityTest]
+        public IEnumerator G8_ARunIsWaitingAfterTheAppIsClosed()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            Assert.IsFalse(driver.CanCarryOn);
+            driver.Play(Run.FullLength);
+            yield return new WaitForSeconds(2f);
+            // What the phone tells the game when it goes to the background.
+            driver.SendMessage("OnApplicationPause", true);
+            float clock = driver.Run.Clock;
+            ulong seed = driver.Run.Seed;
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            Assert.IsTrue(driver.CanCarryOn);
+            Assert.AreEqual(seed, driver.Run.Seed);
+            Assert.AreEqual(clock, driver.Run.Clock);
+
+            driver.CarryOn();
+            yield return new WaitForSeconds(0.5f);
+            Assert.Greater(driver.Run.Clock, clock);
+
+            driver.Run.GoHome();
+            yield return null;
+            yield return Load("Run");
+            Assert.IsFalse(Object.FindAnyObjectByType<RunDriver>().CanCarryOn, "a finished run is not offered again");
+        }
+
+        [UnityTest]
+        public IEnumerator G8_ACrashLosesOnlyAFewSeconds()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            while (driver.Run.Clock < 8f)
+            {
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                yield return null;
+            }
+            float clock = driver.Run.Clock;
+
+            // Straight to a fresh start, with no warning to the game.
+            yield return Load("Run");
+            Assert.Less(clock - Object.FindAnyObjectByType<RunDriver>().Run.Clock, 5.5f);
         }
 
         private IEnumerator Press(GamepadButton button)
