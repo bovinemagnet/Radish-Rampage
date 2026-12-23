@@ -70,10 +70,11 @@ namespace RadishRampage.Tests
         [Test]
         public void G14_GrazingAllDayStillLoses([Values(BurrowTests.Has.FreeGame, BurrowTests.Has.FullGame)] BurrowTests.Has has)
         {
-            List<float> lasted = StandStill(_content, 30, Assists.None, has);
+            // A few in every hundred are very lucky, so a small sample passes or fails by chance.
+            List<float> lasted = StandStill(_content, 200, Assists.None, has);
             // Bees and clouds look after a Radish who stands still, so the full game gives her longer.
             Assert.Less(lasted[lasted.Count / 2], has == BurrowTests.Has.FreeGame ? 60f : 120f, "seconds, for the middle run");
-            Assert.Less(lasted[lasted.Count * 9 / 10], 300f, "seconds, for all but the three luckiest");
+            Assert.Less(lasted[lasted.Count * 9 / 10], 300f, "seconds, for all but the luckiest tenth");
             Assert.Less(lasted[lasted.Count - 1], LongestRun, "seconds, for the luckiest run");
         }
 

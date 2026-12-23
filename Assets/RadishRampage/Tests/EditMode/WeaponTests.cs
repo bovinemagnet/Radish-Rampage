@@ -248,7 +248,7 @@ namespace RadishRampage.Tests
             Assert.Greater(ItemsFound(run.ChestLuck), ItemsFound(0) + 50);
 
             int ItemsFound(int luck) =>
-                Enumerable.Range(0, 300).Count(chest => Chests.Open(4, chest, luck, new Loadout(), ItemSet.FirstOf(5, 5)).Kind == FindKind.Item);
+                Enumerable.Range(0, 300).Count(chest => Chests.Open(4, chest, luck, new Loadout(), ItemSet.FirstOf(5, 5), new (int, int)[0]).Kind == FindKind.Item);
         }
 
         private int CrumbsEaten(int bigEars)

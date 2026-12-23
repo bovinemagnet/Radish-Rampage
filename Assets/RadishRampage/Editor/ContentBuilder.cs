@@ -197,7 +197,33 @@ namespace RadishRampage.EditorTools
                     r.DrawHeight = 0.9f;
                     r.Behaviour = WeaponBehaviour.Plant;
                     r.LevelOne = new WeaponStats { Damage = 24f, Cooldown = 3.6f, Count = 3, Spread = 30f, Radius = 0.55f, Speed = 12f, Range = 12f, Push = 2f, MaxHits = 2, Lifetime = 11f, Tick = 0.7f };
-                }, GardenArt.Hive)
+                }, GardenArt.Hive),
+                Recipe("The Fishing Club", Weapons("Garden Gnome"), Charms("Extra Helping"), garden, GardenArt.Fish, r =>
+                {
+                    r.Blurb = "He brought his friends. They brought more fish";
+                    r.Behaviour = WeaponBehaviour.Plant;
+                    r.LevelOne = new WeaponStats { Damage = 28f, Cooldown = 3.4f, Count = 4, Spread = 16f, Radius = 0.5f, Speed = 18f, Range = 13f, Push = 4f, MaxHits = 2, Lifetime = 9f, Tick = 0.6f };
+                }, GardenArt.FishingClub),
+                Recipe("Clean Sweep", Weapons("Runaway Mower"), Charms("Slippery Soap"), garden, GardenArt.CleanSweep, r =>
+                {
+                    r.Blurb = "Somebody put soap in the mowers. All of them";
+                    r.DrawHeight = 0.45f;
+                    r.LevelOne = new WeaponStats { Damage = 55f, Cooldown = 2f, Count = 3, Spread = 40f, Radius = 1.7f, Speed = 15f, Range = 17f, Push = 8f, Returns = true };
+                }),
+                Recipe("The Big Skip", Weapons("Wheelie Bin"), Charms("Giant Seeds"), garden, GardenArt.BigSkip, r =>
+                {
+                    r.Blurb = "It has been outside the house for a month";
+                    r.DrawHeight = 0.96f;
+                    r.Behaviour = WeaponBehaviour.Roll;
+                    r.LevelOne = new WeaponStats { Damage = 55f, Cooldown = 2f, Count = 3, Spread = 45f, Radius = 1.6f, Speed = 10f, Range = 18f, Push = 9f, Lifetime = 3.5f, Tick = 0.4f };
+                }),
+                Recipe("Rude Awakening", Weapons("Grumpy Cloud"), Charms("Snooze Button"), garden, GardenArt.RudeAwakening, r =>
+                {
+                    r.Blurb = "Everybody up! Lightning, and lots of it";
+                    r.DrawHeight = 0f;
+                    r.Behaviour = WeaponBehaviour.Strike;
+                    r.LevelOne = new WeaponStats { Damage = 52f, Cooldown = 0.8f, Count = 4, Radius = 2f, Range = 15f, Push = 4f, Lifetime = 0.55f };
+                })
             };
 
             EnemyData[] enemies =

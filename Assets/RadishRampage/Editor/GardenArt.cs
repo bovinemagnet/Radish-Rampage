@@ -256,6 +256,84 @@ namespace RadishRampage.EditorTools
             .At(new Vector3(0.2f, 1f, 0f), new Vector3(0f, 0f, 168f)).Cone(Vector3.zero, 0.17f, 0f, 1f, Swatch.Gold, 4)
             .Save($"{Folder}/Thundercloud.asset");
 
+        /// <summary>Three friends round a bucket. Life size, because they are planted and not thrown.</summary>
+        public static Mesh FishingClub()
+        {
+            Sculptor club = new Sculptor()
+                .Cone(Vector3.zero, 0.2f, 0.27f, 0.36f, Swatch.Grey, 8)
+                .Ball(new Vector3(0f, 0.36f, 0f), new Vector3(0.23f, 0.05f, 0.23f), Swatch.Water);
+            for (int i = 0; i < 3; i++)
+            {
+                float turn = i * 120f;
+                Vector3 place = Quaternion.Euler(0f, turn, 0f) * new Vector3(0f, 0f, 0.5f);
+                club.At(place, new Vector3(0f, turn, 0f))
+                    .Cone(Vector3.zero, 0.3f, 0.22f, 0.42f, i == 0 ? Swatch.Water : i == 1 ? Swatch.Leaf : Swatch.Lilac, 8)
+                    .Ball(new Vector3(0f, 0.5f, 0f), 0.19f, Swatch.Cream)
+                    .Ball(new Vector3(0f, 0.4f, 0.12f), new Vector3(0.18f, 0.21f, 0.11f), Swatch.White)
+                    .Ball(new Vector3(0f, 0.52f, 0.2f), 0.06f, Swatch.Pink, 0)
+                    .Ball(new Vector3(-0.08f, 0.59f, 0.16f), 0.035f, Swatch.Black, 0)
+                    .Ball(new Vector3(0.08f, 0.59f, 0.16f), 0.035f, Swatch.Black, 0)
+                    .Cone(new Vector3(0f, 0.6f, 0f), 0.24f, 0f, 0.55f, i == 0 ? Swatch.Gold : Swatch.Red, 8);
+                club.At(place + Quaternion.Euler(0f, turn, 0f) * new Vector3(0.26f, 0.3f, 0.1f), new Vector3(42f, turn, 0f)).Cone(Vector3.zero, 0.03f, 0.015f, 0.95f, Swatch.Wood, 4);
+            }
+            return club.Save($"{Folder}/FishingClub.asset");
+        }
+
+        /// <summary>Radish's mower after somebody put soap in the tank.</summary>
+        public static Mesh CleanSweep()
+        {
+            Sculptor mower = new Sculptor()
+                .Box(new Vector3(0f, 0.05f, 0.1f), new Vector3(1.4f, 0.4f, 1.3f), Swatch.Water)
+                .Ball(new Vector3(0f, 0.36f, 0f), new Vector3(0.45f, 0.3f, 0.45f), Swatch.Pink)
+                .AngryFace(new Vector3(0f, 0.14f, 0.78f), 0.75f)
+                .Box(new Vector3(0f, 0.95f, -1.1f), new Vector3(1.1f, 0.11f, 0.11f), Swatch.Black);
+            for (int i = 0; i < 9; i++)
+            {
+                float across = (i - 4) * 0.19f;
+                mower.Ball(new Vector3(across, -0.16f + i % 2 * 0.1f, 0.72f - Mathf.Abs(across) * 0.3f), 0.17f + i % 3 * 0.03f, Swatch.White);
+            }
+            mower.Ball(new Vector3(-0.5f, 0.62f, -0.3f), 0.17f, Swatch.White).Ball(new Vector3(0.45f, 0.8f, -0.45f), 0.13f, Swatch.White).Ball(new Vector3(0.1f, 0.85f, 0.1f), 0.11f, Swatch.White);
+            foreach (float side in new[] { -1f, 1f })
+                mower.At(new Vector3(side * 0.46f, 0.15f, -0.4f), new Vector3(-41f, 0f, 0f)).Cone(Vector3.zero, 0.05f, 0.05f, 1.06f, Swatch.Grey, 4);
+            return mower.Save($"{Folder}/CleanSweep.asset");
+        }
+
+        /// <summary>The sort that sits outside a house for a month. It touches the ground 0.6 below its middle.</summary>
+        public static Mesh BigSkip()
+        {
+            Sculptor skip = new Sculptor()
+                .Box(new Vector3(0f, -0.2f, 0f), new Vector3(1.1f, 0.6f, 1.3f), Swatch.Gold)
+                .Box(new Vector3(0f, 0.18f, 0f), new Vector3(1.4f, 0.3f, 1.7f), Swatch.Gold)
+                .Box(new Vector3(0f, 0.36f, 0f), new Vector3(1.55f, 0.1f, 1.85f), Swatch.Black)
+                .AngryFace(new Vector3(0f, 0.02f, 0.9f), 0.8f)
+                .Ball(new Vector3(-0.3f, 0.45f, 0.3f), 0.34f, Swatch.Pea)
+                .Ball(new Vector3(0.32f, 0.46f, -0.1f), 0.38f, Swatch.Mud)
+                .Ball(new Vector3(-0.2f, 0.46f, -0.5f), 0.32f, Swatch.Carrot);
+            foreach (float side in new[] { -1f, 1f })
+                foreach (float end in new[] { -0.4f, 0.4f })
+                    skip.Ball(new Vector3(side * 0.58f, -0.4f, end), new Vector3(0.1f, 0.2f, 0.2f), Swatch.Black);
+            return skip.At(new Vector3(0.45f, 0.4f, 0.4f), new Vector3(20f, 0f, -25f)).Box(new Vector3(0f, 0.3f, 0f), new Vector3(0.12f, 0.8f, 0.12f), Swatch.Wood)
+                .Save($"{Folder}/BigSkip.asset");
+        }
+
+        /// <summary>A cloud with an alarm clock's bells. The bolts touch the ground.</summary>
+        public static Mesh RudeAwakening()
+        {
+            Sculptor cloud = new Sculptor()
+                .Ball(new Vector3(0f, 2f, 0f), new Vector3(0.6f, 0.42f, 0.46f), Swatch.Lilac)
+                .Ball(new Vector3(-0.52f, 1.9f, 0f), new Vector3(0.36f, 0.3f, 0.34f), Swatch.Lilac)
+                .Ball(new Vector3(0.52f, 1.92f, 0f), new Vector3(0.37f, 0.31f, 0.34f), Swatch.Lilac)
+                .AngryFace(new Vector3(0f, 1.98f, 0.43f), 0.5f)
+                .At(new Vector3(-0.32f, 2.36f, 0f), new Vector3(0f, 0f, 28f)).Ball(Vector3.zero, new Vector3(0.24f, 0.17f, 0.24f), Swatch.Red)
+                .At(new Vector3(0.32f, 2.36f, 0f), new Vector3(0f, 0f, -28f)).Ball(Vector3.zero, new Vector3(0.24f, 0.17f, 0.24f), Swatch.Red);
+            foreach (float side in new[] { -0.3f, 0.3f })
+                cloud
+                    .At(new Vector3(side + 0.08f, 1.45f, 0f), new Vector3(0f, 0f, -22f)).Box(Vector3.zero, new Vector3(0.2f, 0.85f, 0.14f), Swatch.Gold)
+                    .At(new Vector3(side - 0.02f, 1.04f, 0f), new Vector3(0f, 0f, 68f)).Box(Vector3.zero, new Vector3(0.17f, 0.44f, 0.14f), Swatch.Gold)
+                    .At(new Vector3(side + 0.12f, 1f, 0f), new Vector3(0f, 0f, 168f)).Cone(Vector3.zero, 0.15f, 0f, 1f, Swatch.Gold, 4);
+            return cloud.Save($"{Folder}/RudeAwakening.asset");
+        }
+
         public static Mesh CrumbShape() => new Sculptor().Ball(Vector3.zero, new Vector3(0.16f, 0.2f, 0.16f), Swatch.Gold, 0).Save($"{Folder}/Crumb.asset");
 
         /// <summary>One scrap of salad. The particle system colours it.</summary>
@@ -505,6 +583,10 @@ namespace RadishRampage.EditorTools
                 "Lucky Conker" => (Conker(), new Vector3(-15f, 0f, 20f)),
                 "Dandelion Clock" => (DandelionClock(), new Vector3(0f, 180f, 0f)),
                 "Angry Hive" => (Hive(), new Vector3(0f, 200f, 0f)),
+                "The Fishing Club" => (FishingClub(), new Vector3(-12f, 180f, 0f)),
+                "Clean Sweep" => (CleanSweep(), new Vector3(-18f, 215f, 0f)),
+                "The Big Skip" => (BigSkip(), new Vector3(-14f, 212f, 0f)),
+                "Rude Awakening" => (RudeAwakening(), new Vector3(0f, 188f, 0f)),
                 "Lucky Foot" => (LuckyFoot(), new Vector3(0f, 200f, 0f)),
                 "Big Ears" => (BigEars(), new Vector3(0f, 180f, 0f)),
                 "Alarm Clock" => (AlarmClock(), new Vector3(0f, 200f, 0f)),

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12cfecc3a38854d28b3ba49efacd3e19, type: 3}
+  m_Name: The Fishing Club
+  m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.RecipeData
+  Title: The Fishing Club
+  Blurb: He brought his friends. They brought more fish
+  BonusBlurb: 
+  Icon: {fileID: 2800000, guid: 3c798796ce3894ac1b16b50f5e9e78c8, type: 3}
+  Price: 0
+  FullGame: 0
+  Mesh: {fileID: 4300000, guid: 64df69569c1df41ad90ec8bd5ed3f869, type: 2}
+  Planted: {fileID: 4300000, guid: 5f2badb534b9048bfaf82f8725e1968f, type: 2}
+  DrawHeight: 0.6
+  Spin: 0
+  Behaviour: 3
+  LevelOne:
+    Damage: 28
+    Cooldown: 3.4
+    Count: 4
+    Spread: 16
+    Radius: 0.5
+    Widening: 0
+    Speed: 18
+    Range: 13
+    Push: 4
+    MaxHits: 2
+    Blast: 0
+    Returns: 0
+    Lifetime: 9
+    Tick: 0.6
+  BonusCount: 0
+  BonusRadius: 0
+  From: {fileID: 11400000, guid: d0f499a45a040429cafd5f71c867ad48, type: 2}
+  With: {fileID: 11400000, guid: 41047bdec8be74505b388f05be488f5a, type: 2}

@@ -258,7 +258,7 @@ namespace RadishRampage.Tests
             }
             took.Sort();
             TestContext.WriteLine($"{name}: beaten in {beaten} of {seeds} gardens, in {string.Join("/", took.Select(t => $"{t:0}"))} s. Hurt by {hurts}");
-            Assert.GreaterOrEqual(beaten, seeds / 4);
+            Assert.GreaterOrEqual(beaten, seeds / 2);
             Assert.Greater(took[took.Count / 2], 8f);
         }
 

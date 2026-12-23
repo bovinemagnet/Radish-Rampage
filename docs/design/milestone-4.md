@@ -181,18 +181,18 @@ These say the numbers are not broken. They do not say the game is fun.
 | Whole runs over 24 gardens with everything bought, walking to the gate at 5:00 | 20 beat the boss, 9 to 42 s after he wakes |
 | The same with only what a new player has | 13 beat the boss, 27 to 44 s after he wakes |
 | The same with the full game as well | 10 beat the boss, 14 to 44 s after he wakes |
-| Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 258 s, and the luckiest lasts 623 s |
-| Never moving, with the full game | The middle run lasts 56 s, and the luckiest 669 s |
+| Never moving, 200 seeds | The middle run lasts 35 s, 193 of 200 end within 300 s, and the luckiest lasts 623 s |
+| Never moving, with the full game | The middle run lasts 41 s, 185 of 200 end within 300 s, and the luckiest lasts 671 s |
 | Never moving, with all the help | The middle run lasts 417 s in the free game and 336 s in the full game, and the luckiest 727 s. It cannot win, because the gate has to be walked to |
 | Stick only and slow to react, with a new player's things or with everything | Beats 1 or 2 of 8 bosses without help, and 8 of 8 with it |
 | Every upgrade, starting in the Stampede | Six strong builds in 12 gardens each, 144 runs in all. The longest lasts 247 s, or 258 s with all the help. 15:00 is 420 s |
 | The same, with builds that make recipes | Five builds in 12 gardens each, 120 runs in all. The longest lasts 243 s, or 255 s with all the help |
 
-**The full game wins less often than the free one, and that needs fixing.** It has twice as many things to offer, so the two halves of a recipe seldom turn up together. Making the boss weaker does not help: at 2,000 the full game still beats him in only 10 of 24.
+**The full game won less often than the free one.** The figures above are from before that was looked into. [Milestone 5](milestone-5.md#the-full-game-and-the-free-one) has the causes, the fixes and newer figures. Making the boss weaker did not help: at 2,000 the full game still beat him in only 10 of 24.
 
 **Three gardens were not enough.** The first test of the full game's strongest builds used gardens 1 to 3 and passed. Gardens 7 and 9 then lasted 571 and 560 s with no help, past the limit. The tests now use gardens 1, 7 and 9.
 
-**Two limits were loosened for the new weapons.** These are test limits, not PRD ones. Both used to cap the luckiest run that never moves: 240 s without help and 540 s with it. Now it only has to end before 15:00, as every run must (G6). In its place, without help, 27 of the 30 runs must end within 300 s.
+**Two limits were loosened for the new weapons.** These are test limits, not PRD ones. Both used to cap the luckiest run that never moves: 240 s without help and 540 s with it. Now it only has to end before 15:00, as every run must (G6). In its place, without help, nine runs in ten must end within 300 s.
 
 **The full game has a looser limit of its own.** The middle run that never moves must end within 60 s in the free game, and within 120 s in the full game, because bees and clouds look after a Radish who stands still.
 

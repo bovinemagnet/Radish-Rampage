@@ -16,9 +16,10 @@ namespace RadishRampage.Tests
         public void SetUp() => _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
 
         [Test]
-        public void G11_ThereAreAtLeastFourRecipesAndEveryFreeWeaponIsInOneThatIsFree()
+        public void G11_EveryWeaponIsInARecipeAndEveryFreeOneIsInOneThatIsFree()
         {
             Assert.GreaterOrEqual(_content.Recipes.Length, 4);
+            CollectionAssert.AreEquivalent(_content.Weapons, _content.Recipes.Select(r => r.From), "a weapon without one takes up a slot and can never come to anything");
             CollectionAssert.AreEquivalent(_content.Weapons.Where(w => !w.FullGame), _content.Recipes.Where(r => !r.NeedsFullGame).Select(r => r.From));
         }
 
@@ -111,6 +112,7 @@ namespace RadishRampage.Tests
             bigger.Recipes = _content.Recipes.Append(copy).ToArray();
             StringAssert.Contains("already in", string.Join("\n", ContentCheck.Problems(bigger)));
 
+            bigger.Recipes = _content.Recipes.Where(r => r.From.Title != "Garden Gnome").Append(copy).ToArray();
             copy.From = _content.Weapons.Single(w => w.Title == "Garden Gnome");
             // All that is left to do is to make a noise.
             Assert.AreEqual(1, ContentCheck.Problems(bigger).Count, string.Join("\n", ContentCheck.Problems(bigger)));

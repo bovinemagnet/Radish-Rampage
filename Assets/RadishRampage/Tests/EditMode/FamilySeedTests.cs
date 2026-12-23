@@ -41,7 +41,7 @@ namespace RadishRampage.Tests
 
             Assert.AreEqual(one.Map.Fingerprint, two.Map.Fingerprint);
             for (int level = 2; level < 60; level++)
-                CollectionAssert.AreEqual(LevelUps.Roll(one.Seed, level, one.Loadout, one.Open), LevelUps.Roll(two.Seed, level, two.Loadout, two.Open));
+                CollectionAssert.AreEqual(LevelUps.Roll(one.Seed, level, one.Loadout, one.Open, new (int, int)[0]), LevelUps.Roll(two.Seed, level, two.Loadout, two.Open, new (int, int)[0]));
         }
     }
 }

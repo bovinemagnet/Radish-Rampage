@@ -53,6 +53,10 @@ namespace RadishRampage.EditorTools
             ["Lucky Conker"] = new[] { Tone(0f, 0.1f, 700f, 330f, 0.6f), Tone(0.06f, 0.14f, 1320f, 1320f, 0.25f) },
             ["Dandelion Clock"] = new[] { Hiss(0f, 0.45f, 2600f, 400f), Tone(0f, 0.05f, 1500f, 1500f, 0.25f), Tone(0.16f, 0.05f, 1200f, 1200f, 0.25f) },
             ["Angry Hive"] = new[] { Buzz(0f, 0.55f, 170f, 290f, 0.5f, 34f) },
+            ["The Fishing Club"] = new[] { Tone(0f, 0.1f, 520f, 520f), Tone(0.1f, 0.1f, 650f, 650f), Tone(0.2f, 0.2f, 390f, 380f), Hiss(0.05f, 0.25f, 1600f, 500f, 0.3f) },
+            ["Clean Sweep"] = new[] { Buzz(0f, 0.45f, 90f, 150f, 0.4f, 22f), Tone(0.05f, 0.08f, 900f, 1400f, 0.25f), Tone(0.18f, 0.08f, 1000f, 1600f, 0.25f), Tone(0.3f, 0.08f, 1100f, 1800f, 0.25f) },
+            ["The Big Skip"] = new[] { Hiss(0f, 0.5f, 400f, 150f, 0.8f), Buzz(0f, 0.5f, 42f, 34f, 0.4f, 12f), Tone(0f, 0.12f, 180f, 120f, 0.4f) },
+            ["Rude Awakening"] = new[] { Hiss(0f, 0.6f, 5000f, 120f, 0.8f), Buzz(0f, 0.08f, 1200f, 1200f, 0.3f), Buzz(0.12f, 0.08f, 1200f, 1200f, 0.3f), Buzz(0.24f, 0.08f, 1200f, 1200f, 0.3f) },
 
             ["Pea"] = new[] { Hiss(0f, 0.08f, 2500f, 700f, 0.4f), Tone(0f, 0.09f, 620f, 260f) },
             ["Leek"] = new[] { Hiss(0f, 0.16f, 1800f, 300f), Tone(0f, 0.14f, 340f, 130f) },

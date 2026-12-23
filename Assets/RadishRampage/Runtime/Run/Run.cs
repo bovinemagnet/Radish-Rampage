@@ -794,7 +794,7 @@ namespace RadishRampage
 
         private void OpenCards()
         {
-            Offers = LevelUps.Roll(_seed, _cardsToOpen.Peek(), Loadout, Open);
+            Offers = LevelUps.Roll(_seed, _cardsToOpen.Peek(), Loadout, Open, _recipes);
             Phase = RunPhase.Choosing;
         }
 
@@ -821,7 +821,7 @@ namespace RadishRampage
                 if (_chestsOpened[i] || math.distance(_radish.Position.xz, Map.Chests[i]) > ChestReach) continue;
                 _chestsOpened[i] = true;
                 Events |= RunEvents.ChestOpened;
-                LastFind = Chests.Open(_seed, i, ChestLuck, Loadout, Open);
+                LastFind = Chests.Open(_seed, i, ChestLuck, Loadout, Open, _recipes);
                 switch (LastFind.Kind)
                 {
                     case FindKind.Item:

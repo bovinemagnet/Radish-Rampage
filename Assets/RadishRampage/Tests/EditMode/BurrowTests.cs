@@ -173,7 +173,7 @@ namespace RadishRampage.Tests
             // Something is bought while the run waits on the title screen. It counts from the next run.
             using Run back = Run.Load(_content, run.Save());
             for (int level = 2; level < 60; level++)
-                CollectionAssert.AreEqual(LevelUps.Roll(run.Seed, level, run.Loadout, run.Open), LevelUps.Roll(back.Seed, level, back.Loadout, back.Open));
+                CollectionAssert.AreEqual(LevelUps.Roll(run.Seed, level, run.Loadout, run.Open, new (int, int)[0]), LevelUps.Roll(back.Seed, level, back.Loadout, back.Open, new (int, int)[0]));
             using var later = new RunBot(back);
             later.PlayUntil(() => back.Experience.Level >= 20 || back.Phase == RunPhase.Over, 240f);
             AssertOnly(open, back);

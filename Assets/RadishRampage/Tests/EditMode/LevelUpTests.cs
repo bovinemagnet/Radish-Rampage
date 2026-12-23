@@ -8,6 +8,7 @@ namespace RadishRampage.Tests
     public class LevelUpTests
     {
         private static readonly ItemSet Ten = ItemSet.FirstOf(10, 10);
+        private static readonly (int, int)[] NoRecipes = { };
 
         private static Loadout Full(int level)
         {
@@ -29,7 +30,7 @@ namespace RadishRampage.Tests
 
             for (int level = 2; level < 200; level++)
             {
-                Offer[] offers = LevelUps.Roll(5, level, loadout, Ten);
+                Offer[] offers = LevelUps.Roll(5, level, loadout, Ten, NoRecipes);
                 Assert.AreEqual(3, offers.Length);
                 Assert.AreEqual(3, offers.Select(o => (o.Treat, o.Kind, o.Id)).Distinct().Count());
             }
@@ -41,7 +42,7 @@ namespace RadishRampage.Tests
             Loadout loadout = Full(1);
 
             for (int level = 2; level < 500; level++)
-                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Ten))
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Ten, NoRecipes))
                 {
                     Assert.AreEqual(Treat.None, offer.Treat);
                     Assert.Greater(loadout.LevelOf(offer.Kind, offer.Id), 0);
@@ -57,7 +58,7 @@ namespace RadishRampage.Tests
 
             var fresh = new HashSet<ItemKind>();
             for (int level = 2; level < 200; level++)
-                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Ten))
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, Ten, NoRecipes))
                     if (offer.NextLevel == 1) fresh.Add(offer.Kind);
 
             CollectionAssert.AreEquivalent(new[] { ItemKind.Charm }, fresh);
@@ -66,7 +67,7 @@ namespace RadishRampage.Tests
         [Test]
         public void WhenEverythingIsMaxedTreatsFillTheCards()
         {
-            Offer[] offers = LevelUps.Roll(1, 60, Full(Loadout.MaxLevel), Ten);
+            Offer[] offers = LevelUps.Roll(1, 60, Full(Loadout.MaxLevel), Ten, NoRecipes);
 
             Assert.IsTrue(offers.All(o => o.Treat != Treat.None));
             Assert.AreEqual(3, offers.Select(o => o.Treat).Distinct().Count());
@@ -81,10 +82,38 @@ namespace RadishRampage.Tests
 
             var offered = new HashSet<(ItemKind, int)>();
             for (int level = 2; level < 200; level++)
-                foreach (Offer offer in LevelUps.Roll(9, level, loadout, open))
+                foreach (Offer offer in LevelUps.Roll(9, level, loadout, open, NoRecipes))
                     if (offer.Treat == Treat.None) offered.Add((offer.Kind, offer.Id));
 
             CollectionAssert.AreEquivalent(new[] { (ItemKind.Weapon, 0), (ItemKind.Weapon, 1), (ItemKind.Charm, 7) }, offered);
+        }
+
+        /// <summary>Buying the full game must not make it harder to build up what Radish has.</summary>
+        [Test]
+        public void ALongerShelfDoesNotCrowdOutUpgradesOrTheOtherHalfOfARecipe()
+        {
+            var loadout = new Loadout();
+            loadout.Take(ItemKind.Weapon, 0);
+            loadout.Take(ItemKind.Weapon, 1);
+            loadout.Take(ItemKind.Charm, 0);
+            (int, int)[] recipes = { (0, 4), (3, 0) };
+
+            (float upgrades, float halves) few = Shares(ItemSet.FirstOf(5, 5)), many = Shares(ItemSet.FirstOf(10, 10));
+            Assert.AreEqual(few.upgrades, many.upgrades, 0.06f);
+            Assert.AreEqual(few.halves, many.halves, 0.06f);
+
+            (float, float) Shares(ItemSet open)
+            {
+                int upgrades = 0, halves = 0, cards = 0;
+                for (ulong seed = 1; seed <= 3000; seed++)
+                    foreach (Offer offer in LevelUps.Roll(seed, 5, loadout, open, recipes))
+                    {
+                        cards++;
+                        if (offer.NextLevel > 1) upgrades++;
+                        if (offer.NextLevel == 1 && (offer.Kind, offer.Id) is (ItemKind.Charm, 4) or (ItemKind.Weapon, 3)) halves++;
+                    }
+                return ((float)upgrades / cards, (float)halves / cards);
+            }
         }
 
         [Test]
@@ -92,9 +121,9 @@ namespace RadishRampage.Tests
         {
             Loadout loadout = Full(2);
 
-            CollectionAssert.AreEqual(LevelUps.Roll(77, 12, loadout, Ten), LevelUps.Roll(77, 12, loadout, Ten));
+            CollectionAssert.AreEqual(LevelUps.Roll(77, 12, loadout, Ten, NoRecipes), LevelUps.Roll(77, 12, loadout, Ten, NoRecipes));
             bool everDiffers = Enumerable.Range(2, 20).Any(level =>
-                !LevelUps.Roll(77, level, loadout, Ten).SequenceEqual(LevelUps.Roll(78, level, loadout, Ten)));
+                !LevelUps.Roll(77, level, loadout, Ten, NoRecipes).SequenceEqual(LevelUps.Roll(78, level, loadout, Ten, NoRecipes)));
             Assert.IsTrue(everDiffers);
         }
 

@@ -9,7 +9,7 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | Part | What it does |
 | --- | --- |
 | For grown-ups | A page off the title screen that says what the full game adds, and unlocks it |
-| Recipes (G11) | A weapon at level 5 joins up with the right charm and turns into something new. There are six |
+| Recipes (G11) | A weapon at level 5 joins up with the right charm and turns into something new. There are ten, one for every weapon |
 | Digging (G16) | Hold the paw and Radish tunnels under the crowd, then pops up somewhere else |
 | Settings (G17) | One page for help, tunnels, buttons and sound, from the title and from a pause |
 | [A better look](look.md) | Lawn, sky, trees, dark edges, and a Radish cut from the same blocks as everyone else |
@@ -53,11 +53,16 @@ Then one class that talks to the stores takes the place of `PretendShop`. Check 
 | Acorn Sling | Lucky Foot | Lucky Conker | Hits hard, then bursts |
 | Dandelion Puff | Alarm Clock | Dandelion Clock | 10 seeds all the way round |
 | Bee Escort (full game) | Angry Compost (full game) | Angry Hive | The bees leave their ring, and fly out of hives that Radish leaves behind |
+| Garden Gnome (full game) | Extra Helping (full game) | The Fishing Club | Three gnomes round a bucket, throwing 4 fish at a time |
+| Runaway Mower (full game) | Slippery Soap (full game) | Clean Sweep | 3 soapy mowers, side by side, out and back |
+| Wheelie Bin (full game) | Giant Seeds (full game) | The Big Skip | 3 full skips that flatten a wide path |
+| Grumpy Cloud (full game) | Snooze Button (full game) | Rude Awakening | 4 clouds at once, each with an alarm clock's bells |
 
 - It happens by itself, whichever half comes last. Radish keeps the charm.
 - The card that finishes one has a gold *Recipe!* tag and says what it makes.
 - In the Burrow, tapping something Radish has says what it goes with. A recipe that needs the full game is not mentioned until that is bought.
 - Every free weapon has a recipe made only of free things, so family seeds have them too.
+- Every weapon has one. A weapon without one takes up one of four slots and can never come to anything, which is part of [why the full game was harder](#the-full-game-and-the-free-one).
 
 ### How to add a recipe
 
@@ -133,12 +138,25 @@ From the bot:
 
 | | The Marrow | The Dog |
 | --- | --- | --- |
-| Gate opened at 5:00, the free game's things on offer | Beaten in 20 of 24 gardens | 20 of 24 |
-| The same, with the full game's things as well | 11 of 24 | 11 of 24 |
+| Gate opened at 5:00, the free game's things on offer | Beaten in 39 of 48 gardens | 41 of 48 |
+| The same, with the full game's things as well | 32 of 48 | 31 of 48 |
 | Alone with him, 4 minutes in all, with only a stick | Hit 27 times dodging, 90 standing still | Hit 24 times dodging, 76 standing still |
 | Stick only, slow to react, with all the help | 8 of 8 | 8 of 8 |
 
-So he is no harder than the Marrow. What makes the full game harder is its longer list of things, and that still needs fixing.
+So he is no harder than the Marrow.
+
+### The full game and the free one
+
+The full game used to beat only 22 of 48 bosses, where the free game beat 40. Two things caused about half of the gap, and both are fixed:
+
+- **Four of the five paid weapons had no recipe.** Each took one of Radish's four slots and could never come to anything. Now every weapon has one. Recipes matter: the free game with none at all beats 15 of 24, not 20.
+- **The paid charms crowded out everything else.** With twice as much on the shelf, upgrades and the other half of a recipe came up less often. They now keep the share they have in the free game, however much is on offer. The free game deals the same cards as before.
+
+**The full game still wins less often: 63 of 96 fights against 80 of 96.** It now makes as many recipes, 143 against 151. No paid weapon is behind the rest. The charms that win least are Spring Boots (free), Slippery Soap and Angry Compost. The bot jumps only to clear a boss's rings and never sets out to slide, so it gets little from the first two, and Angry Compost is meant to bring a bigger crowd. Changing numbers to suit the bot could spoil them for people, so this needs players.
+
+The fixes barely help a Radish who never moves. Over 200 gardens the middle run went from 39 to 41 s, and those longer than 300 s from 12 to 15. Those longer than 480 s went from 5 to 12, which may be luck. She always loses in the end.
+
+Three guesses were wrong, and are here to save somebody trying them again. It is not the length of the list alone, one weak paid weapon (adding any one of them to the free game wins 22 or 23 of 24), or the strong Acorn Sling (without it, the free game still wins 18 of 24).
 
 The bot has only just learnt to step out of a rush, so the figures in [milestone 4](milestone-4.md) are lower than it would manage now.
 
