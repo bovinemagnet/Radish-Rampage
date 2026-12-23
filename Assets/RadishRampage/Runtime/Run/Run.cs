@@ -77,11 +77,14 @@ namespace RadishRampage
         // Close enough for a vegetable to have trodden in it.
         private const float DroppingTouch = 0.85f;
         private const float ChestReach = 2f;
+        // How long before a ring arrives she hops: time enough to be clear of it.
+        private const float HopSeconds = 0.12f;
         private const int ShrineCrowd = 14;
         private const float ShrineCrowdDistance = 11f;
         private const float ShrineCrowdHealth = 2f;
 
         private readonly RunContent _content;
+        private Assists _assists;
         private readonly HeightField _ground;
         private readonly ulong _seed;
         private readonly Swarm _swarm;
@@ -112,9 +115,10 @@ namespace RadishRampage
         private float _spawnDebt;
         private int _nextToCheck;
 
-        public Run(RunContent content, ulong seed, float length)
+        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None)
         {
             _content = content;
+            _assists = assists;
             Map = new GardenMap(content.Map.Lay(seed));
             _ground = Map.Ground;
             _chestsOpened = new bool[Map.Chests.Length];
@@ -140,7 +144,17 @@ namespace RadishRampage
         public Loadout Loadout { get; private set; } = new Loadout();
         public Offer[] Offers { get; private set; } = Array.Empty<Offer>();
         public int Hearts { get; private set; }
-        public int MaxHearts => _content.Tuning.Hearts + (int)math.round(CharmTotal(CharmStat.Hearts));
+        public int MaxHearts => _content.Tuning.Hearts + (int)math.round(CharmTotal(CharmStat.Hearts)) + (Has(Assists.ExtraHearts) ? _content.Tuning.AssistHearts : 0);
+        /// <summary>The help that is switched on. New hearts start empty, so switching is not a way to heal.</summary>
+        public Assists Assists
+        {
+            get => _assists;
+            set
+            {
+                _assists = value;
+                Hearts = math.min(Hearts, MaxHearts);
+            }
+        }
         public int Defeats { get; private set; }
         public Boss Boss { get; private set; }
         public bool BossBeaten { get; private set; }
@@ -179,7 +193,7 @@ namespace RadishRampage
         public float ThumpCharge => _thumpCharge;
         public bool IsSafe => _safe > 0f;
         public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
-        public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay;
+        public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay && _safe <= 0f;
         /// <summary>Where Radish's droppings lie, oldest first.</summary>
         public IReadOnlyList<float2> Droppings => _droppings;
         /// <summary>Where droppings burst in the last step.</summary>
@@ -227,7 +241,7 @@ namespace RadishRampage
             if (_shove) Shove();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
-            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt, Map.NearestReachable(_radish.Position.xz));
+            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length), dt * EnemyPace, Map.NearestReachable(_radish.Position.xz));
             JobHandle.ScheduleBatchedJobs();
         }
 
@@ -330,6 +344,10 @@ namespace RadishRampage
             return true;
         }
 
+        private bool Has(Assists assist) => (_assists & assist) != 0;
+
+        private float EnemyPace => Has(Assists.SlowerEnemies) ? _content.Tuning.AssistEnemyPace : 1f;
+
         private float RadishAir => _radish.Grounded ? 0f : _radish.Position.y - _ground.Height(_radish.Position.xz);
 
         private float CharmTotal(CharmStat stat)
@@ -346,6 +364,8 @@ namespace RadishRampage
             RabbitTuning tuning = RabbitTuning;
             RabbitEvents before = _radish.Events & RabbitEvents.Twist;
             _radish.Events &= ~RabbitEvents.Twist;
+
+            if (Has(Assists.AutoJump) && Boss != null && Boss.RingArrivesWithin(HopSeconds, _radish.Position.xz, _radish.Velocity.xz, EnemyPace)) RabbitMotor.Hop(ref _radish, tuning);
 
             int steps = math.max(1, (int)math.ceil(dt / LongestMotorStep - 0.01f));
             for (int i = 0; i < steps; i++) RabbitMotor.Step(ref _radish, motorInput, tuning, _ground, dt / steps);
@@ -438,7 +458,7 @@ namespace RadishRampage
                 Events |= RunEvents.DroppingBurst;
                 AddHit(new HitCircle
                 {
-                    Centre = place, Radius = rules.DroppingBlast, Damage = rules.DroppingDamage * Difficulty.HealthScale(Clock, Length),
+                    Centre = place, Radius = rules.DroppingBlast, Damage = rules.DroppingDamage * math.sqrt(Difficulty.HealthScale(Clock, Length)),
                     Push = rules.DroppingPush, Stun = 0.4f, Source = DroppingSource, Serial = NextSerial()
                 });
             }
@@ -489,7 +509,7 @@ namespace RadishRampage
                 _crumbs.PullAll();
                 return;
             }
-            if (Boss.Step(_ground, _radish.Position.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt)) Hurt();
+            if (Boss.Step(_ground, _radish.Position.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace)) Hurt();
         }
 
         private void CollectDefeats()

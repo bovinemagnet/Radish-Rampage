@@ -27,6 +27,8 @@ namespace RadishRampage
         [Tooltip("How far a bursting dropping reaches.")] public float DroppingBlast;
         public float DroppingDamage;
         public float DroppingPush;
+        [Tooltip("Extra hearts for a player who asks for them.")] public int AssistHearts;
+        [Tooltip("How fast time runs for enemies when a player asks for slower ones. 1 is normal.")] public float AssistEnemyPace;
 
         public static RunTuning Default => new RunTuning
         {
@@ -50,7 +52,9 @@ namespace RadishRampage
             MostDroppings = 12,
             DroppingBlast = 2.6f,
             DroppingDamage = 14f,
-            DroppingPush = 9f
+            DroppingPush = 9f,
+            AssistHearts = 5,
+            AssistEnemyPace = 0.7f
         };
     }
 

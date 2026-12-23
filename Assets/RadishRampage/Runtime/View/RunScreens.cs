@@ -22,11 +22,12 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _cards, _title, _paused, _won, _over;
+        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private VisualElement _showing;
+        private bool _helping;
         private Offer[] _shownOffers;
         private float _shownSince;
         private float _overSince = -1f;
@@ -44,6 +45,7 @@ namespace RadishRampage
             _paused = _root.Q("paused");
             _won = _root.Q("won");
             _over = _root.Q("over");
+            _help = _root.Q("help");
             _hearts = _root.Q("hearts");
             _items = _root.Q("items");
             _cardRow = _root.Q("card-row");
@@ -70,6 +72,12 @@ namespace RadishRampage
             OnClick("go-home", () => _driver.Run.GoHome());
             OnClick("again", () => _driver.Play(_driver.Run.Length));
             OnClick("home", _driver.GoToTitle);
+            OnClick("title-help", () => _helping = true);
+            OnClick("paused-help", () => _helping = true);
+            OnClick("help-done", () => _helping = false);
+            OnClick("more-hearts", () => Switch(Assists.ExtraHearts));
+            OnClick("slower", () => Switch(Assists.SlowerEnemies));
+            OnClick("jump-for-me", () => Switch(Assists.AutoJump));
         }
 
         private void OnClick(string button, Action action) => _root.Q<Button>(button).clicked += action;
@@ -79,6 +87,7 @@ namespace RadishRampage
             Run run = _driver.Run;
             _overSince = !_driver.OnTitle && run.Phase == RunPhase.Over ? (_overSince < 0f ? Time.unscaledTime : _overSince) : -1f;
 
+            _helping &= _driver.OnTitle || _driver.Paused;
             Show(WantedScreen(run), run);
             _hud.style.display = _driver.OnTitle ? DisplayStyle.None : DisplayStyle.Flex;
             if (_driver.OnTitle) return;
@@ -90,6 +99,7 @@ namespace RadishRampage
 
         private VisualElement WantedScreen(Run run)
         {
+            if (_helping) return _help;
             if (_driver.OnTitle) return _title;
             if (_driver.Paused) return _paused;
             switch (run.Phase)
@@ -113,6 +123,7 @@ namespace RadishRampage
             if (screen == _cards) DealCards(run);
             if (screen == _over) SumUp(run);
             if (screen == _title) SetTitle(run);
+            if (screen == _help) ShowSwitches();
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
@@ -127,6 +138,27 @@ namespace RadishRampage
             resume.text = $"Carry on  {Clock(run.Clock)}";
             play.text = waiting ? "New run" : "Play";
             play.EnableInClassList("quiet-button", waiting);
+        }
+
+        private void Switch(Assists assist)
+        {
+            _driver.Assists ^= assist;
+            ShowSwitches();
+        }
+
+        private void ShowSwitches()
+        {
+            ShowSwitch("more-hearts", $"{_driver.Content.Tuning.AssistHearts} more hearts", Assists.ExtraHearts);
+            ShowSwitch("slower", "Slower vegetables", Assists.SlowerEnemies);
+            ShowSwitch("jump-for-me", "Jump the rings for me", Assists.AutoJump);
+        }
+
+        private void ShowSwitch(string name, string label, Assists assist)
+        {
+            bool on = (_driver.Assists & assist) != 0;
+            var button = _root.Q<Button>(name);
+            button.text = $"{label}:  {(on ? "On" : "Off")}";
+            button.EnableInClassList("quiet-button", !on);
         }
 
         private void DealCards(Run run)

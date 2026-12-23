@@ -1,4 +1,5 @@
 using System;
+using RadishRampage.Rules;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace RadishRampage
         [SerializeField] private FollowCamera _camera;
 
         private Run _run;
+        private Settings _settings;
         private float _savedAt;
 
         public Run Run => _run;
@@ -50,6 +52,7 @@ namespace RadishRampage
 
         private void Awake()
         {
+            _settings = Settings.Load();
             Run saved = SavedRun.Load(_content);
             if (saved != null) Use(saved);
             else NewRun(Run.FullLength);
@@ -94,16 +97,28 @@ namespace RadishRampage
             OnTitle = Paused = false;
         }
 
+        /// <summary>The help the player has asked for. A change is kept, and counts at once.</summary>
+        public Assists Assists
+        {
+            get => _settings.Assists;
+            set
+            {
+                _settings.Assists = _run.Assists = value;
+                _settings.Save();
+            }
+        }
+
         private void NewRun(float length)
         {
             SavedRun.Delete();
-            Use(new Run(_content, (ulong)DateTime.UtcNow.Ticks, length));
+            Use(new Run(_content, (ulong)DateTime.UtcNow.Ticks, length, _settings.Assists));
         }
 
         private void Use(Run run)
         {
             Run last = _run;
             _run = run;
+            _run.Assists = _settings.Assists;
             _savedAt = run.Clock;
             _world.Show(run.Map.Ground);
             last?.Dispose();

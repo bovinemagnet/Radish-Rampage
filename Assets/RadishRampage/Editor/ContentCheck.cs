@@ -80,6 +80,7 @@ namespace RadishRampage.EditorTools
 
             RunTuning rules = content.Tuning;
             Need(rules.GrazeSeconds > 0f && rules.MostDroppings > 0 && rules.DroppingBlast > 0f && rules.DroppingDamage > 0f, content, "needs graze seconds, most droppings, blast and damage above 0");
+            Need(rules.AssistHearts > 0 && rules.AssistEnemyPace > 0f && rules.AssistEnemyPace < 1f, content, "needs assist hearts above 0, and an assist enemy pace between 0 and 1");
 
             Need(content.Boss != null, content, "has no boss");
             if (content.Boss != null)

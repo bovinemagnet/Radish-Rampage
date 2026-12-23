@@ -2,6 +2,7 @@
 using System.Collections;
 using System.IO;
 using NUnit.Framework;
+using RadishRampage.Rules;
 using Unity.Mathematics;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -39,6 +40,7 @@ namespace RadishRampage.Tests
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
             SavedRun.Delete();
+            Directory.Delete(SavedRun.Folder, true);
             SavedRun.Folder = null;
         }
 
@@ -181,6 +183,42 @@ namespace RadishRampage.Tests
             // Straight to a fresh start, with no warning to the game.
             yield return Load("Run");
             Assert.Less(clock - Object.FindAnyObjectByType<RunDriver>().Run.Clock, 5.5f);
+        }
+
+        [UnityTest]
+        public IEnumerator G9_HelpCountsAtOnceAndIsRemembered()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            int hearts = driver.Run.MaxHearts;
+            yield return null;
+            driver.Pause();
+            yield return Submit("paused-help");
+            yield return Submit("more-hearts");
+            Assert.Greater(driver.Run.MaxHearts, hearts);
+            yield return Submit("help-done");
+            Assert.IsTrue(driver.Paused);
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            Assert.AreEqual(Assists.ExtraHearts, driver.Assists);
+            driver.Play(Run.FullLength);
+            Assert.Greater(driver.Run.Hearts, hearts);
+        }
+
+        // Sent straight to the button: menus ignore devices while the editor is in the background.
+        private static IEnumerator Submit(string name)
+        {
+            var button = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Button>(name);
+            Assert.IsNotNull(button, name);
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+            yield return null;
+            yield return null;
         }
 
         private IEnumerator Press(GamepadButton button)

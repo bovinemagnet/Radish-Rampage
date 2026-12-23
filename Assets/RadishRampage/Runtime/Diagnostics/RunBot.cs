@@ -22,12 +22,15 @@ namespace RadishRampage
         private int _aimedAt = -1;
         private float2 _toGoal;
         private int _press;
+        private float _lookedAt = float.MinValue;
 
         /// <summary>When to walk into the boss gate, in seconds.</summary>
         public float SeekGateAt = float.MaxValue;
         public bool UsesButtons = true;
         /// <summary>Stops to graze whenever nobody is near.</summary>
         public bool Grazes;
+        /// <summary>How long it sticks with a direction before looking again. Small children need a moment.</summary>
+        public float ReactionSeconds;
 
         /// <summary>What hurt Radish, in order: a letter for the nearest enemy's name, or B for the boss.</summary>
         public string Hurts { get; private set; } = "";
@@ -86,6 +89,8 @@ namespace RadishRampage
 
         public RunInput Think()
         {
+            if (_run.Clock - _lookedAt < ReactionSeconds) return new RunInput { Move = _heading };
+            _lookedAt = _run.Clock;
             float2 radish = _run.Radish.Position.xz;
             _toGoal = TowardsGoal(radish);
             float bestScore = float.MinValue;

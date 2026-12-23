@@ -90,6 +90,16 @@
     border-color: rgb(54, 84, 48);
 }
 
+.short-button {
+    min-width: 150px;
+}
+
+.switch {
+    width: 640px;
+    height: 84px;
+    margin: 6px 0;
+}
+
 .big-button:focus {
     border-color: rgb(255, 224, 130);
 }

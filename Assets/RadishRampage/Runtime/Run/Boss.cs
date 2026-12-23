@@ -134,6 +134,16 @@ namespace RadishRampage
             return SpreadRing(radish, radishAir, dt) || touched;
         }
 
+        /// <summary>True when the ring is about to reach Radish.</summary>
+        public bool RingArrivesWithin(float seconds, float2 radish, float2 velocity, float pace)
+        {
+            if (RingRadius <= 0f || _ringSpent) return false;
+            float2 outwards = radish - RingCentre;
+            float gap = math.length(outwards) - RingRadius - RingThickness;
+            float closing = _stats.RingSpeed * pace - math.dot(velocity, math.normalizesafe(outwards));
+            return gap > -RingThickness && gap < closing * seconds;
+        }
+
         private bool SpreadRing(float2 radish, float radishAir, float dt)
         {
             if (RingRadius <= 0f) return false;

@@ -127,6 +127,12 @@ namespace RadishRampage
             state.TwistUsed = true;
         }
 
+        /// <summary>A binky that nobody pressed the button for. Does nothing in the air.</summary>
+        public static void Hop(ref RabbitState state, in RabbitTuning tuning)
+        {
+            if (state.Grounded) Binky(ref state, tuning);
+        }
+
         /// <summary>Topples Radish off somewhere she may not stay. Her button does nothing until she lands.</summary>
         public static void Tumble(ref RabbitState state, float2 towards)
         {

@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using RadishRampage.EditorTools;
+using RadishRampage.Rules;
 using Unity.Mathematics;
 using UnityEditor;
 using Object = UnityEngine.Object;
@@ -63,16 +65,11 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void G14_GrazingAllDayStillLoses([Values(1, 2, 3)] int seed)
+        public void G14_GrazingAllDayStillLoses()
         {
-            using var run = new Run(_content, (ulong)seed, Run.FullLength);
-            while (run.Phase != RunPhase.Over && run.Clock < Run.FullLength)
-            {
-                if (run.Phase == RunPhase.Choosing) run.Choose(0);
-                run.Step(default, RunBot.Dt);
-            }
-            TestContext.WriteLine($"seed {seed}: stood still for {run.Clock:0} s, {run.Defeats} splats");
-            Assert.AreEqual(RunPhase.Over, run.Phase);
+            List<float> lasted = StandStill(_content, 30, Assists.None);
+            Assert.Less(lasted[lasted.Count / 2], 60f, "seconds, for the middle run");
+            Assert.Less(lasted[lasted.Count - 1], 240f, "seconds, for the luckiest run");
         }
 
         [Test]
@@ -87,6 +84,25 @@ namespace RadishRampage.Tests
             }, 900f);
             TestContext.WriteLine($"seed {seed}: grazed and ran for {run.Clock:0} s, {run.Defeats} splats, {run.DroppingsMade} droppings, damage {run.DroppingDamage:0} against {run.DamageBy(0):0} from the first weapon");
             Assert.AreEqual(RunPhase.Over, run.Phase);
+        }
+
+        /// <summary>How long Radish lasts on each seed without ever moving, shortest first.</summary>
+        internal static List<float> StandStill(RunContent content, int seeds, Assists assists)
+        {
+            var lasted = new List<float>();
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                using var run = new Run(content, (ulong)seed, Run.FullLength, assists);
+                while (run.Phase != RunPhase.Over && run.Clock < 900f)
+                {
+                    if (run.Phase == RunPhase.Choosing) run.Choose(0);
+                    run.Step(default, RunBot.Dt);
+                }
+                lasted.Add(run.Clock);
+            }
+            lasted.Sort();
+            TestContext.WriteLine($"stood still for {string.Join(", ", lasted.ConvertAll(seconds => seconds.ToString("0")))} s");
+            return lasted;
         }
 
         private static void PlayTo(Run run, float clock, float2 move)

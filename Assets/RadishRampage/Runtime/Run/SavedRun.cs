@@ -45,7 +45,7 @@ namespace RadishRampage
             return SaveFile.TryRead(FilePath, out byte[] data) ? Run.Load(content, data) : null;
         }
 
-        private static void TryWrite(string path, byte[] data)
+        internal static void TryWrite(string path, byte[] data)
         {
             try
             {
@@ -54,7 +54,7 @@ namespace RadishRampage
             catch (IOException problem)
             {
                 // A full phone should not stop the game.
-                Debug.LogWarning($"The run could not be saved: {problem.Message}");
+                Debug.LogWarning($"{Path.GetFileName(path)} could not be saved: {problem.Message}");
             }
         }
     }
