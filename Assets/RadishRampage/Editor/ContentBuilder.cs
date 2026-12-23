@@ -278,6 +278,12 @@ namespace RadishRampage.EditorTools
                 content.Map.Bosses = bosses;
                 EditorUtility.SetDirty(content.Map);
             }
+            if (content.Map.Enemies == null || content.Map.Enemies.Length == 0)
+            {
+                content.Map.Enemies = enemies;
+                EditorUtility.SetDirty(content.Map);
+            }
+            content.FullGameMaps ??= Array.Empty<MapData>();
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
             return content;

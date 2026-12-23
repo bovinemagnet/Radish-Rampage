@@ -148,19 +148,25 @@ namespace RadishRampage
         private readonly (int weapon, int charm)[] _recipes;
         // Cards are picked between steps, so what comes of them is told in the next one.
         private RunEvents _news;
+        // The vegetables of this map, as places in the run content's list.
+        private readonly int[] _growsHere;
         private float _spawnDebt;
         private int _nextToCheck;
 
         /// <param name="open">What may be offered. The whole free game, when nothing is given.</param>
-        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None, ItemSet? open = null)
+        /// <param name="map">Where to play. The map that everybody has, when nothing is given.</param>
+        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None, ItemSet? open = null, MapData map = null)
         {
             _content = content;
             _assists = assists;
             Tunnels = content.Tuning.Tunnels;
             Open = open ?? Burrow.FreeItems(content);
-            BossData[] bosses = Array.FindAll(content.Map.Bosses, boss => Open.FullGame || !boss.FullGame);
+            MapKind = map != null ? map : content.Map;
+            // By title, so that a copy of a vegetable with other numbers still grows here.
+            _growsHere = Array.ConvertAll(MapKind.Enemies, grown => Array.FindIndex(content.Enemies, enemy => enemy.Title == grown.Title));
+            BossData[] bosses = Array.FindAll(MapKind.Bosses, boss => Open.FullGame || !boss.FullGame);
             BossKind = bosses[new SeededRandom(seed, BossStream).NextInt(bosses.Length)];
-            Map = new GardenMap(content.Map.Lay(seed));
+            Map = new GardenMap(MapKind.Lay(seed));
             _ground = Map.Ground;
             _chestsOpened = new bool[Map.Chests.Length];
             _shrineCharge = new float[Map.Shrines.Length];
@@ -204,6 +210,9 @@ namespace RadishRampage
         public int Defeats { get; private set; }
         /// <summary>Who is behind the gate. The seed decides.</summary>
         public BossData BossKind { get; private set; }
+
+        /// <summary>Which map this is.</summary>
+        public MapData MapKind { get; }
         /// <summary>Whoever was behind the gate, once it is open.</summary>
         public Boss Boss { get; private set; }
         public bool BossBeaten { get; private set; }
@@ -895,17 +904,17 @@ namespace RadishRampage
         {
             float progress = math.min(1f, Clock / Length);
             int total = 0;
-            foreach (EnemyData enemy in _content.Enemies)
-                if (progress >= enemy.FirstSeen) total += enemy.Weight;
+            foreach (int kind in _growsHere)
+                if (progress >= _content.Enemies[kind].FirstSeen) total += _content.Enemies[kind].Weight;
 
             int roll = _spawns.NextInt(total);
-            for (int kind = 0; kind < _content.Enemies.Length; kind++)
+            foreach (int kind in _growsHere)
             {
                 if (progress < _content.Enemies[kind].FirstSeen) continue;
                 roll -= _content.Enemies[kind].Weight;
                 if (roll < 0) return kind;
             }
-            return 0;
+            return _growsHere[0];
         }
 
         private bool TryFindSpawn(out float2 place)

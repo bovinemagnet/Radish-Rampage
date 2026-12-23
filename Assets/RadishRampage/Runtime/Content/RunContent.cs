@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using RadishRampage.Rules;
 using UnityEngine;
 
@@ -74,10 +76,13 @@ namespace RadishRampage
         public WeaponData[] Weapons;
         public CharmData[] Charms;
         [Tooltip("What a weapon at its best turns into when Radish has the right charm.")] public RecipeData[] Recipes;
-        public EnemyData[] Enemies;
-        public MapData Map;
+        [Tooltip("Every vegetable in the game. A map says which of them grow on it.")] public EnemyData[] Enemies;
+        [Tooltip("The map that everybody has.")] public MapData Map;
+        [Tooltip("The maps that come with the full game.")] public MapData[] FullGameMaps;
         [Tooltip("Who can be played. Add new ones at the end, because a player's choice is kept by number.")] public BunnyData[] Bunnies;
         public RabbitTuning Rabbit = RabbitTuning.Default;
         public RunTuning Tuning = RunTuning.Default;
+
+        public IEnumerable<MapData> Maps => FullGameMaps.Prepend(Map);
     }
 }

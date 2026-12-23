@@ -45,7 +45,8 @@ namespace RadishRampage.EditorTools
             Need(content.Weapons.Length > 0, content, "needs a starter weapon");
             Need(content.Weapons.Length <= ItemSet.MostOfAKind && content.Charms.Length <= ItemSet.MostOfAKind, content, $"has more than {ItemSet.MostOfAKind} weapons or charms");
             if (content.Weapons.Length > 0 && content.Weapons[0] != null) Need(content.Weapons[0].Price == 0 && !content.Weapons[0].FullGame, content.Weapons[0], "is the starter weapon, so it must be free");
-            Need(content.Enemies.Any(e => e != null && e.FirstSeen <= 0f && e.Weight > 0), content, "needs an enemy that appears from the start");
+            foreach (IGrouping<string, EnemyData> same in content.Enemies.Where(e => e != null).GroupBy(e => e.Title))
+                Need(same.Count() == 1, content, $"has {same.Count()} vegetables called {same.Key}");
 
             foreach (WeaponData w in content.Weapons)
             {
@@ -108,16 +109,9 @@ namespace RadishRampage.EditorTools
                 if (e != null && e.Stats.Trick == EnemyTrick.Roll) Need(e.Stats.RollGain > 0f, e, "rolls, so it needs a roll gain above 0");
 
             Need(content.Map != null, content, "has no map");
-            if (content.Map != null)
-            {
-                Named(content.Map, content.Map.Title, "-");
-                CheckPiece(content.Map.Start, true);
-                Need(content.Map.Pieces.Length > 0, content.Map, "needs at least one piece");
-                foreach (MapPieceData piece in content.Map.Pieces) CheckPiece(piece, false);
-                Need(content.Map.Bosses.Length > 0 && content.Map.Bosses.All(boss => boss != null) && !content.Map.Bosses[0].FullGame, content.Map, "needs a boss, and the first must be in the free game");
-                foreach (BossData boss in content.Map.Bosses)
-                    if (boss != null) CheckBoss(boss);
-            }
+            foreach (MapData map in content.Maps)
+                if (map != null) CheckMap(map);
+            Need(content.FullGameMaps.All(map => map != null), content, "has an empty map slot");
 
             Need(content.Bunnies.Length > 0, content, "needs a bunny to play as");
             foreach (BunnyData b in content.Bunnies)
@@ -142,6 +136,19 @@ namespace RadishRampage.EditorTools
 
             return problems;
 
+            void CheckMap(MapData map)
+            {
+                Named(map, map.Title, "-");
+                Need(map.Enemies.Length > 0 && map.Enemies.All(grown => grown != null && content.Enemies.Any(e => e != null && e.Title == grown.Title)), map, "grows something that is not a vegetable in the run content");
+                Need(content.Enemies.Any(e => e != null && e.FirstSeen <= 0f && e.Weight > 0 && map.Enemies.Any(grown => grown != null && grown.Title == e.Title)), map, "needs a vegetable that appears from the start");
+                CheckPiece(map, map.Start, true);
+                Need(map.Pieces.Length > 0, map, "needs at least one piece");
+                foreach (MapPieceData piece in map.Pieces) CheckPiece(map, piece, false);
+                Need(map.Bosses.Length > 0 && map.Bosses.All(boss => boss != null) && !map.Bosses[0].FullGame, map, "needs a boss, and the first must be for everybody who can play here");
+                foreach (BossData boss in map.Bosses)
+                    if (boss != null) CheckBoss(boss);
+            }
+
             void CheckBoss(BossData boss)
             {
                 Named(boss, boss.Title, "-");
@@ -163,18 +170,18 @@ namespace RadishRampage.EditorTools
                 }
             }
 
-            void CheckPiece(MapPieceData piece, bool isStart)
+            void CheckPiece(MapData map, MapPieceData piece, bool isStart)
             {
-                Need(piece != null, content.Map, "has an empty piece slot");
+                Need(piece != null, map, "has an empty piece slot");
                 if (piece == null) return;
                 if (!MapPiece.TryRead(piece.Drawing, isStart, out MapPiece read, out string problem)) Need(false, piece, problem);
-                else if (!isStart) CheckMarks(piece, read);
+                else if (!isStart) CheckMarks(map, piece, read);
             }
 
             // The drawing may join up on paper and still be too steep once the ground is smoothed.
-            void CheckMarks(MapPieceData piece, MapPiece read)
+            void CheckMarks(MapData kind, MapPieceData piece, MapPiece read)
             {
-                if (content.Map.Start == null || !MapPiece.TryRead(content.Map.Start.Drawing, true, out MapPiece start, out _)) return;
+                if (kind.Start == null || !MapPiece.TryRead(kind.Start.Drawing, true, out MapPiece start, out _)) return;
                 var steep = new SortedSet<char>();
                 for (ulong seed = 0; seed < 6; seed++)
                 {

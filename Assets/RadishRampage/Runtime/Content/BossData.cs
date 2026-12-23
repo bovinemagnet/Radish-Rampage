@@ -49,7 +49,7 @@ namespace RadishRampage
         public string Title;
         [Tooltip("Said when it wakes. It should hint at how to dodge.")] public string Hello;
         [Tooltip("Said on the last screen when it is beaten.")] public string Ending;
-        [Tooltip("Only behind the gate for players who have the full game.")] public bool FullGame;
+        [Tooltip("Only behind the gate for players who have the full game. Not needed on a map that comes with it.")] public bool FullGame;
         [Tooltip("One metre in radius, looking along +Z.")] public Mesh Mesh;
         [Tooltip("Two steps, shown in turn as it goes. Empty for something that rolls.")] public Mesh[] Steps;
         [Tooltip("How it lies when it has had enough. Empty for a vegetable, which bursts into salad.")] public Mesh Nap;

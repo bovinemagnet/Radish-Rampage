@@ -115,6 +115,8 @@ namespace RadishRampage.Tests
             parsnip.FirstSeen = 0f;
             parsnip.Weight = 10;
             bigger.Enemies = _content.Enemies.Append(parsnip).ToArray();
+            bigger.Map = Object.Instantiate(_content.Map);
+            bigger.Map.Enemies = _content.Map.Enemies.Append(parsnip).ToArray();
             // The two things a new vegetable needs are its file and its noise.
             string[] problems = ContentCheck.Problems(bigger).ToArray();
             Assert.AreEqual(1, problems.Length, string.Join("\n", problems));

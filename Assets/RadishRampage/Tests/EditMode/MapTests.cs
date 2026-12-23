@@ -108,6 +108,56 @@ namespace RadishRampage.Tests
             return false;
         }
 
+        /// <summary>The real content with a second map, which has fewer pieces and grows only leeks.</summary>
+        private static RunContent WithLeekPatch(out MapData patch)
+        {
+            RunContent content = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath));
+            content.Enemies = System.Array.ConvertAll(content.Enemies, UnityEngine.Object.Instantiate);
+            EnemyData leek = content.Enemies.Single(enemy => enemy.Title == "Leek");
+            leek.FirstSeen = 0f;
+            patch = UnityEngine.Object.Instantiate(content.Map);
+            patch.Title = "The Leek Patch";
+            patch.Pieces = content.Map.Pieces.Take(4).ToArray();
+            patch.Enemies = new[] { leek };
+            content.FullGameMaps = new[] { patch };
+            return content;
+        }
+
+        [Test]
+        public void OnlyWhatGrowsOnAMapComesOutOfIt()
+        {
+            RunContent content = WithLeekPatch(out MapData patch);
+            int leek = System.Array.FindIndex(content.Enemies, enemy => enemy.Title == "Leek");
+            using var home = new Run(content, 3, Run.FullLength);
+            Assert.AreSame(content.Map, home.MapKind, "nobody asked for another map");
+            using var away = new Run(content, 3, Run.FullLength, Assists.None, Burrow.EveryItem(content), patch);
+            Assert.AreSame(patch, away.MapKind);
+            Assert.AreNotEqual(home.Map.Fingerprint, away.Map.Fingerprint);
+
+            using var bot = new RunBot(away);
+            bot.PlayUntil(() => away.Clock > 20f, 30f);
+            Assert.Greater(away.Swarm.Count, 0);
+            for (int i = 0; i < away.Swarm.Count; i++) Assert.AreEqual(leek, away.Swarm.Kinds[i]);
+        }
+
+        [Test]
+        public void ASavedRunGoesBackToItsOwnMap()
+        {
+            RunContent content = WithLeekPatch(out MapData patch);
+            foreach (MapData map in content.Maps)
+            {
+                using var run = new Run(content, 5, Run.FullLength, Assists.None, Burrow.EveryItem(content), map);
+                using Run back = Run.Load(content, run.Save());
+                Assert.AreSame(map, back.MapKind);
+                Assert.AreSame(run.BossKind, back.BossKind);
+            }
+
+            using var gone = new Run(content, 5, Run.FullLength, Assists.None, Burrow.EveryItem(content), patch);
+            byte[] saved = gone.Save();
+            content.FullGameMaps = new MapData[0];
+            Assert.IsNull(Run.Load(content, saved), "its map is no longer in the game");
+        }
+
         [Test]
         public void G5_G7_EverythingCanBeReachedOnAThousandGeneratedMaps()
         {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using RadishRampage.Rules;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -90,7 +91,14 @@ namespace RadishRampage
             using var from = new BinaryReader(new MemoryStream(data));
             if (from.ReadInt32() != SaveVersion) return null;
 
-            var run = new Run(content, from.ReadUInt64(), from.ReadSingle());
+            ulong seed = from.ReadUInt64();
+            float length = from.ReadSingle();
+            // The garden itself says which map it is, because no two maps lay a seed out alike.
+            ulong garden = from.ReadUInt64();
+            MapData map = content.Maps.FirstOrDefault(kind => kind.Lay(seed).Fingerprint() == garden);
+            if (map == null) return null;
+
+            var run = new Run(content, seed, length, map: map);
             if (run.TryRestore(from)) return run;
             run.Dispose();
             return null;
@@ -98,8 +106,6 @@ namespace RadishRampage
 
         private bool TryRestore(BinaryReader from)
         {
-            if (from.ReadUInt64() != Map.Fingerprint) return false;
-
             Open = ReadOpen(from, ReadOpen(from, new ItemSet(), ItemKind.Weapon, _content.Weapons), ItemKind.Charm, _content.Charms);
             var loadout = new Loadout();
             if (!TryReadItems(from, loadout, ItemKind.Weapon, _content.Weapons) || !TryReadItems(from, loadout, ItemKind.Charm, _content.Charms)) return false;
@@ -155,12 +161,12 @@ namespace RadishRampage
             // Runs put away before tunnels were counted stop here.
             if (from.BaseStream.Position < from.BaseStream.Length) TunnelsDug = from.ReadInt32();
             // And runs from when there was only one boss stop here.
-            BossKind = _content.Map.Bosses[0];
+            BossKind = MapKind.Bosses[0];
             if (from.BaseStream.Position < from.BaseStream.Length)
             {
-                int kind = IndexOf(_content.Map.Bosses, from.ReadString());
+                int kind = IndexOf(MapKind.Bosses, from.ReadString());
                 if (kind < 0) return false;
-                BossKind = _content.Map.Bosses[kind];
+                BossKind = MapKind.Bosses[kind];
                 if (from.ReadBoolean()) Open = Open.WithFullGame();
             }
             if (gateOpen)

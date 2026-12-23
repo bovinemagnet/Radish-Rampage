@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RadishRampage
 {
@@ -46,7 +47,7 @@ namespace RadishRampage
                 if (recipe != null) yield return recipe.Title;
             foreach (EnemyData enemy in content.Enemies)
                 if (enemy != null) yield return enemy.Title;
-            foreach (BossData boss in content.Map.Bosses)
+            foreach (BossData boss in content.Maps.SelectMany(map => map.Bosses))
                 if (boss != null) yield return boss.Title;
         }
     }

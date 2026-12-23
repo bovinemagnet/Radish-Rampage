@@ -11,7 +11,8 @@ namespace RadishRampage
         public string Title;
         public MapPieceData Start;
         public MapPieceData[] Pieces;
-        [Tooltip("Who may be behind the gate. The seed picks one. The first must be in the free game.")] public BossData[] Bosses;
+        [Tooltip("What grows here, out of the vegetables in the run content.")] public EnemyData[] Enemies;
+        [Tooltip("Who may be behind the gate. The seed picks one. The first must be for everybody who can play this map.")] public BossData[] Bosses;
 
         public MapLayout Lay(ulong seed)
         {
