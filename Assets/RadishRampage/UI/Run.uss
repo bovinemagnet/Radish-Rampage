@@ -21,11 +21,11 @@
 .title-screen {
     align-items: center;
     justify-content: flex-start;
-    padding-top: 90px;
+    padding-top: 112px;
 }
 
 .game-title {
-    font-size: 104px;
+    font-size: 96px;
     -unity-font-style: bold;
     color: rgb(255, 247, 226);
     -unity-text-outline-width: 5px;
@@ -151,6 +151,67 @@
     top: 20px;
     right: 30px;
     margin: 0;
+}
+
+.corner-left {
+    right: auto;
+    left: 30px;
+}
+
+/* The family seed */
+.slots {
+    flex-direction: row;
+    margin: 4px 0 12px 0;
+}
+
+.slot {
+    width: 230px;
+    height: 62px;
+    margin: 0 8px;
+    padding: 0;
+    border-width: 4px;
+    border-color: rgba(255, 247, 226, 0.45);
+    border-radius: 20px;
+    -unity-text-align: middle-center;
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: rgb(70, 44, 30);
+}
+
+.slot-full {
+    border-color: rgb(255, 201, 60);
+    background-color: rgb(255, 224, 130);
+}
+
+.words {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 1080px;
+    margin-bottom: 8px;
+}
+
+.word {
+    width: 200px;
+    height: 72px;
+    margin: 4px 7px;
+    padding: 0;
+    border-width: 0;
+    border-bottom-width: 6px;
+    border-color: rgb(196, 170, 120);
+    border-radius: 20px;
+    background-color: rgb(255, 247, 226);
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(70, 44, 30);
+}
+
+.word:focus {
+    border-color: rgb(214, 66, 112);
+}
+
+.word:active {
+    background-color: rgb(255, 224, 130);
 }
 
 /* Clover, and what it buys */

@@ -273,6 +273,29 @@ namespace RadishRampage.Tests
             Assert.IsTrue(driver.Run.Open.Has(next.Kind, next.Id));
         }
 
+        [UnityTest]
+        public IEnumerator G10_FourWordsPlayTheSameGardenAgainAndAgain()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            yield return Submit("title-family");
+            foreach (string word in new[] { "Moon", "Duck", "Teapot", "Egg" }) yield return Submit(word);
+            yield return Submit("seed-undo");
+            yield return Submit("Sock");
+            yield return Submit("seed-play");
+
+            Assert.IsFalse(driver.OnTitle);
+            Assert.AreEqual("Moon Duck Teapot Sock", FamilySeed.Say(driver.Run.Seed));
+            foreach (ShelfItem item in Burrow.Shelf(driver.Content)) Assert.IsTrue(driver.Run.Open.Has(item.Kind, item.Id), $"{item.Key}, though it was never bought");
+
+            ulong map = driver.Run.Map.Fingerprint;
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            yield return Submit("again");
+            Assert.AreEqual(map, driver.Run.Map.Fingerprint);
+            Assert.AreEqual(RunPhase.Playing, driver.Run.Phase);
+        }
+
         // Sent straight to the button: menus ignore devices while the editor is in the background.
         private static IEnumerator Submit(string name)
         {

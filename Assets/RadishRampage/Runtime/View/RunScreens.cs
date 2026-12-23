@@ -22,13 +22,13 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help, _burrow;
+        private VisualElement _hud, _cards, _title, _paused, _won, _over, _help, _burrow, _family;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private VisualElement _showing;
-        private bool _helping;
-        private bool _inBurrow;
+        // Help, the Burrow or the family seed, opened from another menu.
+        private VisualElement _opened;
         private Offer[] _shownOffers;
         private float _shownSince;
         private float _overSince = -1f;
@@ -48,6 +48,7 @@ namespace RadishRampage
             _over = _root.Q("over");
             _help = _root.Q("help");
             _burrow = _root.Q("burrow");
+            _family = _root.Q("family");
             _hearts = _root.Q("hearts");
             _items = _root.Q("items");
             _cardRow = _root.Q("card-row");
@@ -74,14 +75,17 @@ namespace RadishRampage
             OnClick("give-up", _driver.GoToTitle);
             OnClick("stay", () => _driver.Run.StayForStampede());
             OnClick("go-home", () => _driver.Run.GoHome());
-            OnClick("again", () => _driver.Play(_driver.Run.Length));
+            OnClick("again", _driver.PlayAgain);
             OnClick("home", _driver.GoToTitle);
-            OnClick("title-help", () => _helping = true);
-            OnClick("paused-help", () => _helping = true);
-            OnClick("help-done", () => _helping = false);
-            OnClick("title-burrow", () => _inBurrow = true);
-            OnClick("over-burrow", () => _inBurrow = true);
-            OnClick("burrow-done", () => _inBurrow = false);
+            OnClick("title-help", () => _opened = _help);
+            OnClick("paused-help", () => _opened = _help);
+            OnClick("help-done", () => _opened = null);
+            OnClick("title-burrow", () => _opened = _burrow);
+            OnClick("over-burrow", () => _opened = _burrow);
+            OnClick("burrow-done", () => _opened = null);
+            OnClick("title-family", () => _opened = _family);
+            OnClick("seed-back", () => _opened = null);
+            new FamilySeedScreen(_family, _driver.PlayFamily);
             OnClick("more-hearts", () => Switch(Assists.ExtraHearts));
             OnClick("slower", () => Switch(Assists.SlowerEnemies));
             OnClick("jump-for-me", () => Switch(Assists.AutoJump));
@@ -94,10 +98,9 @@ namespace RadishRampage
             Run run = _driver.Run;
             _overSince = !_driver.OnTitle && run.Phase == RunPhase.Over ? (_overSince < 0f ? Time.unscaledTime : _overSince) : -1f;
 
-            _helping &= _driver.OnTitle || _driver.Paused;
-            _inBurrow &= _driver.OnTitle || run.Phase == RunPhase.Over;
+            if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle || _inBurrow ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _opened == _burrow ? DisplayStyle.None : DisplayStyle.Flex;
             if (_driver.OnTitle) return;
 
             UpdateHud(run);
@@ -107,8 +110,7 @@ namespace RadishRampage
 
         private VisualElement WantedScreen(Run run)
         {
-            if (_helping) return _help;
-            if (_inBurrow) return _burrow;
+            if (_opened != null) return _opened;
             if (_driver.OnTitle) return _title;
             if (_driver.Paused) return _paused;
             switch (run.Phase)
@@ -131,12 +133,21 @@ namespace RadishRampage
             if (screen == null) return;
             if (screen == _cards) DealCards(run);
             if (screen == _over) SumUp(run);
+            if (screen == _over) SaySeed("over-seed", run);
+            if (screen == _paused) SaySeed("paused-seed", run);
             if (screen == _title) SetTitle(run);
             if (screen == _help) ShowSwitches();
             if (screen == _burrow) FillShelf("Tap something to see what it does");
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
+        }
+
+        private void SaySeed(string label, Run run)
+        {
+            bool family = FamilySeed.Is(run.Seed);
+            _root.Q(label).style.display = family ? DisplayStyle.Flex : DisplayStyle.None;
+            if (family) _root.Q<Label>(label).text = $"Family seed:  {FamilySeed.Say(run.Seed)}";
         }
 
         private void SetTitle(Run run)

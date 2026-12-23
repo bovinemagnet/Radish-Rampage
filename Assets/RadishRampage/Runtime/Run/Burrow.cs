@@ -63,6 +63,9 @@ namespace RadishRampage
             return set;
         }
 
+        /// <summary>What a run from a family seed may offer: the same on every phone, whatever has been bought there.</summary>
+        public static ItemSet FamilyItems(RunContent content) => ItemSet.FirstOf(content.Weapons.Length, content.Charms.Length);
+
         /// <summary>The cheapest thing still to be had. False when the shelf is bare.</summary>
         public bool TryFindNext(RunContent content, out ShelfItem next)
         {

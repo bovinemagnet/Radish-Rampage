@@ -17,6 +17,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Weapons and charms | The free game's full set of five and five. New here: Acorn Sling, Dandelion Puff, Lucky Foot and Big Ears |
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
+| Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
 | Closest unlock (half of G12) | The end of a run says what it paid and how much more the next thing needs |
 
 **Still to do in this milestone:** dropping in a sound file, and sliders for the numbers while playing.
@@ -56,6 +57,14 @@ The arrows appear once there is more than one bunny.
 - The price is a number on each weapon's or charm's data file. 0 means Radish has it from the start.
 - Something bought while a run is waiting on the title screen joins in from the next run.
 - Starting a new run over a waiting one still pays for what was played of it.
+
+## Family seed
+
+- There are 20 words, each starting with a different letter, so a child who is just starting to read can match them. That makes 160,000 gardens.
+- **The words and their order must never change**, or every seed a family has written down leads somewhere else. A test checks the first letters.
+- Everything in the free game is on offer in these runs, bought or not. Otherwise two phones would be dealt different cards.
+- The cards match for as long as both players choose the same ones. Each phone needs the same version of the game.
+- *Again!* plays the same garden once more. The words are on the pause screen and at the end of the run.
 
 ## Choices
 

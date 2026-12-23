@@ -74,6 +74,25 @@ namespace RadishRampage
         public void Play(float length)
         {
             NewRun(length);
+            SetOff();
+        }
+
+        /// <summary>Plays the run that belongs to a family seed.</summary>
+        public void PlayFamily(ulong seed)
+        {
+            NewRun(Run.FullLength, seed, Burrow.FamilyItems(_content));
+            SetOff();
+        }
+
+        /// <summary>Another go. A family seed gives the same garden again, so two players can compare.</summary>
+        public void PlayAgain()
+        {
+            if (FamilySeed.Is(_run.Seed)) PlayFamily(_run.Seed);
+            else Play(_run.Length);
+        }
+
+        private void SetOff()
+        {
             OnTitle = Paused = false;
             _camera.Restart();
             RunStarted?.Invoke();
@@ -120,12 +139,14 @@ namespace RadishRampage
             _settings.Save();
         }
 
-        private void NewRun(float length)
+        private void NewRun(float length) => NewRun(length, (ulong)DateTime.UtcNow.Ticks, _burrow.Open(_content));
+
+        private void NewRun(float length, ulong seed, ItemSet open)
         {
             // A run left waiting still pays for what was played of it.
             if (_run != null && _run.Phase != RunPhase.Over) _burrow.Bank(_run.Clover);
             SavedRun.Delete();
-            Use(new Run(_content, (ulong)DateTime.UtcNow.Ticks, length, _settings.Assists, _burrow.Open(_content)));
+            Use(new Run(_content, seed, length, _settings.Assists, open));
         }
 
         private void Use(Run run)

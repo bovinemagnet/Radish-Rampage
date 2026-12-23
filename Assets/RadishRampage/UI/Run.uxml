@@ -41,6 +41,7 @@
             <ui:Button name="title-burrow" class="big-button quiet-button short-button" text="Burrow" />
         </ui:VisualElement>
         <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Stop to graze" />
+        <ui:Button name="title-family" class="big-button quiet-button corner-button corner-left" text="Family seed" />
         <ui:Button name="title-help" class="big-button quiet-button short-button corner-button" text="Help" />
         <ui:VisualElement name="picker" class="picker" picking-mode="Ignore">
             <ui:Button name="bunny-before" class="big-button quiet-button picker-button picker-before" />
@@ -51,6 +52,7 @@
 
     <ui:VisualElement name="paused" class="layer overlay hidden">
         <ui:Label class="heading" text="Having a little rest" />
+        <ui:Label name="paused-seed" class="hint" />
         <ui:VisualElement class="button-row">
             <ui:Button name="carry-on" class="big-button" text="Carry on" />
             <ui:Button name="paused-help" class="big-button quiet-button short-button" text="Help" />
@@ -80,6 +82,19 @@
         <ui:Button name="burrow-done" class="big-button" text="Done" />
     </ui:VisualElement>
 
+    <ui:VisualElement name="family" class="layer overlay hidden">
+        <ui:Label class="heading" text="Family seed" />
+        <ui:Label class="hint" text="Pick the same four words on two phones to play the same garden" />
+        <ui:VisualElement name="seed-slots" class="slots" />
+        <ui:VisualElement name="seed-words" class="words" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="seed-play" class="big-button" text="Play" />
+            <ui:Button name="seed-surprise" class="big-button quiet-button" text="Surprise me" />
+            <ui:Button name="seed-undo" class="big-button quiet-button short-button" text="Undo" />
+            <ui:Button name="seed-back" class="big-button quiet-button short-button" text="Back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
     <ui:VisualElement name="won" class="layer overlay hidden">
         <ui:Label class="heading" text="Big Brother is salad!" />
         <ui:Label class="hint" text="You won. Go home a hero, or stay for the Stampede?" />
@@ -92,6 +107,7 @@
     <ui:VisualElement name="over" class="layer overlay hidden">
         <ui:Label name="over-title" class="heading" text="Radish flopped!" />
         <ui:Label name="over-line" class="hint" text="Home in the wheelbarrow" />
+        <ui:Label name="over-seed" class="hint" />
         <ui:VisualElement class="clover-line">
             <ui:VisualElement class="clover-leaf" />
             <ui:Label name="over-clover" class="clover-text" text="+0" />
