@@ -87,5 +87,8 @@ MonoBehaviour:
     DroppingBlast: 2.6
     DroppingDamage: 14
     DroppingPush: 9
+    DigInSeconds: 0.3
+    DigSeconds: 2
+    DigSpeed: 11
     AssistHearts: 5
     AssistEnemyPace: 0.7

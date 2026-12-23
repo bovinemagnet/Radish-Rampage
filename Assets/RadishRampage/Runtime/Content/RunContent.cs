@@ -27,6 +27,9 @@ namespace RadishRampage
         [Tooltip("How far a bursting dropping reaches.")] public float DroppingBlast;
         public float DroppingDamage;
         public float DroppingPush;
+        [Tooltip("Seconds of digging before Radish is out of reach.")] public float DigInSeconds;
+        [Tooltip("The longest she stays under.")] public float DigSeconds;
+        [Tooltip("How fast she tunnels, in metres a second.")] public float DigSpeed;
         [Tooltip("Extra hearts for a player who asks for them.")] public int AssistHearts;
         [Tooltip("How fast time runs for enemies when a player asks for slower ones. 1 is normal.")] public float AssistEnemyPace;
 
@@ -53,6 +56,9 @@ namespace RadishRampage
             DroppingBlast = 2.6f,
             DroppingDamage = 14f,
             DroppingPush = 9f,
+            DigInSeconds = 0.3f,
+            DigSeconds = 2f,
+            DigSpeed = 11f,
             AssistHearts = 5,
             AssistEnemyPace = 0.7f
         };

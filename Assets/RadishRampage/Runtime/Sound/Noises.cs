@@ -11,6 +11,9 @@ namespace RadishRampage
         public const string Binky = "Binky";
         public const string Twist = "Twist";
         public const string Thump = "Thump";
+        public const string Dig = "Dig";
+        /// <summary>Radish coming out of a tunnel.</summary>
+        public const string PopUp = "Pop up";
         public const string Plop = "Plop";
         /// <summary>A dropping or a dandelion going off.</summary>
         public const string Burst = "Burst";
@@ -29,7 +32,7 @@ namespace RadishRampage
 
         public static readonly string[] Moments =
         {
-            Binky, Twist, Thump, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Recipe, Button
+            Binky, Twist, Thump, Dig, PopUp, Plop, Burst, Ouch, Flop, Heart, LevelUp, Crate, Scarecrow, Stampede, BossBeaten, Snooze, Recipe, Button
         };
 
         /// <summary>Every noise that this content needs.</summary>

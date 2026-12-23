@@ -14,8 +14,12 @@ namespace RadishRampage
         private const int MostSplatsPerFrame = 14;
         private const int BitsPerSplat = 9;
         private const float MoveRingSeconds = 0.35f;
+        private const float RidgeGap = 0.8f;
+        private const float RidgeFade = 1.2f;
+        private const float EarthSeconds = 0.05f;
 
         private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
+        private static readonly Color EarthColour = new Color(0.48f, 0.32f, 0.2f);
         private static readonly Color PooColour = new Color(0.42f, 0.27f, 0.15f);
 
         [SerializeField] private RunDriver _driver;
@@ -25,6 +29,8 @@ namespace RadishRampage
         [SerializeField] private Material _material;
         [SerializeField] private Mesh _crumbMesh;
         [SerializeField] private Mesh _dropping;
+        [SerializeField] private Mesh _hole;
+        [SerializeField] private Mesh _molehill;
         [SerializeField] private Mesh _chest;
         [SerializeField] private Mesh _openChest;
         [SerializeField] private Mesh _shrine;
@@ -41,6 +47,10 @@ namespace RadishRampage
         private float _moveRingLeft;
         private float _moveRingReach;
         private float _roll;
+        // The earth pushed up along the last tunnel. It settles once she is out.
+        private readonly List<float2> _ridge = new List<float2>();
+        private float _ridgeLeft;
+        private float _nextEarth;
         private BossMood _lastMood;
 
         private void Start()
@@ -56,6 +66,8 @@ namespace RadishRampage
             _salad.Clear();
             _moveRingLeft = 0f;
             _roll = 0f;
+            _ridge.Clear();
+            _ridgeLeft = 0f;
         }
 
         private void LateUpdate()
@@ -73,6 +85,7 @@ namespace RadishRampage
             DrawProjectiles(run, draw);
             DrawCrumbs(run, draw);
             DrawDroppings(run, draw);
+            DrawTunnel(run, draw);
             DrawChests(run, draw);
             DrawShrines(run, draw);
             ShowGate(run);
@@ -164,6 +177,48 @@ namespace RadishRampage
                 _matrices[i] = Matrix4x4.TRS(new Vector3(p.x, _world.Ground.Height(p), p.y), Quaternion.Euler(0f, p.x * 97f + p.y * 53f, 0f), Vector3.one * size);
             }
             if (count > 0) Graphics.RenderMeshInstanced(draw, _dropping, 0, _matrices, count);
+        }
+
+        private void DrawTunnel(Run run, in RenderParams draw)
+        {
+            float2 radish = run.Radish.Position.xz;
+            _nextEarth -= _driver.DeltaTime;
+            if (run.DigDepth > 0f && _nextEarth <= 0f && _driver.Moving)
+            {
+                _nextEarth = EarthSeconds;
+                Burst(radish, EarthColour, run.IsUnder ? 2 : 5, run.IsUnder ? 0.5f : 0.9f);
+            }
+
+            if (run.DigDepth > 0f && !run.IsUnder)
+            {
+                _ridge.Clear();
+                _ridgeLeft = 0f;
+                Graphics.RenderMesh(draw, _hole, 0, Lying(radish, run.DigDepth));
+                return;
+            }
+            if (run.IsUnder)
+            {
+                _ridgeLeft = 1f;
+                if (_ridge.Count == 0 || math.distance(_ridge[^1], radish) > RidgeGap) _ridge.Add(radish);
+                Graphics.RenderMesh(draw, _molehill, 0, Lying(radish, 1.25f + 0.15f * math.sin(Time.time * 30f)));
+            }
+            else
+            {
+                _ridgeLeft -= _driver.DeltaTime / RidgeFade;
+                if (_ridgeLeft <= 0f) return;
+            }
+
+            Graphics.RenderMesh(draw, _hole, 0, Lying(run.Hole, math.sqrt(_ridgeLeft)));
+            for (int i = 0; i < _ridge.Count; i++) _matrices[i] = Lying(_ridge[i], 0.6f * _ridgeLeft);
+            if (_ridge.Count > 0) Graphics.RenderMeshInstanced(draw, _molehill, 0, _matrices, _ridge.Count);
+        }
+
+        /// <summary>Flat on the ground, slope and all, and turned a different way in each place.</summary>
+        private Matrix4x4 Lying(float2 place, float size)
+        {
+            float2 gradient = _world.Ground.Gradient(place);
+            Quaternion turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y)) * Quaternion.Euler(0f, place.x * 97f + place.y * 53f, 0f);
+            return Matrix4x4.TRS(new Vector3(place.x, _world.Ground.Height(place), place.y), turn, Vector3.one * size);
         }
 
         private void DrawChests(Run run, in RenderParams draw)
@@ -265,6 +320,12 @@ namespace RadishRampage
             if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke | RunEvents.Snooze)) != 0) _camera.Shake(1f);
             if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
             if ((events & RunEvents.Twist) != 0) StartMoveRing(_driver.Content.Tuning.TwistRadius, 0f);
+            if ((events & RunEvents.Dug) != 0) Burst(run.Hole, EarthColour, 24, 1f);
+            if ((events & RunEvents.PoppedUp) != 0)
+            {
+                StartMoveRing(Run.ShoveReach, 0.4f);
+                Burst(run.Radish.Position.xz, EarthColour, 32, 1.4f);
+            }
             if ((events & RunEvents.Plop) != 0) Burst(run.Radish.Position.xz, GrassColour, 5, 0.6f);
             foreach (float2 burst in run.Bursts)
             {

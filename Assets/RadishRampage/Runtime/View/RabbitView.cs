@@ -26,6 +26,7 @@ namespace RadishRampage
         private void LateUpdate()
         {
             Wear(_content.Bunnies[_rabbit.Bunny]);
+            _bunnyBody.gameObject.SetActive(_rabbit.DigDepth < 1f);
             float dt = math.min(_rabbit.DeltaTime, 0.05f);
             if (dt <= 0f) return;
             RabbitState state = _rabbit.State;
@@ -58,11 +59,15 @@ namespace RadishRampage
             float lean = state.Sliding ? -18f : math.min(speed * 1.6f, 16f);
             // Head down, munching.
             if (_rabbit.IsGrazing) lean += 16f + math.sin(Time.time * 17f) * 5f;
+            // Over on her head with her tail in the air, and then in she goes.
+            float depth = _rabbit.DigDepth;
+            float tip = math.smoothstep(0f, 0.45f, depth);
+            if (depth > 0f) lean = math.lerp(lean, 165f, tip) + math.sin(Time.time * 50f) * 9f;
             // A dramatic flop: a spin, then flat on her back.
             _flop = _rabbit.IsFlopped ? math.min(1f, _flop + dt * 1.6f) : 0f;
             float fall = math.smoothstep(0f, 1f, _flop);
             float wobble = _rabbit.IsWobbling && !_rabbit.IsFlopped ? math.sin(Time.time * 26f) * 14f : 0f;
-            _body.localPosition += new Vector3(0f, math.sin(_flop * math.PI) * 1.6f + fall * 0.35f, 0f);
+            _body.localPosition += new Vector3(0f, math.sin(_flop * math.PI) * 1.6f + fall * 0.35f + tip * 1.05f - math.smoothstep(0.45f, 1f, depth) * 1.9f, 0f);
             _body.localRotation = Quaternion.Euler(0f, _heading + spin + fall * 540f, 0f) * Quaternion.Euler(lean - fall * 90f, 0f, wobble);
 
             _bunnyBody.SwingEars(_earSwing);

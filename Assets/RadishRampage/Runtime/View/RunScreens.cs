@@ -16,6 +16,8 @@ namespace RadishRampage
         private const float FlopSeconds = 1.3f;
         private const float BannerSeconds = 2.6f;
 
+        private bool _toldToDig;
+
         [SerializeField] private RunDriver _driver;
         [SerializeField] private Camera _camera;
         [SerializeField] private Texture2D _heart;
@@ -304,7 +306,7 @@ namespace RadishRampage
                 {
                     Treat.Nibble => ("Nibble", "Heals one heart"),
                     Treat.BigSneeze => ("Big Sneeze", "Blows everyone nearby away"),
-                    _ => ("Fresh Paws", "Thump is ready again")
+                    _ => ("Fresh Paws", "Thump or dig again, right away")
                 };
             }
             else if (offer.Kind == ItemKind.Weapon)
@@ -457,6 +459,11 @@ namespace RadishRampage
             else if ((events & RunEvents.BossWoke) != 0) Banner("He looks cross. Jump the rings!");
             else if ((events & RunEvents.ShrineWoke) != 0) Banner("The scarecrow called them over!");
             else if ((events & RunEvents.ChestOpened) != 0) Banner(Describe(run.LastFind));
+            else if ((events & RunEvents.Thump) != 0 && !_toldToDig)
+            {
+                _toldToDig = true;
+                Banner("Next time, hold the paw to dig a tunnel!");
+            }
             else if ((events & RunEvents.Plop) != 0 && run.DroppingsMade == 1) Banner("Plop! Someone will tread in that");
         }
 

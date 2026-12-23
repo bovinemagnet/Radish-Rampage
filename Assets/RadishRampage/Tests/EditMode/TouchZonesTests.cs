@@ -45,19 +45,26 @@ namespace RadishRampage.Tests
         }
 
         [Test]
-        public void ThumpCountsOncePerPressAndOnlyWhereThereIsAButton()
+        public void ThePawIsHeldUntilTheFingerLiftsAndOnlyWhereThereIsAButton()
         {
             TouchZones zones = Zones();
             zones.Began(1, new float2(1360f, 390f));
-            Assert.IsFalse(zones.TakeThump());
+            Assert.IsFalse(zones.TakePaw());
             zones.Ended(1);
 
             zones.ThumpCentre = new float2(1360f, 390f);
             zones.ThumpRadius = 72f;
             zones.Began(2, new float2(1370f, 400f));
-            Assert.IsTrue(zones.TakeThump());
-            Assert.IsFalse(zones.TakeThump());
+            Assert.IsTrue(zones.TakePaw());
+            Assert.IsTrue(zones.TakePaw());
             Assert.IsFalse(zones.ButtonHeld);
+            zones.Ended(2);
+            Assert.IsFalse(zones.TakePaw());
+
+            zones.Began(3, new float2(1370f, 400f));
+            zones.Ended(3);
+            Assert.IsTrue(zones.TakePaw(), "a tap between two frames still counts");
+            Assert.IsFalse(zones.TakePaw());
         }
 
         [Test]

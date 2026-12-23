@@ -34,7 +34,7 @@ namespace RadishRampage
         /// <summary>Camera turn for this frame, in radians.</summary>
         public float2 Look { get; private set; }
         public bool ButtonHeld { get; private set; }
-        public bool ThumpPressed { get; private set; }
+        public bool PawHeld { get; private set; }
         /// <summary>Android's back gesture, Escape, or Start on a controller.</summary>
         public bool PausePressed => _pause.WasPressedThisFrame();
 
@@ -88,7 +88,7 @@ namespace RadishRampage
             if (!_listening)
             {
                 Move = Look = float2.zero;
-                ButtonHeld = ThumpPressed = false;
+                ButtonHeld = PawHeld = false;
                 return;
             }
             ReadTouches();
@@ -99,7 +99,7 @@ namespace RadishRampage
 
             Look = Zones.TakeLook() / Screen.height * DragRadiansPerHeight + ReadOtherLook();
             ButtonHeld = Zones.TakeButton() | _jump.IsPressed();
-            ThumpPressed = Zones.TakeThump() | _thump.WasPressedThisFrame();
+            PawHeld = Zones.TakePaw() | _thump.IsPressed();
         }
 
         private void LayOut()

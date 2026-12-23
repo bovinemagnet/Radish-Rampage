@@ -62,6 +62,8 @@ namespace RadishRampage.EditorTools
             [Noises.Binky] = new[] { Tone(0f, 0.17f, 360f, 820f) },
             [Noises.Twist] = new[] { Tone(0f, 0.22f, 500f, 1150f, 0.4f, 16f), Hiss(0f, 0.2f, 1500f, 4000f, 0.2f) },
             [Noises.Thump] = new[] { Tone(0f, 0.35f, 140f, 40f, 0.9f), Hiss(0f, 0.15f, 900f, 120f) },
+            [Noises.Dig] = new[] { Hiss(0f, 0.1f, 1400f, 400f, 0.5f), Hiss(0.12f, 0.1f, 1200f, 350f, 0.5f), Hiss(0.24f, 0.22f, 1000f, 150f, 0.6f), Tone(0.24f, 0.2f, 160f, 60f, 0.4f) },
+            [Noises.PopUp] = new[] { Tone(0f, 0.09f, 180f, 900f, 0.7f), Hiss(0.05f, 0.18f, 2500f, 500f, 0.35f) },
             [Noises.Plop] = new[] { Tone(0f, 0.12f, 700f, 210f) },
             [Noises.Burst] = new[] { Hiss(0f, 0.2f, 2200f, 200f, 0.6f), Tone(0f, 0.16f, 240f, 70f) },
             [Noises.Ouch] = new[] { Tone(0f, 0.22f, 1000f, 520f, 0.5f, 30f) },

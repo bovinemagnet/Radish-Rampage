@@ -29,6 +29,7 @@ Her moves come from things real rabbits do, which gives the game its own identit
 | Binky | Leap and twist when happy | Jump; a second tap in the air adds a twist that flings nearby enemies |
 | Zoomies | Sprint in wild circles | Slide downhill to build speed, then carry it into a jump |
 | Thump | Stamp to warn others | Charged ground pound that stuns; recharges as enemies are defeated |
+| Dig | Bolt down a hole | Tunnel under the crowd, out of reach, and pop up somewhere else. It costs a Thump |
 | Loaf | Tuck in all paws and sit | Stand still for 2 seconds to heal slowly; any hit ends it |
 | Graze | Stop to chew some grass | Stand still and droppings pop out behind her. Each one bursts when an enemy touches it |
 
@@ -69,7 +70,7 @@ Touch control of a 3D camera is the biggest design risk, so it is prototyped bef
 | --- | --- |
 | Left thumb, anywhere on the left half | Floating stick that appears where the thumb lands |
 | Right button 1 | Tap to binky, tap again in the air to twist, hold on the ground to slide |
-| Right button 2 | Thump, when charged |
+| Right button 2, when charged | Tap to thump, hold on the ground to dig and let go to come up |
 | Drag on the right half | Turn the camera |
 | Nothing | Attacking, picking up nearby items and opening chests all happen on their own |
 
@@ -100,10 +101,11 @@ The Must rows make up the smallest version worth releasing.
 | G13 | Hats for Radish, earned by silly achievements | Could | Hats never change stats |
 | G14 | Grazing: standing still drops small bunny poos that burst when an enemy touches them | Should | A dropping defeats an enemy, never hurts Radish, and standing still for a whole run still loses |
 | G15 | Pick a bunny to play as, on the title screen | Should | The choice is remembered, and the same seed plays the same for every bunny |
+| G16 | Digging: a tunnel gets Radish out of a crowd | Should | She comes up unhurt and well away from the crowd, and digging for a whole run still loses |
 
 ## Launch content
 
-Version 1 ships 10 weapons, 10 charms, 9 enemies, 3 bosses and 3 maps. Every name and idea below is a placeholder the kids can overrule.
+Version 1 ships 10 weapons, 10 charms, 9 enemies, 6 bosses and 3 maps. Every name and idea below is a placeholder the kids can overrule.
 
 ### Weapons and charms
 
@@ -137,9 +139,20 @@ Version 1 ships 10 weapons, 10 charms, 9 enemies, 3 bosses and 3 maps. Every nam
 
 | Map | Enemies | Boss | Available |
 | --- | --- | --- | --- |
-| The Allotment | Peas (swarm), Sprouts (roll downhill), Leeks (charge) | The Marrow’s Big Brother | Free |
-| Compost Canyon | Spuds (split in two), Onions (slowing cloud), Chillies (fire trail) | The Butternut Baron | Full unlock |
-| The Midnight Greenhouse | Tomatoes (lob splats), Aubergine Knights (shielded in front), Runner Beans (very fast) | The Great Gourd | Full unlock |
+| The Allotment | Peas (swarm), Sprouts (roll downhill), Leeks (charge) | The Marrow’s Big Brother. With the full unlock, sometimes the Dog | Free |
+| Compost Canyon | Spuds (split in two), Onions (slowing cloud), Chillies (fire trail) | The Ferret or the Fox | Full unlock |
+| The Midnight Greenhouse | Tomatoes (lob splats), Aubergine Knights (shielded in front), Runner Beans (very fast) | The Cat or the Ride-On Mower | Full unlock |
+
+The seed decides which boss is behind the gate. The animals are not there to eat her. They want to play, and they do not know their own size.
+
+| Boss | What makes it different |
+| --- | --- |
+| The Marrow’s Big Brother | Jumps and sends out rings, then rolls |
+| The Dog | Fetches: charges, overshoots and skids. His bark sends out rings |
+| The Ferret | Digs too. A tunnel does not hide Radish from him for long |
+| The Fox | Quick zigzag dashes, and a swish of the tail |
+| The Cat | Sits and stares, wiggles, then pounces |
+| The Ride-On Mower | Mows up and down in straight lines, and cannot turn quickly |
 
 ## Free game and full unlock
 

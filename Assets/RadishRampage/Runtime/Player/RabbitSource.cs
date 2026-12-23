@@ -14,6 +14,8 @@ namespace RadishRampage
         public virtual float DeltaTime => Time.deltaTime;
         public virtual bool IsLoafing => false;
         public virtual bool IsGrazing => false;
+        /// <summary>0 above ground, 1 in a tunnel, and in between while she digs in.</summary>
+        public virtual float DigDepth => 0f;
         public virtual bool IsFlopped => false;
         /// <summary>True just after a hit, while nothing can hurt her.</summary>
         public virtual bool IsWobbling => false;

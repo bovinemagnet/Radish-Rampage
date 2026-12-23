@@ -10,8 +10,9 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | --- | --- |
 | For grown-ups | A page off the title screen that says what the full game adds, and unlocks it |
 | Recipes (G11) | A weapon at level 5 joins up with the right charm and turns into something new. There are six |
+| Digging (G16) | Hold the paw and Radish tunnels under the crowd, then pops up somewhere else |
 
-**Still to do in this milestone:** a real shop, Compost Canyon, the Midnight Greenhouse, and hats if there is time.
+**Still to do in this milestone:** a better look for the whole game, five animal and machine bosses, Compost Canyon, the Midnight Greenhouse, a real shop, and hats if there is time.
 
 ## The page for grown-ups
 
@@ -66,10 +67,33 @@ Then one class that talks to the stores takes the place of `PretendShop`. Check 
 - A test checks that it does 1.25 to 4 times the damage of the level 5 weapon in a crowd.
 - A build fails, and says why, if a half is missing or a weapon is used twice.
 
+## Digging
+
+- Tap the paw to thump, or hold it for a quarter of a second to dig. Both spend the same charge, so there is still one button and one thing to wait for.
+- She dives in head first, takes 0.3 s to get under, and tunnels for up to 2 s at 11 m/s. The stick steers. With no stick she goes straight on.
+- Letting go brings her up early. She comes out with a hop, and whoever is standing there is shoved away.
+- Underground nothing can hurt her. Her weapons stop, she earns no charge, and she cannot rest or graze.
+- The crowd and the boss keep looking for her at the hole.
+- Rocks and walls stop a tunnel. She never comes up inside one.
+- One press is one tunnel. In the air there is nothing to dig, so the paw thumps at once.
+- Tunnels get shorter through the first 4 minutes of the Stampede, and then there are none.
+
+Does it break the balance? From the bot, over 15 gardens or more each time:
+
+| Plays by | Result |
+| --- | --- |
+| Holding the paw down and nothing else | The middle run lasts 150 s, and the luckiest 326 s |
+| Digging whenever she can and nothing else | The middle run lasts 188 s, and the luckiest 533 s |
+| Tunnelling out of every crowd, eight strong builds starting in the Stampede | The longest lasts 246 s. 15:00 is 420 s |
+
+The numbers are *Dig In Seconds*, *Dig Seconds* and *Dig Speed* in `Run content`.
+
 ## Choices
 
 | Decision | Chosen | Why |
 | --- | --- | --- |
+| Which button digs | The paw, held | The PRD allows two buttons in play, and both were taken |
+| A run put away in a tunnel | Carries on above ground, with the charge spent | No new part in the save, so waiting runs still load |
 | Whether a recipe has been made | Worked out from what Radish holds, never stored | Old saves still load, and it cannot disagree with her weapons |
 | The charm afterwards | She keeps it | Taking it away would take its hearts or speed too, in the middle of a fight |
 | A recipe's file | A kind of weapon file | Everything that draws, sounds or checks a weapon already works for it |

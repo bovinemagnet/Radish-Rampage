@@ -73,6 +73,8 @@ namespace RadishRampage.EditorTools
                 ("_material", garden),
                 ("_crumbMesh", GardenArt.CrumbShape()),
                 ("_dropping", GardenArt.Dropping()),
+                ("_hole", GardenArt.Hole()),
+                ("_molehill", GardenArt.Molehill()),
                 ("_chest", GardenArt.Crate()),
                 ("_openChest", GardenArt.OpenCrate()),
                 ("_shrine", GardenArt.Scarecrow()),

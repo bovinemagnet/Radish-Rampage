@@ -29,6 +29,8 @@ namespace RadishRampage
         public bool UsesButtons = true;
         /// <summary>Stops to graze whenever nobody is near.</summary>
         public bool Grazes;
+        /// <summary>Tunnels out of a crowd, and never thumps.</summary>
+        public bool Digs;
         /// <summary>How long it sticks with a direction before looking again. Small children need a moment.</summary>
         public float ReactionSeconds;
 
@@ -114,13 +116,14 @@ namespace RadishRampage
                 nearest = math.min(nearest, distance);
                 if (distance < 5f) close++;
             }
+            if (Digs && (_run.DigDepth > 0f || close >= 8 && _run.ThumpCharge >= 1f)) return new RunInput { Move = best, Dig = true };
             if (Grazes && nearest > GrazingRoom) return default;
 
             bool jump = _run.Boss != null && _run.Boss.RingRadius > 0f
                         && math.abs(math.distance(radish, _run.Boss.RingCentre) - _run.Boss.RingRadius - 2.2f) < 0.6f;
             if (UsesButtons && jump && _press == 0 && _run.Radish.Grounded) _press = 3;
             _press = math.max(0, _press - 1);
-            return new RunInput { Move = best, ButtonHeld = _press > 0, Thump = UsesButtons && close >= 8 };
+            return new RunInput { Move = best, ButtonHeld = _press > 0, Thump = UsesButtons && !Digs && close >= 8 };
         }
 
         private bool SeekingGate => !_run.GateOpen && _run.Clock > SeekGateAt;

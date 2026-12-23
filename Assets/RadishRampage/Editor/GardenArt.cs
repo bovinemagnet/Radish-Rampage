@@ -239,6 +239,28 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0f, 0.32f, 0f), 0.14f, Swatch.Mud, 1)
             .Save($"{Folder}/Dropping.asset");
 
+        /// <summary>Where Radish went in: a dark hole with a rim of clods.</summary>
+        public static Mesh Hole()
+        {
+            var hole = new Sculptor().Ball(new Vector3(0f, 0.02f, 0f), new Vector3(0.62f, 0.05f, 0.62f), Swatch.Black);
+            for (int i = 0; i < 9; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 9f;
+                hole.Ball(new Vector3(Mathf.Cos(angle) * 0.68f, 0.07f, Mathf.Sin(angle) * 0.68f), new Vector3(0.24f, 0.13f + i % 3 * 0.04f, 0.24f), Swatch.Mud);
+            }
+            return hole.Save($"{Folder}/Hole.asset");
+        }
+
+        /// <summary>The earth that Radish pushes up as she tunnels.</summary>
+        public static Mesh Molehill() => new Sculptor()
+            .Ball(new Vector3(0f, 0.05f, 0f), new Vector3(0.62f, 0.42f, 0.62f), Swatch.Mud)
+            .Ball(new Vector3(0.4f, 0.16f, 0.26f), 0.2f, Swatch.Mud)
+            .Ball(new Vector3(-0.4f, 0.2f, 0.18f), 0.17f, Swatch.Wood)
+            .Ball(new Vector3(0.1f, 0.42f, -0.1f), 0.17f, Swatch.Mud)
+            .Ball(new Vector3(-0.22f, 0.16f, -0.44f), 0.19f, Swatch.Wood)
+            .Ball(new Vector3(0.36f, 0.1f, -0.42f), 0.15f, Swatch.Mud)
+            .Save($"{Folder}/Molehill.asset");
+
         public static Mesh Crate() => Box(new Sculptor())
             .Box(new Vector3(0f, 0.95f, 0f), new Vector3(1.5f, 0.2f, 1.1f), Swatch.Gold)
             .Box(new Vector3(0f, 0.6f, 0.56f), new Vector3(0.3f, 0.3f, 0.1f), Swatch.Gold)

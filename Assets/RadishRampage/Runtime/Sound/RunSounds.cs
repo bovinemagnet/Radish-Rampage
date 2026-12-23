@@ -90,6 +90,8 @@ namespace RadishRampage
             On(RunEvents.Binky, Noises.Binky);
             On(RunEvents.Twist, Noises.Twist);
             On(RunEvents.Thump, Noises.Thump);
+            On(RunEvents.Dug, Noises.Dig);
+            On(RunEvents.PoppedUp, Noises.PopUp);
             On(RunEvents.Plop, Noises.Plop);
             On(RunEvents.DroppingBurst, Noises.Burst);
             On(RunEvents.Hurt, Noises.Ouch);

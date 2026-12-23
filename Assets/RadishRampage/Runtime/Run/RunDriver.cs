@@ -18,6 +18,7 @@ namespace RadishRampage
         [SerializeField] private FollowCamera _camera;
 
         private Run _run;
+        private PawButton _paw;
         private Settings _settings;
         private Burrow _burrow;
         private float _savedAt;
@@ -48,6 +49,7 @@ namespace RadishRampage
         public override int Bunny => math.min(_settings.Bunny, _content.Bunnies.Length - 1);
         public override bool IsLoafing => _run.IsLoafing;
         public override bool IsGrazing => _run.IsGrazing;
+        public override float DigDepth => _run.DigDepth;
         public override bool IsFlopped => _run.Phase == RunPhase.Over && _run.Hearts <= 0;
         public override bool IsWobbling => _run.IsSafe && _run.Hearts > 0;
         public override RabbitEvents TakeEvents() => _run.TakeRadishEvents();
@@ -188,7 +190,12 @@ namespace RadishRampage
 
             Stepped = Moving;
             _input.Listening = Moving;
-            if (!Moving) return;
+            if (!Moving)
+            {
+                // A paw that was down when the cards opened is forgotten.
+                _paw = default;
+                return;
+            }
 
             _run.Begin(ReadInput(), math.min(Time.deltaTime, LongestFrame));
         }
@@ -199,11 +206,13 @@ namespace RadishRampage
             if (Bot != null) return Bot.Think();
 #endif
             CameraOrbit orbit = _camera.Orbit;
+            (bool thump, bool dig) = _paw.Read(_input.PawHeld, _run.Radish.Grounded, Time.deltaTime);
             return new RunInput
             {
                 Move = orbit.Right * _input.Move.x + orbit.Forward * _input.Move.y,
                 ButtonHeld = _input.ButtonHeld,
-                Thump = _input.ThumpPressed
+                Thump = thump,
+                Dig = dig
             };
         }
 

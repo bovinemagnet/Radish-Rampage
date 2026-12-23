@@ -22,6 +22,8 @@ namespace RadishRampage
         public float2 Move;
         public bool ButtonHeld;
         public bool Thump;
+        /// <summary>Be underground, for as long as this is true.</summary>
+        public bool Dig;
     }
 
     /// <summary>Things that happened in a step, for the views to celebrate.</summary>
@@ -45,7 +47,10 @@ namespace RadishRampage
         Snooze = 2048,
         Binky = 4096,
         /// <summary>A weapon and a charm made something new: see <see cref="Run.LastRecipe"/>.</summary>
-        Combined = 8192
+        Combined = 8192,
+        /// <summary>Radish went underground.</summary>
+        Dug = 16384,
+        PoppedUp = 32768
     }
 
     public struct Splat
@@ -85,6 +90,8 @@ namespace RadishRampage
         private const float ChestReach = 2f;
         // How long before a ring arrives she hops: time enough to be clear of it.
         private const float HopSeconds = 0.12f;
+        /// <summary>How far she clears after a hit, and when she pops out of the ground.</summary>
+        public const float ShoveReach = 4f;
         private const float SlideReach = 1.6f;
         private const float SlidePush = 11f;
         private const int ShrineCrowd = 14;
@@ -117,6 +124,10 @@ namespace RadishRampage
         private float2 _facing = new float2(0f, 1f);
         private float _thumpCharge = 1f;
         private bool _thumpFalling;
+        // Seconds since she began to dig in, and then since she went under.
+        private float _digging;
+        // One press, one tunnel: she must stop wanting to dig before she can again.
+        private bool _dugAlready;
         private bool _shove;
         private bool _snoozed;
         private int _slideSerial;
@@ -223,6 +234,12 @@ namespace RadishRampage
         public IReadOnlyList<Splat> Splats => _splats;
         public float ThumpCharge => _thumpCharge;
         public bool IsSafe => _safe > 0f;
+        /// <summary>True in a tunnel, where nothing can reach Radish and she can reach nothing.</summary>
+        public bool IsUnder { get; private set; }
+        /// <summary>0 above ground, 1 in a tunnel, and in between while she digs in.</summary>
+        public float DigDepth => IsUnder ? 1f : _digging / _content.Tuning.DigInSeconds;
+        /// <summary>Where the last tunnel starts. Everyone looks for her here until she comes up.</summary>
+        public float2 Hole { get; private set; }
         public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
         public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay && _safe <= 0f;
         /// <summary>Where Radish's droppings lie, oldest first.</summary>
@@ -313,6 +330,7 @@ namespace RadishRampage
             Clock += dt;
             if (IsStampede && !wasStampede) Events |= RunEvents.Stampede;
 
+            Dig(input.Dig, dt);
             MoveRadish(input, dt);
             Thump(input.Thump, dt);
             Loaf(input, dt);
@@ -322,7 +340,7 @@ namespace RadishRampage
             BowlOver();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
-            _step = _swarm.Schedule(_ground, _radish.Position, RadishAir, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace, Map.NearestReachable(_radish.Position.xz));
+            _step = _swarm.Schedule(_ground, LastSeen, RadishAir, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace, Map.NearestReachable(LastSeen.xz));
             JobHandle.ScheduleBatchedJobs();
         }
 
@@ -467,18 +485,74 @@ namespace RadishRampage
             return total;
         }
 
+        /// <summary>Where everyone thinks Radish is.</summary>
+        private float3 LastSeen => IsUnder ? new float3(Hole.x, _ground.Height(Hole), Hole.y) : _radish.Position;
+
+        /// <summary>
+        /// In at one place and up at another, for the price of a Thump. The Stampede tramples the ground harder and
+        /// harder, so tunnels get shorter until there are none.
+        /// </summary>
+        private void Dig(bool wanted, float dt)
+        {
+            RunTuning rules = _content.Tuning;
+            float longest = rules.DigSeconds * Difficulty.PushLeft(Clock, Length);
+            if (IsUnder)
+            {
+                _digging += dt;
+                if (!wanted || _digging >= longest) PopUp();
+                return;
+            }
+            _dugAlready &= wanted;
+            if (!wanted || _dugAlready || !_radish.Grounded || _thumpCharge < 1f || longest <= 0f)
+            {
+                _digging = 0f;
+                return;
+            }
+
+            _digging += dt;
+            if (_digging < rules.DigInSeconds) return;
+            IsUnder = true;
+            _digging = 0f;
+            _thumpCharge = 0f;
+            Hole = _radish.Position.xz;
+            Events |= RunEvents.Dug;
+        }
+
+        /// <summary>Out like a cork, and whoever is standing there goes flying.</summary>
+        private void PopUp()
+        {
+            IsUnder = false;
+            _digging = 0f;
+            _dugAlready = true;
+            _shove = true;
+            RabbitMotor.Hop(ref _radish, RabbitTuning);
+            Events |= RunEvents.PoppedUp;
+        }
+
         private void MoveRadish(in RunInput input, float dt)
         {
             var motorInput = new RabbitInput { Move = input.Move, ButtonHeld = input.ButtonHeld };
             RabbitTuning tuning = RabbitTuning;
+            if (IsUnder)
+            {
+                // Straight on when nobody steers, so holding the paw is enough to get away.
+                motorInput = new RabbitInput { Move = math.normalizesafe(input.Move, _facing) };
+                tuning.WalkSpeed = _content.Tuning.DigSpeed;
+            }
+            else if (_digging > 0f) motorInput.Move = float2.zero;
             RabbitEvents before = _radish.Events & (RabbitEvents.Twist | RabbitEvents.Binky);
             _radish.Events &= ~before;
 
-            if (Has(Assists.AutoJump) && Boss != null && Boss.RingArrivesWithin(HopSeconds, _radish.Position.xz, _radish.Velocity.xz, EnemyPace)) RabbitMotor.Hop(ref _radish, tuning);
+            if (Has(Assists.AutoJump) && !IsUnder && Boss != null && Boss.RingArrivesWithin(HopSeconds, _radish.Position.xz, _radish.Velocity.xz, EnemyPace)) RabbitMotor.Hop(ref _radish, tuning);
 
             int steps = math.max(1, (int)math.ceil(dt / LongestMotorStep - 0.01f));
             for (int i = 0; i < steps; i++) RabbitMotor.Step(ref _radish, motorInput, tuning, _ground, dt / steps);
-            if (_radish.Grounded && Map.TryFindWayOff(_radish.Position, out float2 off)) RabbitMotor.Tumble(ref _radish, off - _radish.Position.xz);
+            if (IsUnder) RabbitMotor.StayDown(ref _radish, _ground);
+            if (_radish.Grounded && Map.TryFindWayOff(_radish.Position, out float2 off))
+            {
+                if (IsUnder) PopUp();
+                RabbitMotor.Tumble(ref _radish, off - _radish.Position.xz);
+            }
 
             if ((_radish.Events & RabbitEvents.Twist) != 0)
             {
@@ -516,7 +590,7 @@ namespace RadishRampage
 
         private void Loaf(in RunInput input, float dt)
         {
-            bool still = _radish.Grounded && !_radish.Sliding && math.lengthsq(input.Move) < 1e-4f && math.lengthsq(_radish.Velocity.xz) < 0.05f;
+            bool still = DigDepth <= 0f && _radish.Grounded && !_radish.Sliding && math.lengthsq(input.Move) < 1e-4f && math.lengthsq(_radish.Velocity.xz) < 0.05f;
             _stillFor = still ? _stillFor + dt : 0f;
             if (!IsLoafing || Hearts >= MaxHearts)
             {
@@ -590,7 +664,7 @@ namespace RadishRampage
 
         private void Hurt()
         {
-            if (_safe > 0f) return;
+            if (_safe > 0f || IsUnder) return;
             Hearts = math.max(0, Hearts - Difficulty.HeartsPerHit(Clock, Length));
             _safe = _content.Tuning.SafeSeconds;
             _stillFor = 0f;
@@ -602,7 +676,7 @@ namespace RadishRampage
         private void Shove()
         {
             _shove = false;
-            AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = 4f, Push = 13f, Stun = 0.5f, Source = ShoveSource, Serial = NextSerial() });
+            AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = ShoveReach, Push = 13f, Stun = 0.5f, Source = ShoveSource, Serial = NextSerial() });
         }
 
         /// <summary>With enough soap, sliding into the vegetables knocks them over like skittles.</summary>
@@ -644,13 +718,14 @@ namespace RadishRampage
                 _crumbs.PullAll();
                 return;
             }
-            if (Boss.Step(_ground, _radish.Position.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace)) Hurt();
+            if (Boss.Step(_ground, LastSeen.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace)) Hurt();
         }
 
         private void CollectDefeats()
         {
             // What a Thump splats must not charge the next one, or in a big enough crowd she could Thump for ever.
-            float charge = (Events & RunEvents.Thump) != 0 ? 0f : 1f / _content.Tuning.ThumpDefeats;
+            // Nor does anything splatted while she is under, or she could stay there.
+            float charge = (Events & RunEvents.Thump) != 0 || IsUnder ? 0f : 1f / _content.Tuning.ThumpDefeats;
             foreach (Defeat defeat in _swarm.Defeated)
             {
                 Defeats++;

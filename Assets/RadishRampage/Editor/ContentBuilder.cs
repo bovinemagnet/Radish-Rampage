@@ -223,7 +223,7 @@ namespace RadishRampage.EditorTools
                 b.Salad = Sculptor.Palette[(int)Swatch.MarrowStripe];
                 b.Stats = new BossStats
                 {
-                    Health = 2600f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
+                    Health = 2300f, Radius = 1.8f, Speed = 3.6f, StalkSeconds = 2.2f, WindUpSeconds = 0.9f,
                     SlamJumpSeconds = 0.7f, SlamReach = 9f, RingSpeed = 9f, RingReach = 15f,
                     RollSpeed = 15f, RollSeconds = 1.3f, DizzySeconds = 1.8f, Crumbs = 60
                 };

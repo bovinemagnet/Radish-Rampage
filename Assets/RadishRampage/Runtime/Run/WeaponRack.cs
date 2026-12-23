@@ -66,7 +66,7 @@ namespace RadishRampage
                 WeaponBehaviour behaviour = run.Weapon(slot).Behaviour;
                 WeaponStats stats = run.WeaponStats(slot);
                 _cooldowns[slot] -= dt * fireRate;
-                if (_cooldowns[slot] <= 0f)
+                if (_cooldowns[slot] <= 0f && !run.IsUnder)
                 {
                     // Part of an extra one is saved up towards the next throw, so every level of the charm counts.
                     float extra = _spare[slot] + run.ExtraThrown;

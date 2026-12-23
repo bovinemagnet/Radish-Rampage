@@ -40,7 +40,7 @@
             <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
             <ui:Button name="title-burrow" class="big-button quiet-button short-button" text="Burrow" />
         </ui:VisualElement>
-        <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Stop to graze" />
+        <ui:Label class="hint small-hint" text="Left thumb runs. Tap the big button to jump, tap again to twist, hold it to slide. Tap the paw to thump, hold it to dig" />
         <ui:Button name="title-family" class="big-button quiet-button corner-button corner-left" text="Family seed" />
         <ui:Button name="title-help" class="big-button quiet-button short-button corner-button" text="Help" />
         <ui:Button name="title-grown-ups" class="big-button quiet-button corner-button grown-ups-button" text="For grown-ups" />

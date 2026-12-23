@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace RadishRampage
 {
     /// <summary>
-    /// Decides what each finger is doing: left half moves, the buttons jump, slide and thump, and the rest
+    /// Decides what each finger is doing: left half moves, the buttons jump, slide, thump and dig, and the rest
     /// of the right half turns the camera. A finger keeps the job it started with. Positions are pixels.
     /// </summary>
     public sealed class TouchZones
@@ -21,6 +21,7 @@ namespace RadishRampage
         private int _stickFinger = NoFinger;
         private int _lookFinger = NoFinger;
         private int _buttonFinger = NoFinger;
+        private int _pawFinger = NoFinger;
         private float2 _lookFrom;
         private float2 _look;
         private bool _tappedSinceRead;
@@ -31,6 +32,7 @@ namespace RadishRampage
         public float2 Stick { get; private set; }
         public bool StickActive => _stickFinger != NoFinger;
         public bool ButtonHeld => _buttonFinger != NoFinger;
+        public bool PawHeld => _pawFinger != NoFinger;
 
         public void Began(int finger, float2 position)
         {
@@ -39,7 +41,11 @@ namespace RadishRampage
                 _buttonFinger = finger;
                 _tappedSinceRead = true;
             }
-            else if (math.distance(position, ThumpCentre) <= ThumpRadius) _thumpedSinceRead = true;
+            else if (!PawHeld && math.distance(position, ThumpCentre) <= ThumpRadius)
+            {
+                _pawFinger = finger;
+                _thumpedSinceRead = true;
+            }
             else if (position.x < ScreenSize.x * 0.5f)
             {
                 if (StickActive) return;
@@ -83,11 +89,12 @@ namespace RadishRampage
             }
             else if (finger == _lookFinger) _lookFinger = NoFinger;
             else if (finger == _buttonFinger) _buttonFinger = NoFinger;
+            else if (finger == _pawFinger) _pawFinger = NoFinger;
         }
 
         public void ReleaseAll()
         {
-            _stickFinger = _lookFinger = _buttonFinger = NoFinger;
+            _stickFinger = _lookFinger = _buttonFinger = _pawFinger = NoFinger;
             Stick = float2.zero;
             _look = float2.zero;
             _tappedSinceRead = _thumpedSinceRead = false;
@@ -101,12 +108,12 @@ namespace RadishRampage
             return look;
         }
 
-        /// <summary>True once for each press of the Thump button.</summary>
-        public bool TakeThump()
+        /// <summary>As <see cref="TakeButton"/>, for the paw that thumps and digs.</summary>
+        public bool TakePaw()
         {
-            bool pressed = _thumpedSinceRead;
+            bool down = PawHeld || _thumpedSinceRead;
             _thumpedSinceRead = false;
-            return pressed;
+            return down;
         }
 
         /// <summary>True while held, and once for a tap that began and ended between two calls.</summary>

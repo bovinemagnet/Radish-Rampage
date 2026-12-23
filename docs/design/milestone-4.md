@@ -64,7 +64,7 @@ The arrows appear once there is more than one bunny.
 | A weapon | Its name, such as `Wheelie Bin` |
 | A vegetable bursting | Its name, such as `Pea` |
 | The boss waking, and before each attack | `The Marrow's Big Brother` |
-| Radish | `Binky`, `Twist`, `Thump`, `Plop`, `Ouch`, `Flop`, `Snooze` |
+| Radish | `Binky`, `Twist`, `Thump`, `Dig`, `Pop up`, `Plop`, `Ouch`, `Flop`, `Snooze` |
 | Everything else | `Burst` (a dropping or a dandelion), `Heart`, `Level up`, `Recipe`, `Crate`, `Scarecrow`, `Stampede`, `Boss beaten`, `Button` |
 
 - For several versions of one noise, number them: `Pea 1`, `Pea 2`. The game picks one each time.
@@ -159,7 +159,7 @@ A charm is a file with a picture, one thing it changes and how much each level a
 | Droppings | A burst is one more circle in the list that weapons already use | No new kind of damage to test |
 | Slower vegetables | Enemies are given 70% of real time | One number slows walking, rolling, charging, the boss and his rings alike |
 | Recharging Thump | Vegetables splatted by a Thump do not charge the next one | In a big enough crowd each Thump paid for the next, and Radish could stand still for ever |
-| Boss health | 2,000, then 2,600 with recipes | A recipe does 1.7 to 3.3 times the damage of the weapon it is made from. At 2,000 the bot with a full Burrow never lost to him, and at 3,600 it lost half its first-day runs |
+| Boss health | 2,300, chosen over 24 gardens | A new player beats the boss in 16 gardens at 2,000, 13 at 2,300 and 10 at 2,600. More health hurts new players most, and players with everything bought not at all: they win 20 each time |
 | What pays Clover | Time and the boss, not splats | Splats shoot up late in a run, so they would pay strong players many times more |
 | What a run may offer | Fixed when the run starts, and kept in its save | A seed gives the same cards only when both phones have the same things open |
 | Clover saved before the finished run is deleted | A crash in that instant pays twice | The other order could lose what a child has earned |
@@ -178,15 +178,17 @@ These say the numbers are not broken. They do not say the game is fun.
 
 | Check | Result |
 | --- | --- |
-| Whole runs with everything bought, 6 seeds, walking to the gate at 5:00 | 5 beat the boss, 13 to 31 s after he wakes. 1 flops. All flop before 15:00 |
-| The same with only what a new player has | 4 beat the boss, 38 to 43 s after he wakes. 2 flop. These runs pay 41 to 85 Clover |
-| Whole runs with the full game as well | 3 beat the boss, 16 to 33 s after he wakes. 3 flop. Paying does not win more often in these 6 gardens |
+| Whole runs over 24 gardens with everything bought, walking to the gate at 5:00 | 20 beat the boss, 9 to 42 s after he wakes |
+| The same with only what a new player has | 13 beat the boss, 27 to 44 s after he wakes |
+| The same with the full game as well | 10 beat the boss, 14 to 44 s after he wakes |
 | Never moving, 30 seeds | The middle run lasts 36 s, 27 of 30 end by 258 s, and the luckiest lasts 623 s |
 | Never moving, with the full game | The middle run lasts 56 s, and the luckiest 669 s |
 | Never moving, with all the help | The middle run lasts 417 s in the free game and 336 s in the full game, and the luckiest 727 s. It cannot win, because the gate has to be walked to |
 | Stick only and slow to react, with a new player's things or with everything | Beats 1 or 2 of 8 bosses without help, and 8 of 8 with it |
 | Every upgrade, starting in the Stampede | Six strong builds in 12 gardens each, 144 runs in all. The longest lasts 247 s, or 258 s with all the help. 15:00 is 420 s |
 | The same, with builds that make recipes | Five builds in 12 gardens each, 120 runs in all. The longest lasts 243 s, or 255 s with all the help |
+
+**The full game wins less often than the free one, and that needs fixing.** It has twice as many things to offer, so the two halves of a recipe seldom turn up together. Making the boss weaker does not help: at 2,000 the full game still beats him in only 10 of 24.
 
 **Three gardens were not enough.** The first test of the full game's strongest builds used gardens 1 to 3 and passed. Gardens 7 and 9 then lasted 571 and 560 s with no help, past the limit. The tests now use gardens 1, 7 and 9.
 
@@ -195,8 +197,6 @@ These say the numbers are not broken. They do not say the game is fun.
 **The full game has a looser limit of its own.** The middle run that never moves must end within 60 s in the free game, and within 120 s in the full game, because bees and clouds look after a Radish who stands still.
 
 **Standing still pays.** With all the help on, about 420 s of it earns about 42 Clover, half of what a good first day's played run does. It is slow and dull, so it is left alone for now.
-
-The run that lasts 623 s ended with four weapons and four charms, all at level 5. If the kids find that standing still works, start there.
 
 The first version of grazing let a third of runs stand still for two minutes or more. Droppings now grow more slowly with the run, and Radish does not graze just after a hit.
 

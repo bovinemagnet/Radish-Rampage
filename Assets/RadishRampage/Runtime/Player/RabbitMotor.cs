@@ -133,6 +133,14 @@ namespace RadishRampage
             if (state.Grounded) Binky(ref state, tuning);
         }
 
+        /// <summary>Keeps Radish on the ground whatever it does, for when she is under it.</summary>
+        public static void StayDown(ref RabbitState state, in HeightField ground)
+        {
+            state.Position.y = ground.Height(state.Position.xz);
+            state.Velocity.y = 0f;
+            state.Grounded = true;
+        }
+
         /// <summary>Topples Radish off somewhere she may not stay. Her button does nothing until she lands.</summary>
         public static void Tumble(ref RabbitState state, float2 towards)
         {
