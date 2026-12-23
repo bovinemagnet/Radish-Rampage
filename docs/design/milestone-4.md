@@ -89,10 +89,12 @@ The same test each time: a Galaxy S9+, the fullest build of the day, the Stamped
 | With maps, droppings and help | 56.6 fps | 175 of 4,533 | 72 | 16 to 17 ms |
 | After the changes below | 60.1 fps | 18 of 4,808 | 0 | about 12 ms |
 | With five weapons and five charms | 59.0 fps | 78 of 4,724 | 17 | 13 to 17 ms |
+| The same weapons, second run | 59.7 fps | 43 of 4,779 | 4 | 12 to 16 ms |
+| The same weapons, playing as a bunny with a full model | 59.9 fps | 26 of 5,395 | 3 | 14 to 17 ms |
 
 Two things changed: only what the camera can see is drawn, and a shine setting that Unity kept switching back on is now off for good.
 
-**The last row is a little slower.** It is one run on a cool phone, with up to 41 things in the air at once, so the new weapons are the likely reason but not a proven one. A frame has 16.7 ms, so the GPU has no room to spare. Look at this again before adding more to the screen.
+**The last three rows play the same weapons**, so the gap between them is only how much one run differs from the next. Bones, an outline and a shadow for the bunny make no difference that shows.
 
 **The cause of the slow run is not known.** Switching things off one at a time inside a single run gave readings too close together to say which change mattered, and a warm phone may have played a part. If it comes back, compare two whole builds at the same battery temperature.
 

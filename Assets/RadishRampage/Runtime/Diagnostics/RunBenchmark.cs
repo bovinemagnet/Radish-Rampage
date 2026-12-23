@@ -15,6 +15,10 @@ namespace RadishRampage
         private RunDriver _driver;
         private Autopilot _pilot;
 
+        // The benchmark shares a phone, and an app, with somebody's real run.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void KeepSavesApart() => SavedRun.Folder = Application.temporaryCachePath;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Begin()
         {
@@ -24,6 +28,8 @@ namespace RadishRampage
         private void Start()
         {
             _driver = FindAnyObjectByType<RunDriver>();
+            // The last bunny has a full model, when there is one.
+            while (_driver.Bunny < _driver.Content.Bunnies.Length - 1) _driver.SwapBunny(1);
             _pilot = Autopilot.Begin(StampedeFromTheStart, true);
             Debug.Log($"RADISH_BENCH start run device={SystemInfo.deviceModel} screen={Screen.width}x{Screen.height}");
         }
