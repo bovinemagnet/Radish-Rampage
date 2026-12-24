@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -381,6 +382,101 @@ namespace RadishRampage.Tests
             Assert.AreEqual(CameraOrbit.Usual / 1.3f, Away(), 0.4f);
             Assert.AreEqual(0f, Mathf.DeltaAngle(turn, eye.eulerAngles.y), 0.5f, "a pinch does not turn the camera");
             InputSystem.RemoveDevice(screen);
+        }
+
+        // Wide by tall. Rounding to whole pixels differs from one to the next, so a layout with no room to spare breaks on some.
+        private static readonly Vector2Int[] Phones =
+        {
+            new Vector2Int(1280, 720), new Vector2Int(1334, 750), new Vector2Int(1480, 720), new Vector2Int(1600, 720), new Vector2Int(1792, 828),
+            new Vector2Int(1920, 1080), new Vector2Int(2340, 1080), new Vector2Int(2400, 1080), new Vector2Int(2532, 1170), new Vector2Int(2556, 1179),
+            new Vector2Int(2622, 1206), new Vector2Int(2796, 1290), new Vector2Int(2868, 1320), new Vector2Int(2960, 1440)
+        };
+
+        [UnityTest]
+        public IEnumerator EveryPageFitsEveryPhone()
+        {
+            var wrong = new List<string>();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+
+            driver.Play(Run.FullLength);
+            Time.timeScale = 8f;
+            while (driver.Run.Phase != RunPhase.Choosing) yield return null;
+            Time.timeScale = 1f;
+            yield return OnEveryPhone("the cards", wrong);
+            driver.Pause();
+            yield return OnEveryPhone("a rest", wrong);
+
+            // With a run to carry on, and another map to choose with the longest name, the title has all its buttons.
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Burrow.HasFullGame = true;
+            while (driver.NextMap.Title.Length < driver.Content.Maps.Max(map => map.Title.Length)) driver.SwapMap();
+            yield return Submit("title-settings");
+            yield return OnEveryPhone("the settings", wrong);
+            yield return Submit("settings-sliders");
+            yield return OnEveryPhone("the sliders", wrong);
+            yield return Submit("dials-done");
+            yield return Submit("settings-done");
+            yield return OnEveryPhone("the title", wrong);
+            yield return Submit("title-burrow");
+            yield return OnEveryPhone("the Burrow", wrong);
+            yield return Submit("burrow-hats");
+            yield return OnEveryPhone("the hats", wrong);
+            yield return Submit("burrow-done");
+            yield return Submit("title-family");
+            yield return OnEveryPhone("the family seed", wrong);
+            yield return Submit("seed-back");
+            yield return Submit("title-grown-ups");
+            yield return OnEveryPhone("the grown-ups' sum", wrong);
+            yield return Submit("gate-back");
+
+            driver.CarryOn();
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            yield return OnEveryPhone("the end", wrong);
+
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        private static IEnumerator OnEveryPhone(string page, List<string> wrong)
+        {
+            PanelSettings panel = Object.FindAnyObjectByType<UIDocument>().panelSettings;
+            foreach (Vector2Int phone in Phones)
+            {
+                var screen = new RenderTexture(phone.x, phone.y, 0);
+                panel.targetTexture = screen;
+                for (int frame = 0; frame < 3; frame++) yield return null;
+                wrong.AddRange(Squashed().Select(what => $"{page} on {phone.x}x{phone.y}: {what}"));
+                panel.targetTexture = null;
+                Object.Destroy(screen);
+            }
+            yield return null;
+        }
+
+        /// <summary>Things to press that are off the screen, or on top of each other.</summary>
+        private static IEnumerable<string> Squashed()
+        {
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            VisualElement[] all = root.Query().Where(e => (e is Button || e is Slider || e is ScrollView) && IsShown(e) && (e is ScrollView || e.GetFirstAncestorOfType<ScrollView>() == null)).ToList().ToArray();
+            for (int i = 0; i < all.Length; i++)
+            {
+                Rect one = all[i].worldBound;
+                if (one.xMin < -1f || one.yMin < -1f || one.xMax > root.worldBound.xMax + 1f || one.yMax > root.worldBound.yMax + 1f) yield return $"{Name(all[i])} is off the screen";
+                for (int j = i + 1; j < all.Length; j++)
+                {
+                    Rect two = all[j].worldBound;
+                    if (math.min(one.xMax, two.xMax) - math.max(one.xMin, two.xMin) > 1f && math.min(one.yMax, two.yMax) - math.max(one.yMin, two.yMin) > 1f) yield return $"{Name(all[i])} is on top of {Name(all[j])}";
+                }
+            }
+
+            static string Name(VisualElement e) => string.IsNullOrEmpty(e.name) ? (e as Button)?.text ?? e.GetType().Name : e.name;
+            static bool IsShown(VisualElement e)
+            {
+                for (VisualElement up = e; up != null; up = up.parent)
+                    if (up.resolvedStyle.display == DisplayStyle.None) return false;
+                return true;
+            }
         }
 
         [UnityTest]

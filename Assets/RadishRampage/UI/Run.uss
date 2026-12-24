@@ -182,6 +182,7 @@
 .map-button {
     right: auto;
     left: 350px;
+    font-size: 34px;
 }
 
 /* The family seed */
@@ -675,11 +676,12 @@
 }
 
 /* Sliders, in two columns */
+/* A little wider than its two columns, or rounding makes them one on some phones */
 .dials {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    width: 1240px;
+    width: 1250px;
 }
 
 .dial {
