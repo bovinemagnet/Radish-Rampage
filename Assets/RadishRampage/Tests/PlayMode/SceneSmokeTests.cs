@@ -398,55 +398,73 @@ namespace RadishRampage.Tests
             var wrong = new List<string>();
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
 
             driver.Play(Run.FullLength);
             Time.timeScale = 8f;
             while (driver.Run.Phase != RunPhase.Choosing) yield return null;
             Time.timeScale = 1f;
-            yield return OnEveryPhone("the cards", wrong);
+            yield return OnEveryPhone("cards", "card-row", wrong);
+            while (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+            yield return null;
             driver.Pause();
-            yield return OnEveryPhone("a rest", wrong);
+            yield return OnEveryPhone("paused", "carry-on", wrong);
+            driver.SendMessage("OnApplicationPause", true);
 
-            // With a run to carry on, and another map to choose with the longest name, the title has all its buttons.
             yield return Load("Run");
             driver = Object.FindAnyObjectByType<RunDriver>();
+            root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.IsTrue(driver.CanCarryOn);
+            yield return Submit("title-grown-ups");
+            yield return OnEveryPhone("grown-ups", "gate-check", wrong);
+            yield return DoTheSum(root);
+            yield return OnEveryPhone("grown-ups", "buy", wrong);
+            yield return Submit("offer-done");
+
+            // With a run to carry on, and another map to choose with the longest name, the title has all its buttons.
             driver.Burrow.HasFullGame = true;
             while (driver.NextMap.Title.Length < driver.Content.Maps.Max(map => map.Title.Length)) driver.SwapMap();
             yield return Submit("title-settings");
-            yield return OnEveryPhone("the settings", wrong);
+            yield return OnEveryPhone("settings", "settings-done", wrong);
             yield return Submit("settings-sliders");
-            yield return OnEveryPhone("the sliders", wrong);
+            yield return OnEveryPhone("sliders", nameof(Dial.WeaponDamage), wrong);
             yield return Submit("dials-done");
             yield return Submit("settings-done");
-            yield return OnEveryPhone("the title", wrong);
+            yield return OnEveryPhone("title", "resume", wrong);
+            Assert.IsTrue(IsShown(root.Q("title-map")));
             yield return Submit("title-burrow");
-            yield return OnEveryPhone("the Burrow", wrong);
+            yield return OnEveryPhone("burrow", "burrow-done", wrong);
             yield return Submit("burrow-hats");
-            yield return OnEveryPhone("the hats", wrong);
+            yield return OnEveryPhone("burrow", driver.Content.Hats[0].name, wrong);
             yield return Submit("burrow-done");
             yield return Submit("title-family");
-            yield return OnEveryPhone("the family seed", wrong);
+            yield return OnEveryPhone("family", "seed-play", wrong);
             yield return Submit("seed-back");
-            yield return Submit("title-grown-ups");
-            yield return OnEveryPhone("the grown-ups' sum", wrong);
-            yield return Submit("gate-back");
 
             driver.CarryOn();
             driver.Run.GoHome();
             yield return new WaitForSeconds(0.2f);
-            yield return OnEveryPhone("the end", wrong);
+            yield return OnEveryPhone("over", "again", wrong);
+            // Winning takes a whole run, so this one is only laid out.
+            root.Q("over").AddToClassList("hidden");
+            root.Q("won").RemoveFromClassList("hidden");
+            yield return OnEveryPhone("won", "stay", wrong);
 
             Assert.IsEmpty(wrong, string.Join("\n", wrong));
         }
 
-        private static IEnumerator OnEveryPhone(string page, List<string> wrong)
+        private static IEnumerator OnEveryPhone(string page, string with, List<string> wrong)
         {
-            PanelSettings panel = Object.FindAnyObjectByType<UIDocument>().panelSettings;
+            var document = Object.FindAnyObjectByType<UIDocument>();
+            PanelSettings panel = document.panelSettings;
             foreach (Vector2Int phone in Phones)
             {
                 var screen = new RenderTexture(phone.x, phone.y, 0);
                 panel.targetTexture = screen;
                 for (int frame = 0; frame < 3; frame++) yield return null;
+                VisualElement layer = document.rootVisualElement.Q(page);
+                Assert.IsTrue(IsShown(layer) && IsShown(layer.Q(with)), $"{page} is not showing {with}");
+                Assert.AreEqual((float)phone.x / phone.y, document.rootVisualElement.layout.width / document.rootVisualElement.layout.height, 0.01f, "laid out for another screen");
                 wrong.AddRange(Squashed().Select(what => $"{page} on {phone.x}x{phone.y}: {what}"));
                 panel.targetTexture = null;
                 Object.Destroy(screen);
@@ -458,7 +476,7 @@ namespace RadishRampage.Tests
         private static IEnumerable<string> Squashed()
         {
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-            VisualElement[] all = root.Query().Where(e => (e is Button || e is Slider || e is ScrollView) && IsShown(e) && (e is ScrollView || e.GetFirstAncestorOfType<ScrollView>() == null)).ToList().ToArray();
+            VisualElement[] all = root.Query().Where(e => (e is Button || e is SliderInt || e is ScrollView) && IsShown(e) && (e is ScrollView || e.GetFirstAncestorOfType<ScrollView>() == null)).ToList().ToArray();
             for (int i = 0; i < all.Length; i++)
             {
                 Rect one = all[i].worldBound;
@@ -471,12 +489,13 @@ namespace RadishRampage.Tests
             }
 
             static string Name(VisualElement e) => string.IsNullOrEmpty(e.name) ? (e as Button)?.text ?? e.GetType().Name : e.name;
-            static bool IsShown(VisualElement e)
-            {
-                for (VisualElement up = e; up != null; up = up.parent)
-                    if (up.resolvedStyle.display == DisplayStyle.None) return false;
-                return true;
-            }
+        }
+
+        private static bool IsShown(VisualElement e)
+        {
+            for (VisualElement up = e; up != null; up = up.parent)
+                if (up.resolvedStyle.display == DisplayStyle.None) return false;
+            return e != null;
         }
 
         [UnityTest]
