@@ -504,15 +504,28 @@ namespace RadishRampage.Tests
             yield return Submit("bunny-before");
             Assert.AreEqual(bunnies.Length - 1, driver.Bunny, "round to the last one");
             AssertDrawn(bunnies[driver.Bunny]);
+            AssertSaidAndDone(bunnies[driver.Bunny]);
 
             yield return Load("Run");
             driver = Object.FindAnyObjectByType<RunDriver>();
             Assert.AreEqual(bunnies.Length - 1, driver.Bunny);
             AssertDrawn(bunnies[driver.Bunny]);
-            Assert.AreEqual(bunnies[driver.Bunny].Title, Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("bunny-name").text);
+            AssertSaidAndDone(bunnies[driver.Bunny]);
 
             yield return Submit("bunny-after");
             Assert.AreEqual(0, driver.Bunny);
+            AssertSaidAndDone(bunnies[0]);
+
+            driver.Play(Run.FullLength);
+            Assert.AreEqual(bunnies[0].Ability, driver.Run.Ability, "a new run knows who is playing");
+
+            void AssertSaidAndDone(BunnyData bunny)
+            {
+                VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+                Assert.AreEqual($"{bunny.Title}: {bunny.Ability.Title}", root.Q<Label>("bunny-name").text);
+                Assert.AreEqual(bunny.Ability.Blurb, root.Q<Label>("bunny-ability").text);
+                Assert.AreEqual(bunny.Ability, driver.Run.Ability, "the run that is waiting plays as this bunny now");
+            }
 
             static void AssertDrawn(BunnyData bunny) =>
                 StringAssert.StartsWith(bunny.Body.name, Object.FindObjectsByType<BunnyBody>(FindObjectsSortMode.None).Single().name);

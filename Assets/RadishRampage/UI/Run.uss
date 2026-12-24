@@ -21,7 +21,7 @@
 .title-screen {
     align-items: center;
     justify-content: flex-start;
-    padding-top: 112px;
+    padding-top: 96px;
 }
 
 .game-title {
@@ -50,7 +50,7 @@
     padding: 4px 22px;
     border-radius: 20px;
     background-color: rgba(28, 40, 30, 0.72);
-    margin-bottom: 202px;
+    margin-bottom: 218px;
 }
 
 .small-hint {
@@ -133,22 +133,46 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 280px;
-    height: 180px;
+    top: 263px;
+    height: 197px;
     flex-direction: row;
     justify-content: center;
     align-items: flex-end;
 }
 
-.picker-name {
+/* As wide as the bunny. */
+.picker-gap {
     width: 260px;
-    height: 180px;
-    font-size: 34px;
+}
+
+.picker-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    align-items: center;
+}
+
+.picker-words {
+    align-items: center;
+    padding: 2px 20px 5px 20px;
+    border-radius: 18px;
+    background-color: rgba(28, 40, 30, 0.72);
+}
+
+.picker-name {
+    font-size: 30px;
     -unity-font-style: bold;
-    -unity-text-align: upper-center;
+    color: rgb(255, 224, 130);
+    padding: 0;
+    margin: 0;
+}
+
+.picker-ability {
+    font-size: 23px;
     color: rgb(255, 250, 238);
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgb(40, 60, 40);
+    padding: 0;
+    margin: 0;
 }
 
 .picker-button {

@@ -1,6 +1,6 @@
 # A special ability for each bunny
 
-**State:** proposed on 24 December 2026, and waiting to be approved. Nothing here is built.
+**State:** approved on 24 December 2026, and being built.
 
 ## Why
 

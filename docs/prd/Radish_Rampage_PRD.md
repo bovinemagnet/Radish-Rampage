@@ -101,7 +101,7 @@ The Must rows make up the smallest version worth releasing.
 | G12 | The run summary shows damage by weapon and the closest unlock | Should | A player can name their best weapon afterwards |
 | G13 | Hats for Radish, earned by silly achievements | Could | Hats never change stats |
 | G14 | Grazing: standing still drops small bunny poos that burst when an enemy touches them | Should | A dropping defeats an enemy, never hurts Radish, and standing still for a whole run still loses |
-| G15 | Pick a bunny to play as, on the title screen | Should | The choice is remembered, and the same seed plays the same for every bunny |
+| G15 | Pick a bunny to play as, on the title screen | Should | The choice is remembered. Each bunny has an ability of its own, and the same seed gives the same map and cards for every bunny |
 | G16 | Digging: a tunnel gets Radish out of a crowd | Should | She comes up unhurt and well away from the crowd, and digging for a whole run still loses |
 | G17 | Settings: one page for help, tunnels, buttons and sound | Must | Every choice counts at once, is still there after closing the game, and never changes the map or the cards of a seed |
 

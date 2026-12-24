@@ -181,17 +181,18 @@ namespace RadishRampage
         {
             _run.Assists = _settings.Assists;
             _run.Tunnels = Tunnels;
+            _run.Ability = _content.Bunnies[Bunny].Ability;
             _input.LeftHanded = _settings.LeftHanded;
             _input.ButtonScale = _settings.ButtonPercent / 100f;
             AudioListener.volume = _settings.VolumePercent / 100f;
         }
 
-        /// <summary>Changes bunny, going round and round the list. Looks only, so it is no part of a run or its seed.</summary>
+        /// <summary>Changes bunny, going round and round the list. A run that is waiting carries on with the new one.</summary>
         public void SwapBunny(int step)
         {
             int count = _content.Bunnies.Length;
             _settings.Bunny = (Bunny + step + count) % count;
-            _settings.Save();
+            KeepSettings();
         }
 
         public override HatData Hat => _hat;
@@ -202,7 +203,7 @@ namespace RadishRampage
         /// <summary>Whether the run that has just ended had the most splats ever.</summary>
         public bool IsNewBest { get; private set; }
 
-        /// <summary>Changes hats, or goes without for null. Looks only, like the bunny.</summary>
+        /// <summary>Changes hats, or goes without for null. Looks only.</summary>
         public void PutOn(HatData hat)
         {
             _burrow.Wear(hat);

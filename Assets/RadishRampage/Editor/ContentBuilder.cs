@@ -340,10 +340,22 @@ namespace RadishRampage.EditorTools
 
             BunnyData[] bunnies =
             {
-                Bunny("Radish", "Radish", BunnyArt.Radish),
-                Bunny("Tuzi", "Tuzi", () => BunnyArt.FromModel("Tuzi")),
-                Bunny("Tokkie", "Tokkie", () => BunnyArt.FromModel("Tokkie")),
-                Bunny("Lop", "Pikachu", () => BunnyArt.FromModel("Lop"))
+                Bunny("Radish", "Radish", BunnyArt.Radish, new BunnyAbility
+                {
+                    Title = "Show-off", Blurb = "Higher jumps, bigger twists", HigherBinky = 0.1f, WiderTwist = 1f, HarderFling = 0.4f
+                }),
+                Bunny("Tuzi", "Tuzi", () => BunnyArt.FromModel("Tuzi"), new BunnyAbility
+                {
+                    Title = "Look out!", Blurb = "Bigger thumps, ready sooner", FurtherThump = 2f, FewerDefeats = 6
+                }),
+                Bunny("Tokkie", "Tokkie", () => BunnyArt.FromModel("Tokkie"), new BunnyAbility
+                {
+                    Title = "Chilled", Blurb = "Rests sooner, heals faster", SoonerLoaf = 1f, QuickerHearts = 1f
+                }),
+                Bunny("Lop", "Pikachu", () => BunnyArt.FromModel("Lop"), new BunnyAbility
+                {
+                    Title = "Too cute", Blurb = "Vegetables slow down to gaze", GazeSlows = 0.2f, GazeWithin = 6f
+                })
             };
 
             HatData[] hats =
@@ -587,10 +599,15 @@ namespace RadishRampage.EditorTools
             return boss;
         }
 
-        private static BunnyData Bunny(string file, string title, Func<BunnyBody> body)
+        private static BunnyData Bunny(string file, string title, Func<BunnyBody> body, BunnyAbility ability)
         {
             var bunny = Load<BunnyData>($"Bunnies/{file}", b => b.Title = title);
             Fill(bunny, () => bunny.Body, b => bunny.Body = b, body);
+            if (string.IsNullOrEmpty(bunny.Ability.Title))
+            {
+                bunny.Ability = ability;
+                EditorUtility.SetDirty(bunny);
+            }
             return bunny;
         }
 

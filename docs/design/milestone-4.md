@@ -19,7 +19,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Full-game charms | Slippery Soap, Angry Compost, Giant Seeds, Extra Helping and Snooze Button, hidden in the same way |
 | Sounds | Every weapon, vegetable and move has a noise. They are computer-made stand-ins until the family records its own |
 | Sliders | Eight things to turn up or down in the middle of a run, from *Settings* |
-| Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered |
+| Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered. Each has [an ability of its own](bunny-abilities.md) |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
 | Closest unlock (half of G12) | The end of a run says what it paid and how much more the next thing needs |
@@ -50,7 +50,7 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment` or `Canyon`. Its d
 
 1. Put a model and its picture in `Assets/RadishRampage/Art/Bunnies` as `Name.fbx` and `Name.png`. It should face +Z, stand on the ground, and have ear bones called `Ear_L_01` to `Ear_L_03` and `Ear_R_01` to `Ear_R_03`.
 2. Add a line for it at the end of the bunny list in `ContentBuilder.cs`, then choose *Radish Rampage > Create missing content*. The end matters, because a player's choice is kept by its place in the list.
-3. Its name is in `Assets/RadishRampage/Content/Bunnies`, and can be changed there at any time.
+3. Its name and its ability are in `Assets/RadishRampage/Content/Bunnies`, and can be changed there at any time. A build stops if the ability has no title or no words to describe it.
 
 The arrows appear once there is more than one bunny.
 
@@ -228,7 +228,7 @@ A charm is a file with a picture, one thing it changes and how much each level a
 | Shoving in the Stampede | Weapons shove less and less, and not at all from 12:00. Thump, twist, droppings and the shove after a hit still work | A shoved vegetable is stunned for a moment and cannot hurt Radish. Enough weapons at once kept the whole crowd stunned, and one build was still going after 900 s of Stampede |
 | Gnomes and a faster fire rate | More gnomes, not faster gnomes | Speeding up both would count the Alarm Clock twice |
 | Whoever the cloud picks | Any enemy in range, with the boss as likely as each of the others | It is a joke about bad luck, and it keeps the cloud from being the best answer to the boss |
-| Bunnies | Looks only. A run is never told which bunny is playing | No bunny is better than another, and seeds still match |
+| Bunnies | [One ability each](bunny-abilities.md), since players asked for it. They used to be looks only | The map and the cards never depend on the bunny, so seeds still match |
 | Bunny coats | A lit material that glows with its picture | The shading is painted on. The unlit shader would look the same but casts no shadow, and players judge jumps by the shadow |
 | Help and seeds | Help never touches the map or the cards | Two phones with the same seed still match when one player has help |
 

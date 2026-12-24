@@ -83,6 +83,7 @@ namespace RadishRampage.EditorTools
                 ("_boss", Model("Boss", content.Map.Bosses[0].Mesh, garden)),
                 ("_bossRing", Ring("Boss ring", 0.45f)),
                 ("_zed", AnimalArt.Zed()),
+                ("_heart", AnimalArt.Heart()),
                 ("_moveRing", Ring("Move ring", 0.25f)),
                 ("_salad", Salad()));
 

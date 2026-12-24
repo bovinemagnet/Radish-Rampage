@@ -14,3 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BunnyData
   Title: Pikachu
   Body: {fileID: 6105270167256672290, guid: 37ee70e1d82e247b09de3a93f306b01c, type: 3}
+  Ability:
+    Title: Too cute
+    Blurb: Vegetables slow down to gaze
+    FurtherThump: 0
+    FewerDefeats: 0
+    SoonerLoaf: 0
+    QuickerHearts: 0
+    GazeSlows: 0.2
+    GazeWithin: 6
+    HigherBinky: 0
+    WiderTwist: 0
+    HarderFling: 0

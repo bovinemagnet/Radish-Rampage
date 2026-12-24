@@ -191,7 +191,9 @@ namespace RadishRampage
         /// <param name="radish">Where Radish is.</param>
         /// <param name="radishAir">Her height above the ground, so she can jump over the crowd.</param>
         /// <param name="meetAt">Where the crowd heads for when Radish herself stands somewhere too tight to aim at.</param>
-        public JobHandle Schedule(in HeightField ground, float3 radish, float radishAir, float speedScale, float dt, float2? meetAt = null)
+        /// <param name="gazeWithin">How near Radish enemies slow down to look at her, in metres.</param>
+        /// <param name="gazeSlows">How much of their speed they lose there.</param>
+        public JobHandle Schedule(in HeightField ground, float3 radish, float radishAir, float speedScale, float dt, float2? meetAt = null, float gazeWithin = 0f, float gazeSlows = 0f)
         {
             _time += dt;
             float2 target = radish.xz;
@@ -248,6 +250,8 @@ namespace RadishRampage
                 Stats = _stats,
                 Target = target,
                 SpeedScale = speedScale,
+                GazeWithin = gazeWithin,
+                GazeSlows = gazeSlows,
                 Dt = dt,
                 Time = _time,
                 Kinds = _kinds,
@@ -457,6 +461,8 @@ namespace RadishRampage
             [ReadOnly] public NativeArray<EnemyStats> Stats;
             public float2 Target;
             public float SpeedScale;
+            public float GazeWithin;
+            public float GazeSlows;
             public float Dt;
             public float Time;
             [ReadOnly] public NativeArray<byte> Kinds;
@@ -509,7 +515,7 @@ namespace RadishRampage
                 float2 ahead = walking ? Flow.DirectionFrom(position, Target) : float2.zero;
                 float2 push = Push(index, position, ahead, out float queue);
                 // Queue behind whoever is in front. Without this the back rows crush the front ones.
-                float speed = stats.Speed * SpeedScale;
+                float speed = stats.Speed * SpeedScale * (distance < GazeWithin ? 1f - GazeSlows : 1f);
                 if (stats.Trick == EnemyTrick.Roll) speed *= math.clamp(1f - math.dot(Ground.Gradient(position), ahead) * stats.RollGain, SlowestRoll, FastestRoll);
                 return ahead * speed * (1f - queue) + push * Tuning.PushSpeed;
             }

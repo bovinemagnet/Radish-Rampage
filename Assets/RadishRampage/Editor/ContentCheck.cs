@@ -128,6 +128,7 @@ namespace RadishRampage.EditorTools
                 Need(b != null, content, "has an empty bunny slot");
                 if (b == null) continue;
                 Named(b, b.Title, "-");
+                Need(!string.IsNullOrEmpty(b.Ability.Title) && !string.IsNullOrEmpty(b.Ability.Blurb), b, "needs an ability with a title and a blurb");
                 Need(b.Body != null, b, "has no body");
                 Need(b.Body == null || b.Body.Hat != null, b, "has nowhere to put a hat");
             }

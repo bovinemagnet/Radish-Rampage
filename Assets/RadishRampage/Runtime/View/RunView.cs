@@ -21,6 +21,7 @@ namespace RadishRampage
         private const float StalkStepsPerSecond = 3.5f;
         private const float RushStepsPerSecond = 9f;
         private const int Zeds = 3;
+        private const int Hearts = 3;
         // Anything this near the camera hides Radish, and it is never near enough to her to matter.
         private const float CrowdTooNear = 3f;
         private const float CrowdFullSize = 5f;
@@ -49,6 +50,7 @@ namespace RadishRampage
         [SerializeField] private Transform _boss;
         [SerializeField] private GroundRing _bossRing;
         [SerializeField] private Mesh _zed;
+        [SerializeField] private Mesh _heart;
         [SerializeField] private GroundRing _moveRing;
         [SerializeField] private GroundRing _shrineRing;
         [SerializeField] private ParticleSystem _salad;
@@ -70,6 +72,9 @@ namespace RadishRampage
         // Seconds of play, so that nobody trots on the spot while the cards are open.
         private float _bossClock;
         private BossMood _lastMood;
+        private float _heartClock;
+        // 1 while somebody is gazing, and in between as the hearts come and go.
+        private float _gazed;
 
         private void Start()
         {
@@ -86,6 +91,7 @@ namespace RadishRampage
             _moveRingLeft = 0f;
             _roll = 0f;
             _ridgeLeft = 0f;
+            _gazed = 0f;
         }
 
         private void LateUpdate()
@@ -109,6 +115,7 @@ namespace RadishRampage
             DrawShrines(run, draw);
             ShowGate(run);
             ShowBoss(run);
+            DrawHearts(run);
             if (_driver.Stepped) Celebrate(run);
             ShowMoveRing(run);
             _overlay.ThumpCharge = run.ThumpCharge;
@@ -458,6 +465,21 @@ namespace RadishRampage
             }
         }
 
+        /// <summary>Hearts floating up from the bunny, so that a player can see who has slowed down, and why.</summary>
+        private void DrawHearts(Run run)
+        {
+            _heartClock += _driver.DeltaTime;
+            _gazed = Mathf.MoveTowards(_gazed, run.IsGazedAt ? 1f : 0f, _driver.DeltaTime * 3f);
+            if (_gazed <= 0f) return;
+            Vector3 head = (Vector3)run.Radish.Position + Vector3.up * 1.6f;
+            for (int i = 0; i < Hearts; i++)
+            {
+                float t = math.frac(_heartClock * 0.6f + i / (float)Hearts);
+                Vector3 place = head + _eye.transform.right * ((i - 1) * 0.4f + math.sin(t * 6f + i) * 0.12f) + Vector3.up * t * 0.9f;
+                Graphics.RenderMesh(new RenderParams(_material), _heart, 0, Matrix4x4.TRS(place, _eye.transform.rotation, Vector3.one * (0.34f * _gazed * math.sin(math.PI * math.sqrt(t)))));
+            }
+        }
+
         /// <summary>One of the two steps, in turn.</summary>
         private Mesh Stepping(BossData kind, float perSecond) => kind.Steps[(int)(_bossClock * perSecond) % kind.Steps.Length];
 
@@ -471,8 +493,8 @@ namespace RadishRampage
             }
             if ((events & RunEvents.Hurt) != 0) _camera.Shake(0.7f);
             if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke | RunEvents.Snooze)) != 0) _camera.Shake(1f);
-            if ((events & RunEvents.Thump) != 0) StartMoveRing(_driver.Content.Tuning.ThumpRadius, 0.8f);
-            if ((events & RunEvents.Twist) != 0) StartMoveRing(_driver.Content.Tuning.TwistRadius, 0f);
+            if ((events & RunEvents.Thump) != 0) StartMoveRing(run.Tuning.ThumpRadius, 0.8f);
+            if ((events & RunEvents.Twist) != 0) StartMoveRing(run.Tuning.TwistRadius, 0f);
             if ((events & RunEvents.Dug) != 0) Burst(run.Hole, EarthColour, 24, 1f);
             if ((events & RunEvents.PoppedUp) != 0)
             {

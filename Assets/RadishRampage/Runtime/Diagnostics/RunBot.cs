@@ -22,6 +22,7 @@ namespace RadishRampage
         private int _aimedAt = -1;
         private float2 _toGoal;
         private int _press;
+        private int _twist;
         private float _lookedAt = float.MinValue;
 
         /// <summary>When to walk into the boss gate, in seconds.</summary>
@@ -31,6 +32,10 @@ namespace RadishRampage
         public bool Grazes;
         /// <summary>Tunnels out of a crowd, and never thumps.</summary>
         public bool Digs;
+        /// <summary>Sits down to loaf when it is hurt and nobody is near.</summary>
+        public bool Rests;
+        /// <summary>Jumps and twists in the middle of a crowd.</summary>
+        public bool Twists;
         /// <summary>How long it sticks with a direction before looking again. Small children need a moment.</summary>
         public float ReactionSeconds;
 
@@ -118,6 +123,14 @@ namespace RadishRampage
             }
             if (Digs && (_run.DigDepth > 0f || close >= 8 && _run.ThumpCharge >= 1f)) return new RunInput { Move = best, Dig = true };
             if (Grazes && nearest > GrazingRoom) return default;
+            if (Rests && _run.Hearts < _run.MaxHearts && nearest > GrazingRoom) return default;
+            if (Twists && _twist == 0 && close >= 5 && _run.Radish.Grounded) _twist = 12;
+            if (_twist > 0)
+            {
+                // Down for a jump, up, then down again in the air.
+                _twist--;
+                return new RunInput { Move = best, ButtonHeld = _twist > 8 || _twist < 3 };
+            }
 
             bool jump = _run.Boss != null && _run.Boss.RingRadius > 0f
                         && math.abs(math.distance(radish, _run.Boss.RingCentre) - _run.Boss.RingRadius - 2.2f) < 0.6f;

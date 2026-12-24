@@ -14,3 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BunnyData
   Title: Tuzi
   Body: {fileID: 6036568983106952182, guid: f2272444016a84fb4831e642072346bf, type: 3}
+  Ability:
+    Title: Look out!
+    Blurb: Bigger thumps, ready sooner
+    FurtherThump: 2
+    FewerDefeats: 6
+    SoonerLoaf: 0
+    QuickerHearts: 0
+    GazeSlows: 0
+    GazeWithin: 0
+    HigherBinky: 0
+    WiderTwist: 0
+    HarderFling: 0

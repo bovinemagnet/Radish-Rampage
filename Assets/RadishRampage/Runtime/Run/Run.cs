@@ -247,13 +247,34 @@ namespace RadishRampage
         /// <summary>What the family has turned up or down. A change counts at once.</summary>
         public Dials Dials { get; set; } = new Dials();
 
+        /// <summary>What the bunny who is playing is best at. It never touches the map or the cards.</summary>
+        public BunnyAbility Ability { get; set; }
+
+        /// <summary>The numbers for the bunny who is playing.</summary>
+        public RunTuning Tuning => Ability.On(_content.Tuning);
+
+        /// <summary>True while somebody has slowed down to look at the bunny.</summary>
+        public bool IsGazedAt
+        {
+            get
+            {
+                if (GazeWithin <= 0f) return false;
+                for (int i = 0; i < _swarm.Count; i++)
+                    if (math.distancesq(_swarm.Positions[i], _radish.Position.xz) < GazeWithin * GazeWithin) return true;
+                return false;
+            }
+        }
+
+        // Nobody can see a bunny in a tunnel.
+        private float GazeWithin => IsUnder || Ability.GazeSlows <= 0f ? 0f : Ability.GazeWithin;
+
         public RabbitTuning RabbitTuning
         {
             get
             {
                 RabbitTuning tuning = _content.Rabbit;
                 tuning.WalkSpeed *= Dials.Share(Dial.RadishSpeed) * (1f - _slowed);
-                tuning.BinkySpeed *= (1f + CharmTotal(CharmStat.Binky)) * math.sqrt(Dials.Share(Dial.BinkyHeight));
+                tuning.BinkySpeed *= (1f + Ability.HigherBinky) * (1f + CharmTotal(CharmStat.Binky)) * math.sqrt(Dials.Share(Dial.BinkyHeight));
                 float soap = 1f + CharmTotal(CharmStat.Slide);
                 tuning.SlideGravity *= soap;
                 tuning.MaxSlideSpeed *= soap;
@@ -287,7 +308,7 @@ namespace RadishRampage
         public bool CanDig => _radish.Grounded && TunnelsLeft > 0 && LongestDig > 0f;
         // The Stampede tramples the ground harder and harder, so tunnels get shorter until there are none.
         private float LongestDig => _content.Tuning.DigSeconds * Tunnels.LengthPercent / 100f * Difficulty.PushLeft(Clock, Length);
-        public bool IsLoafing => _stillFor >= _content.Tuning.LoafDelay;
+        public bool IsLoafing => _stillFor >= Tuning.LoafDelay;
         public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay && _safe <= 0f;
         /// <summary>Where Radish's droppings lie, oldest first.</summary>
         public IReadOnlyList<float2> Droppings => _droppings;
@@ -387,7 +408,7 @@ namespace RadishRampage
             BowlOver();
             _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
 
-            _step = _swarm.Schedule(_ground, LastSeen, RadishAir, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace, Map.NearestReachable(LastSeen.xz));
+            _step = _swarm.Schedule(_ground, LastSeen, RadishAir, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace, Map.NearestReachable(LastSeen.xz), GazeWithin, Ability.GazeSlows);
             JobHandle.ScheduleBatchedJobs();
         }
 
@@ -624,7 +645,7 @@ namespace RadishRampage
             if ((_radish.Events & RabbitEvents.Twist) != 0)
             {
                 Events |= RunEvents.Twist;
-                RunTuning rules = _content.Tuning;
+                RunTuning rules = Tuning;
                 AddHit(new HitCircle
                 {
                     Centre = _radish.Position.xz, Radius = rules.TwistRadius, Damage = rules.TwistDamage, Push = rules.TwistPush,
@@ -647,7 +668,7 @@ namespace RadishRampage
             _thumpFalling = false;
             _thumpCharge = 0f;
             Events |= RunEvents.Thump;
-            RunTuning rules = _content.Tuning;
+            RunTuning rules = Tuning;
             AddHit(new HitCircle
             {
                 Centre = _radish.Position.xz, Radius = rules.ThumpRadius, Damage = rules.ThumpDamage * Difficulty.HealthScale(Clock, Length) * 0.5f,
@@ -666,7 +687,7 @@ namespace RadishRampage
             }
 
             _loafed += dt;
-            if (_loafed < _content.Tuning.LoafSecondsPerHeart) return;
+            if (_loafed < Tuning.LoafSecondsPerHeart) return;
             _loafed = 0f;
             Heal(1);
         }
@@ -801,7 +822,7 @@ namespace RadishRampage
         {
             // What a Thump splats must not charge the next one, or in a big enough crowd she could Thump for ever.
             // Nor does anything splatted while she is under, or she could stay there.
-            float charge = (Events & RunEvents.Thump) != 0 || IsUnder ? 0f : 1f / _content.Tuning.ThumpDefeats;
+            float charge = (Events & RunEvents.Thump) != 0 || IsUnder ? 0f : 1f / Tuning.ThumpDefeats;
             foreach (Defeat defeat in _swarm.Defeated)
             {
                 Defeats++;

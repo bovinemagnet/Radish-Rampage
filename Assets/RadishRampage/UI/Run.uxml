@@ -53,8 +53,14 @@
         <ui:Button name="title-grown-ups" class="big-button quiet-button corner-button grown-ups-button" text="For grown-ups" />
         <ui:VisualElement name="picker" class="picker" picking-mode="Ignore">
             <ui:Button name="bunny-before" class="big-button quiet-button picker-button picker-before" />
-            <ui:Label name="bunny-name" class="picker-name" picking-mode="Ignore" />
+            <ui:VisualElement class="picker-gap" picking-mode="Ignore" />
             <ui:Button name="bunny-after" class="big-button quiet-button picker-button picker-after" />
+            <ui:VisualElement class="picker-row" picking-mode="Ignore">
+                <ui:VisualElement class="picker-words" picking-mode="Ignore">
+                    <ui:Label name="bunny-name" class="picker-name" picking-mode="Ignore" />
+                    <ui:Label name="bunny-ability" class="picker-ability" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 

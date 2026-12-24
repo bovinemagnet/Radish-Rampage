@@ -14,3 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BunnyData
   Title: Tokkie
   Body: {fileID: 6026814034917752756, guid: 175d190955df245aeb6080c5a3e9c00c, type: 3}
+  Ability:
+    Title: Chilled
+    Blurb: Rests sooner, heals faster
+    FurtherThump: 0
+    FewerDefeats: 0
+    SoonerLoaf: 1
+    QuickerHearts: 1
+    GazeSlows: 0
+    GazeWithin: 0
+    HigherBinky: 0
+    WiderTwist: 0
+    HarderFling: 0

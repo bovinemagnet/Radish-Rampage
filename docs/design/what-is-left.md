@@ -22,7 +22,7 @@ A test with the requirement's number in its name proves each one, unless the tab
 | G12 The run summary | Should | Test | A player who can name their best weapon |
 | G13 Hats | Could | Test. The same seeds play exactly the same with them in the game | |
 | G14 Grazing | Should | Test | Whether the children find it funny |
-| G15 Pick a bunny | Should | Test | |
+| G15 Pick a bunny | Should | Test | Somebody who has not been told says what their bunny is good at |
 | G16 Digging | Should | Test | |
 | G17 Settings | Must | Test | |
 

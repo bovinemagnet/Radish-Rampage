@@ -14,3 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BunnyData
   Title: Radish
   Body: {fileID: 6125534851743874476, guid: 51f77d60e1207458cabb8c2f98c70ec5, type: 3}
+  Ability:
+    Title: Show-off
+    Blurb: Higher jumps, bigger twists
+    FurtherThump: 0
+    FewerDefeats: 0
+    SoonerLoaf: 0
+    QuickerHearts: 0
+    GazeSlows: 0
+    GazeWithin: 0
+    HigherBinky: 0.1
+    WiderTwist: 1
+    HarderFling: 0.4

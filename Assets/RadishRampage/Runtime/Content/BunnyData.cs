@@ -2,11 +2,12 @@ using UnityEngine;
 
 namespace RadishRampage
 {
-    /// <summary>A bunny to play as. Looks only: they all move, fight and find things alike.</summary>
+    /// <summary>A bunny to play as. They look different, and each is best at one thing.</summary>
     [CreateAssetMenu(menuName = "Radish Rampage/Bunny")]
     public sealed class BunnyData : ScriptableObject
     {
         [Tooltip("Shown on the title screen, and when they flop.")] public string Title;
         public BunnyBody Body;
+        public BunnyAbility Ability;
     }
 }

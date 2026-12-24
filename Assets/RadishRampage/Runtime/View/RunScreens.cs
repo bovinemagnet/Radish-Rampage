@@ -218,7 +218,7 @@ namespace RadishRampage
             play.text = waiting ? "New run" : "Play";
             play.EnableInClassList("quiet-button", waiting);
             _root.Q("picker").style.display = _driver.Content.Bunnies.Length > 1 ? DisplayStyle.Flex : DisplayStyle.None;
-            _root.Q<Label>("bunny-name").text = BunnyName;
+            ShowBunny();
             ShowMap();
             _root.Q<Label>("title-moves").text = $"{(_driver.Settings.LeftHanded ? "Right" : "Left")} thumb runs. {Moves}";
         }
@@ -236,7 +236,14 @@ namespace RadishRampage
         private void SwapBunny(int step)
         {
             _driver.SwapBunny(step);
-            _root.Q<Label>("bunny-name").text = BunnyName;
+            ShowBunny();
+        }
+
+        private void ShowBunny()
+        {
+            BunnyAbility ability = _driver.Content.Bunnies[_driver.Bunny].Ability;
+            _root.Q<Label>("bunny-name").text = $"{BunnyName}: {ability.Title}";
+            _root.Q<Label>("bunny-ability").text = ability.Blurb;
         }
 
         private string NextOnTheShelf()

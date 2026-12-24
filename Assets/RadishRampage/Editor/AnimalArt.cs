@@ -184,6 +184,14 @@ namespace RadishRampage.EditorTools
             .Outline(0.07f)
             .Save($"{GardenArt.Folder}/Zed.asset");
 
+        /// <summary>One of the hearts that float up from a bunny who is being gazed at. It looks along -Z. Pink, because red ones are health.</summary>
+        public static Mesh Heart() => new Sculptor()
+            .Ball(new Vector3(-0.22f, 0.22f, 0f), new Vector3(0.31f, 0.31f, 0.14f), Swatch.Pink)
+            .Ball(new Vector3(0.22f, 0.22f, 0f), new Vector3(0.31f, 0.31f, 0.14f), Swatch.Pink)
+            .At(Vector3.zero, new Vector3(0f, 0f, 45f)).Box(Vector3.zero, new Vector3(0.62f, 0.62f, 0.2f), Swatch.Pink)
+            .Outline(0.07f)
+            .Save($"{GardenArt.Folder}/Heart.asset");
+
         private static Mesh Dog(string file, Pose pose)
         {
             var hips = new Vector3(0f, 0.75f, -0.6f);
