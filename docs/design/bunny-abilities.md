@@ -45,7 +45,7 @@ The ability goes under the name, and changes with the arrows.
 
 ## Not in this step
 
-- The sister who hops along with Tuzi or Tokkie. That comes next.
+- The sister who hops along with Tuzi or Tokkie. She is not in version 1 at all, and may come in a much later one, perhaps version 5.
 - Levels or upgrades for abilities, and new sounds.
 
 ## What would make it a failure

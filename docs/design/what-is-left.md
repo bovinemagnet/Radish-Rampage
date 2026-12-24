@@ -51,7 +51,7 @@ These lines of the PRD have no number, so they are easy to miss.
 | Saves are on the device, versioned, and survive a crash | Tests | |
 | No analytics, ads or accounts | [Unity's diagnostics are refused](milestone-5.md#nothing-leaves-the-phone), the packages are gone, and the Android build has no internet permission | The network recording |
 | One codebase for both shops | The Android build, and [an iPhone build](milestone-5.md#the-iphone-build) that has only run on a simulated iPhone | A real iPhone |
-| Credits by nickname | | The nicknames |
+| Credits by nickname | | The nicknames, and then a page to show them on |
 | 10 things in the game began as a child's idea | | The children's ideas |
 | 7 of 10 people play again, and a first-timer lasts 2 minutes | | 10 people |
 
