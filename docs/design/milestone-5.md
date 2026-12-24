@@ -63,6 +63,8 @@ The game never uses the network, but Unity does two things of its own that have 
 | Apple's advertising frameworks in the iPhone app | 2 | 0 |
 | Mentions of Unity's diagnostics classes in the Android app, one of which reads the advertising ID | 8 | 0 |
 
+The engine still holds a few names of parts that mention diagnostics. The part that does the collecting is no longer among the ones the iPhone app starts up, and Android's classes for it are gone.
+
 **It asks Android for the internet**, in every app it builds. `NoInternet.cs` takes that out of every Android build, and the phone itself then stops the game from sending anything.
 
 A package could still ask for it again, so check each finished build. There must be no `INTERNET` in the answer:
@@ -90,6 +92,7 @@ Checked on 24 December 2026, with no real iPhone and no Apple account:
 - A bot played the Stampede on a simulated iPhone 11. Nothing was missing from the six pictures taken. A simulator runs on the Mac's own processor, so it says nothing about speed.
 - 20 seeds on each of the 3 maps, and 5,160 cards, came out the same on the Mac, the simulated iPhone and the Galaxy S9+.
 - The hearts, the score and the title's corner buttons keep clear of the camera, in pictures from a simulated iPhone 11 and iPhone 16. The arrows for threats use the same sums, but no picture shows one beside the camera.
+- Nobody has seen the Burrow, hats, settings, sliders, family seed or grown-ups pages on an iPhone, even a simulated one. Their layout keeps everything in the middle except *Hats*, which sits in the top corner, above the camera.
 - A swipe from the edge does not close the game the first time, because thumbs land there. The second swipe does. This one has not been tried, because a simulator has no thumbs.
 
 ## Recipes
