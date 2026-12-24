@@ -342,7 +342,7 @@ namespace RadishRampage.EditorTools
             {
                 Bunny("Radish", "Radish", BunnyArt.Radish, new BunnyAbility
                 {
-                    Title = "Show-off", Blurb = "Higher jumps, bigger twists", HigherBinky = 0.1f, WiderTwist = 1f, HarderFling = 0.4f
+                    Title = "Show-off", Blurb = "Higher jumps, bigger twists", HigherBinky = 0.15f, WiderTwist = 1.5f, HarderFling = 0.6f
                 }),
                 Bunny("Tuzi", "Tuzi", () => BunnyArt.FromModel("Tuzi"), new BunnyAbility
                 {

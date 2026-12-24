@@ -14,6 +14,7 @@ namespace RadishRampage
         private const int Directions = 16;
         private const float Speed = 7f;
         private const float GrazingRoom = 4f;
+        private const float TooClose = 2f;
 
         private readonly Run _run;
         private readonly HeightField _ground;
@@ -23,6 +24,7 @@ namespace RadishRampage
         private float2 _toGoal;
         private int _press;
         private int _twist;
+        private bool _resting;
         private float _lookedAt = float.MinValue;
 
         /// <summary>When to walk into the boss gate, in seconds.</summary>
@@ -32,7 +34,7 @@ namespace RadishRampage
         public bool Grazes;
         /// <summary>Tunnels out of a crowd, and never thumps.</summary>
         public bool Digs;
-        /// <summary>Sits down to loaf when it is hurt and nobody is near.</summary>
+        /// <summary>Sits down to loaf when it is hurt and nobody is near, and stays down until it is better or somebody is on top of it.</summary>
         public bool Rests;
         /// <summary>Jumps and twists in the middle of a crowd.</summary>
         public bool Twists;
@@ -123,7 +125,13 @@ namespace RadishRampage
             }
             if (Digs && (_run.DigDepth > 0f || close >= 8 && _run.ThumpCharge >= 1f)) return new RunInput { Move = best, Dig = true };
             if (Grazes && nearest > GrazingRoom) return default;
-            if (Rests && _run.Hearts < _run.MaxHearts && nearest > GrazingRoom) return default;
+            if (Rests)
+            {
+                bool boss = _run.Boss != null && !_run.BossBeaten;
+                float room = boss ? math.min(nearest, math.distance(_run.Boss.Position, radish) - _run.Boss.Radius) : nearest;
+                _resting = _run.Hearts < _run.MaxHearts && room > (_resting ? TooClose : GrazingRoom) && !(boss && _run.Boss.RingRadius > 0f);
+                if (_resting) return default;
+            }
             if (Twists && _twist == 0 && close >= 5 && _run.Radish.Grounded) _twist = 12;
             if (_twist > 0)
             {

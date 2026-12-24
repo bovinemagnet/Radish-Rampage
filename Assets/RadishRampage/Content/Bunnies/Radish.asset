@@ -23,6 +23,6 @@ MonoBehaviour:
     QuickerHearts: 0
     GazeSlows: 0
     GazeWithin: 0
-    HigherBinky: 0.1
-    WiderTwist: 1
-    HarderFling: 0.4
+    HigherBinky: 0.15
+    WiderTwist: 1.5
+    HarderFling: 0.6

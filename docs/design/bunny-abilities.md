@@ -15,9 +15,9 @@ All of them work on their own, or through a move every bunny already has. There 
 | Tuzi | Bossy, loving, adventurous. Looks after her sister | **Look out!** Bigger thumps, ready sooner | Reaches 8 m, ready after 25 splats | 10 m, and 19 splats |
 | Tokkie | Relaxed and chill | **Chilled.** Rests sooner, heals faster | A loaf starts after 2 s, and gives a heart every 3 s | 1 s, and every 2 s |
 | Pikachu | Cute and friendly, with soft ears | **Too cute.** Vegetables near him slow down to gaze | No slowing | A fifth slower within 6 m |
-| Radish | Sure that she is the largest animal alive | **Show-off.** Higher jumps, bigger twists | A twist reaches 3.5 m | About a fifth higher, and 4.5 m, with a harder fling |
+| Radish | Sure that she is the largest animal alive | **Show-off.** Higher jumps, bigger twists | A twist reaches 3.5 m | About a third higher, and 5 m, with a harder fling |
 
-- These are starting numbers. They go in each bunny's own file, so they can be tuned without code.
+- The numbers are in each bunny's own file in `Assets/RadishRampage/Content/Bunnies`, so they can be tuned without code. Radish's went up by half after [the bot had played her](#is-one-bunny-the-best).
 - Digging costs a thump, so Tuzi also gets to dig more often.
 - Pikachu slows walking and rolling. A vegetable that has begun its charge has made up its mind, and bosses are too cross to notice. Nobody can see him in a tunnel.
 - A few small hearts float up from Pikachu while somebody is gazing. Without them, players would not know that it was working.
@@ -70,6 +70,27 @@ The ability goes under the name, and changes with the arrows.
 4. The bot plays the same 24 gardens with each bunny. If one beats the boss in over 5 more gardens than another, the numbers change. The bot has to learn to rest and to twist first, or it would not use what Tokkie and Radish are good at.
 5. The words fit on the Galaxy S9+, and the game is no slower on it.
 6. Somebody who has not been told can say what their bunny is good at. That one needs people.
+
+## Is one bunny the best?
+
+The bot played whole runs with each bunny, and with one that has no ability. It walked into the boss gate at 5 minutes. The table counts how many times it beat the boss, in the same 96 gardens each time.
+
+| Bunny | A new player's things | Everything unlocked |
+| --- | --- | --- |
+| No ability | 59 | 66 |
+| Radish, with her first numbers | 54 | 68 |
+| Radish now | 60 | 72 |
+| Tuzi | 58 | 70 |
+| Tokkie | 76 | 78 |
+| Pikachu | 75 | 74 |
+| **Gap between the four bunnies now** | **18** | **8** |
+
+- **How this differs from the plan above.** The first go, with 24 gardens, broke the rule: Tokkie beat the boss in 16 and Pikachu in 9. But the bunny with no ability beat it in 15, more than three bunnies whose numbers are only ever better. That is luck, so 24 gardens are too few. The bot also stood up too soon to loaf, so Tokkie had not been tested. The builder chose to go on to 96 gardens with a bot that stays down, and to keep the rule in proportion: a gap over 20 changes the numbers.
+- **The rule then changed Radish.** The gap was 22 with a new player's things, so she got half as much again.
+- **Resting and slowing the crowd help the bot most.** It gets little from thumps and twists: Radish and Tuzi do about as well as a bunny with no ability. People may well differ, because they choose their moment. The bot also never digs, and Tuzi can dig more often.
+- **Every run still ends.** Nobody lasted more than about 250 seconds into the Stampede with the strongest things. Standing still loses with every bunny, even with all the help turned on.
+
+To play it all again after changing a number, run the test `BunnyBalance` by name. It takes about a quarter of an hour in six copies of the project at once, and it never runs with the other tests.
 
 ## Left to the builder
 

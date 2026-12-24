@@ -253,15 +253,15 @@ namespace RadishRampage.Tests
 
         /// <summary>Two bunnies help a player who stays put, so they are the ones who might never lose.</summary>
         [Test]
-        public void StandingStillLosesWithEveryBunny([Values(0, 1, 2, 3)] int bunny, [Values(1, 2, 3)] int seed)
+        public void StandingStillLosesWithEveryBunny([Values(0, 1, 2, 3)] int bunny, [Values(1, 2, 3)] int seed, [Values(Assists.None, Assists.ExtraHearts | Assists.SlowerEnemies | Assists.AutoJump)] Assists help)
         {
-            using var run = new Run(_content, (ulong)seed, Run.FullLength) { Ability = _content.Bunnies[bunny].Ability };
+            using var run = new Run(_content, (ulong)seed, Run.FullLength, help) { Ability = _content.Bunnies[bunny].Ability };
             for (float t = 0f; t < 900f && run.Phase != RunPhase.Over; t += RunBot.Dt)
             {
                 if (run.Phase == RunPhase.Choosing) run.Choose(0);
                 run.Step(default, RunBot.Dt);
             }
-            TestContext.WriteLine($"{_content.Bunnies[bunny].Title}, seed {seed}: stood for {run.Clock:0} s");
+            TestContext.WriteLine($"{_content.Bunnies[bunny].Title}, seed {seed}, help {help}: stood for {run.Clock:0} s");
             Assert.AreEqual(RunPhase.Over, run.Phase);
             Assert.AreEqual(0, run.Hearts);
         }
@@ -271,7 +271,7 @@ namespace RadishRampage.Tests
         {
             using var run = new Run(_content, 7, 1f) { Ability = _content.Bunnies[bunny].Ability };
             Autopilot.FillLoadout(run.Loadout, _content, build.Split(", "));
-            using var bot = new RunBot(run);
+            using var bot = new RunBot(run) { Rests = true, Twists = true };
             bot.PlayUntil(() =>
             {
                 run.StayForStampede();
