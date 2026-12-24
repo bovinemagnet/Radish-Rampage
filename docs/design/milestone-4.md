@@ -104,6 +104,25 @@ The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and ch
 
 **The files are not on GitHub**, for the same reason as the recordings: it is public. Music from a generator also has terms to read first. Keep a copy somewhere safe.
 
+### What the music costs
+
+Measured on the Galaxy S9+ on 24 December 2026, with the crowd of the Stampede. Each run is 95 seconds, in this order.
+
+| Run | Music | Frames a second | Slow frames | Processor | Graphics |
+| --- | --- | --- | --- | --- | --- |
+| 1 | No | 54.4 | 263 | 8.3 ms | 17.0 ms |
+| 2 | Yes | 56.4 | 137 | 8.1 ms | 16.3 ms |
+| 3 | Yes | 54.7 | 166 | 8.4 ms | 17.2 ms |
+| 4 | No | 59.9 | 20 | 8.5 ms | 15.7 ms |
+| 5 | No | 59.9 | 33 | 8.5 ms | 16.0 ms |
+| 6 | Yes | 60.0 | 27 | 8.1 ms | 16.3 ms |
+
+- **The music does not slow the game down.** Runs 1 to 3 fell in one of the phone's [slow spells](look.md), with music and without.
+- One reading of the graphics in run 1 was impossible, and is left out.
+- It adds 9 MB to the app, for 12 tracks.
+- The title still comes up as fast as before, in 1.23, 1.12 and 1.11 seconds.
+- The game asks for 48 kHz sound. Left to itself, Unity played at 24 kHz on this phone, which dulls music.
+
 ## How to balance the game with sliders
 
 1. Pause a run, then choose *Settings* and *Sliders*.

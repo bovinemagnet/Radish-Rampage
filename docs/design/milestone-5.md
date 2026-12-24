@@ -355,7 +355,7 @@ A new kind of silly thing does need code: one more *Feat*, and one line in `HatD
 | How near the camera comes | 6 m | Vegetables within 5 m of it shrink out of the way, and nearer than this that would be the ones round Radish |
 | Where hats live | In the Burrow, on a page of their own | The title screen has enough buttons, and under the shelf nobody would find them |
 | When a hat is awarded | When the Clover is paid | Everything it asks about is already in the save, so there is nothing new to keep during a run |
-| Which button digs | The paw, held | The PRD allows two buttons in play, and both were taken |
+| Which button digs | The paw, held | The PRD allows two buttons in play, and both were taken. On 24 December 2026 some of the first people to try the game asked for a dig button, and it was decided to keep the hold, because it only takes getting used to |
 | How many tunnels were dug | The last thing in the save, and optional | Runs put away before it was counted still load |
 | Tunnel settings and seeds | They never touch the map or the cards | Two phones on the same family seed still match |
 | A run put away in a tunnel | Carries on above ground, with the charge spent | No new part in the save, so waiting runs still load |
