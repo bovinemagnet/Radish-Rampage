@@ -51,7 +51,7 @@ Then one class that talks to the stores takes the place of `PretendShop`. Check 
 
 The game never uses the network, but Unity does two things of its own that have to be stopped.
 
-**It collects diagnostics.** From Unity 6.7, a project that is linked to Unity's cloud collects diagnostics from its players [unless it is told not to](https://docs.unity.com/en-us/cloud/developer-data/configure-diagnostics-editor). This project is linked. The *off* in `UnityConnectSettings.asset` is an older switch, and the editor went on collecting in spite of it.
+**It collects diagnostics.** From Unity 6.7, a project that is linked to Unity's cloud collects diagnostics from its players [unless it is told not to](https://docs.unity.com/en-us/cloud/developer-data/configure-diagnostics-editor). This project is linked. The *off* in `UnityConnectSettings.asset` is an older switch. In spite of it, the editor reported collecting as on, and built the code for it into every app.
 
 - `NoDiagnostics.cs` says no whenever the editor opens and before every build. A build that would still collect something is refused.
 - Unity keeps the answer in the `Library` folder, once for each kind of phone, so git cannot carry it.
@@ -74,7 +74,7 @@ aapt2 dump permissions Builds/radish-run.apk
 - `aapt2` comes with Unity's Android support, in `SDK/build-tools`.
 - This is stricter than the PRD, which allows the store purchase. The real shop may need the permission back. Check that when it goes in.
 - The release check in the PRD still stands: record the network traffic of the final build on both kinds of phone. An iPhone has no such permission to refuse, so there the recording is the only proof.
-- Until 24 December 2026 both of these were on. Android builds made before 06:12 that day, and the editor in Play mode until about 11:00, could have sent diagnostics to the family's own Unity cloud project. Nobody has looked yet at whether they did. The family can look there, and can unlink the project in *Project Settings > Services*.
+- Until 24 December 2026 both of these were on. Android builds made before 06:12 that day, and the editor in Play mode until about 11:00, could have sent diagnostics to the family's own Unity cloud project. So could that morning's simulated iPhone. Nobody has looked yet at whether they did. The family can look there, and can unlink the project in *Project Settings > Services*.
 
 ## The iPhone build
 
@@ -84,12 +84,12 @@ aapt2 dump permissions Builds/radish-run.apk
 unity run . -- -buildTarget iOS -executeMethod RadishRampage.EditorTools.PhoneBuild.IPhoneRun -logFile Logs/ios.log
 ```
 
-Checked on 24 December 2026, with no iPhone and no Apple account:
+Checked on 24 December 2026, with no real iPhone and no Apple account:
 
 - The Xcode project compiles for a real iPhone, without a signature.
 - A bot played the Stampede on a simulated iPhone 11. Nothing was missing from the six pictures taken. A simulator runs on the Mac's own processor, so it says nothing about speed.
 - 20 seeds on each of the 3 maps, and 5,160 cards, came out the same on the Mac, the simulated iPhone and the Galaxy S9+.
-- The hearts, the score and the title's corner buttons keep clear of the notch, whichever side it is on.
+- The hearts, the score and the title's corner buttons keep clear of the camera, in pictures from a simulated iPhone 11 and iPhone 16. The arrows for threats use the same sums, but no picture shows one beside the camera.
 - A swipe from the edge does not close the game the first time, because thumbs land there. The second swipe does. This one has not been tried, because a simulator has no thumbs.
 
 ## Recipes

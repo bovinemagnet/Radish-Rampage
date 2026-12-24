@@ -27,6 +27,7 @@ namespace RadishRampage
 
         private VisualElement _root;
         private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _grownUps;
+        private VisualElement[] _keptClear;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _bossName, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
@@ -52,6 +53,7 @@ namespace RadishRampage
             _hudRow = _hud.Q(className: "hud-row");
             _cards = _root.Q("cards");
             _title = _root.Q("title");
+            _keptClear = new[] { _title, _root.Q("arrows") };
             _paused = _root.Q("paused");
             _won = _root.Q("won");
             _over = _root.Q("over");
@@ -146,9 +148,12 @@ namespace RadishRampage
             (float left, float right) = Margins(Screen.safeArea, Screen.width, _root.layout.width);
             _hudRow.style.marginLeft = left;
             _hudRow.style.marginRight = right;
-            // The title's corner buttons are a margin in from its sides already.
-            _title.style.left = left - Margin;
-            _title.style.right = right - Margin;
+            // The title's corner buttons and the arrows are a margin in from the sides already.
+            foreach (VisualElement layer in _keptClear)
+            {
+                layer.style.left = left - Margin;
+                layer.style.right = right - Margin;
+            }
             if (_driver.OnTitle) return;
 
             UpdateHud(run);
