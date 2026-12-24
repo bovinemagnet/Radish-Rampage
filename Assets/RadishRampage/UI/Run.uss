@@ -120,6 +120,40 @@
     border-radius: 20px;
 }
 
+/* The credits, and the small print behind them */
+.credits-words {
+    width: 940px;
+    max-height: 510px;
+    padding: 10px 24px 0 24px;
+    border-radius: 20px;
+    background-color: rgba(28, 40, 30, 0.72);
+}
+
+.credits-group {
+    margin-bottom: 12px;
+}
+
+.credits-heading, .credits-line, .small-print {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    color: rgb(255, 250, 238);
+}
+
+.credits-heading, .credits-line {
+    font-size: 27px;
+    -unity-text-align: upper-center;
+}
+
+.credits-heading {
+    -unity-font-style: bold;
+    color: rgb(255, 224, 130);
+}
+
+.small-print {
+    font-size: 20px;
+}
+
 .big-button:focus {
     border-color: rgb(255, 224, 130);
 }

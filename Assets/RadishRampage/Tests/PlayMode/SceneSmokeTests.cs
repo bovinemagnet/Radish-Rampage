@@ -649,6 +649,9 @@ namespace RadishRampage.Tests
             yield return Submit("settings-sliders");
             yield return OnEveryPhone("sliders", nameof(Dial.WeaponDamage), wrong);
             yield return Submit("dials-done");
+            yield return Submit("settings-credits");
+            yield return OnEveryPhone("credits", "credits-more", wrong);
+            yield return Submit("credits-done");
             yield return Submit("settings-done");
             yield return OnEveryPhone("title", "resume", wrong);
             Assert.IsTrue(IsShown(root.Q("title-map")));
@@ -947,6 +950,64 @@ namespace RadishRampage.Tests
             Assert.IsFalse(root.Q("paused").ClassListContains("hidden"));
             yield return Press(GamepadButton.Start);
             Assert.IsFalse(driver.Paused);
+        }
+
+        [UnityTest]
+        public IEnumerator TheCreditsOpenFromSettingsWithTheSmallPrintBehindThem()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var words = root.Q<ScrollView>("credits-words");
+            string[] credits = CreditsScreen.Groups(Resources.Load<TextAsset>(CreditsScreen.Credits).text);
+            string[] smallPrint = CreditsScreen.Groups(Resources.Load<TextAsset>(CreditsScreen.SmallPrint).text);
+
+            yield return Submit("title-settings");
+            yield return Submit("settings-credits");
+            Assert.IsTrue(IsShown(words));
+            Check(credits);
+            yield return Submit("credits-more");
+            Check(smallPrint);
+
+            // A controller has no finger to drag with, so it walks through the words.
+            Assert.AreEqual(0f, words.scrollOffset.y);
+            using (NavigationMoveEvent up = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Up))
+            {
+                up.target = root.Q("credits-done");
+                ((VisualElement)up.target).Focus();
+                up.target.SendEvent(up);
+            }
+            yield return null;
+            Assert.IsTrue(words.Contains((VisualElement)root.focusController.focusedElement), "up from the buttons are the words");
+            words.Children().Last().Focus();
+            yield return null;
+            Assert.Greater(words.scrollOffset.y, 0f);
+
+            yield return Submit("credits-more");
+            Check(credits);
+            Assert.AreEqual(0f, words.scrollOffset.y, "back at the top");
+            yield return Submit("credits-more");
+            yield return Submit("credits-done");
+            Assert.IsTrue(IsShown(root.Q("settings-done")));
+            yield return Submit("settings-done");
+
+            driver.Play(Run.FullLength);
+            yield return null;
+            driver.Pause();
+            yield return Submit("paused-settings");
+            yield return Submit("settings-credits");
+            Check(credits);
+            Assert.IsFalse(IsShown(root.Q("hud")));
+            yield return Submit("credits-done");
+            yield return Submit("settings-done");
+            Assert.IsTrue(driver.Paused);
+
+            void Check(string[] groups)
+            {
+                Label[] shown = words.Query<Label>().ToList().ToArray();
+                Assert.AreEqual(string.Join("\n", groups), string.Join("\n", shown.Select(label => label.text)));
+                foreach (Label label in shown) Assert.LessOrEqual(label.worldBound.xMax, words.worldBound.xMax + 1f, $"runs off the side: {label.text}");
+            }
         }
 
         /// <summary>Answers when it is told to.</summary>

@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using FontAsset = UnityEngine.TextCore.Text.FontAsset;
 
 namespace RadishRampage.EditorTools
 {
@@ -19,6 +20,7 @@ namespace RadishRampage.EditorTools
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
             List<string> problems = content == null ? new List<string> { $"{ContentBuilder.ContentPath} is missing" } : Problems(content);
             problems.AddRange(Unreadable());
+            problems.AddRange(Unwritten());
             if (problems.Count > 0) throw new BuildFailedException("Content problems:\n" + string.Join("\n", problems));
 
             // A parent says yes to every recorded voice before it leaves the house, so name them all.
@@ -32,6 +34,19 @@ namespace RadishRampage.EditorTools
                 .Where(file => !Path.GetFileName(file).StartsWith(".") && Path.GetExtension(file) != ".meta" && AssetDatabase.LoadAssetAtPath<AudioClip>(file) == null)
                 .Where(file => !File.Exists(VoiceMemos.CopyOf(file)))
                 .Select(file => $"{Path.GetFileName(file)}: Unity cannot play this kind of file. Save it as WAV or MP3");
+
+        /// <summary>What is wrong with the words on the credits page and in the small print.</summary>
+        public static IEnumerable<string> Unwritten() =>
+            new[] { CreditsScreen.Credits, CreditsScreen.SmallPrint }.SelectMany(page => Unwritten(page, Resources.Load<TextAsset>(page)?.text));
+
+        public static IEnumerable<string> Unwritten(string page, string text)
+        {
+            string[] groups = CreditsScreen.Groups(text ?? "");
+            if (groups.Length == 0) return new[] { $"{page}.txt: has no words. It belongs in Assets/RadishRampage/Resources" };
+            var font = AssetDatabase.LoadAssetAtPath<FontAsset>("Assets/RadishRampage/UI/GameFont.asset");
+            return string.Concat(groups).Distinct().Where(letter => letter != '\n' && !font.HasCharacter(letter))
+                .Select(letter => $"{page}.txt: the game's letters have no {letter}. Leave it out, or add it in SceneBuilder.BuildFont and choose Rebuild font");
+        }
 
         /// <param name="sounds">What there is to hear. Left out, it is everything in the project.</param>
         public static List<string> Problems(RunContent content, SoundBank sounds = null)

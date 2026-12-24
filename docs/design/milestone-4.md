@@ -148,6 +148,21 @@ Measured on the Galaxy S9+ on 24 December 2026, with the crowd of the Stampede. 
 - They are in Unity and in the Android build that the family plays. A build for the stores must leave out `RADISH_FAMILY`, and then the button is not there.
 - Two phones on the same family seed get different games if their sliders differ.
 
+## How to change the credits
+
+They open from *Settings*. The words are in one text file, `Assets/RadishRampage/Resources/Credits.txt`.
+
+1. Open it in any plain text editor, change the words, and save.
+2. Go back to Unity and press play.
+
+- A blank line starts a new group. The first line of a group is its heading, unless it is the only line.
+- **Nicknames only.** No real names, ages or photos of the children. A grown-up's full name can point to them too.
+- **This file goes to GitHub, which is public.** Anybody can read whatever is committed in it, for good.
+- To say who thought of something, add a group headed `Who thought of what`, with a line for each, such as `Biscuit thought of the Chilli`.
+- Curly quotes and long dashes become plain ones. A build stops and names any other letter that the game's font does not have, such as é.
+
+*Small print*, on the same page, is `Small print.txt` beside it. It has the licence of the font and the notices of the open-source parts of Unity's render pipeline, which have to come with the game. A test compares them with the originals, so it fails if a new version of Unity changes them. It does not cover everything inside Unity's own engine.
+
 ## How to add a vegetable
 
 1. In `Assets/RadishRampage/Content`, copy a vegetable that behaves the way you want.

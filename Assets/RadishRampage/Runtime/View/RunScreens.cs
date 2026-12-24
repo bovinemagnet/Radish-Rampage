@@ -29,14 +29,15 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _grownUps;
+        private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _credits, _grownUps;
         private VisualElement[] _keptClear;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _bossName, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private SettingsScreen _settingsScreen;
+        private CreditsScreen _creditsScreen;
         private VisualElement _showing;
-        // The settings, the Burrow, the family seed or the sliders, opened from another menu.
+        // The settings, the credits, the Burrow, the family seed or the sliders, opened from another menu.
         private VisualElement _opened;
         private bool _hatsShown;
         private Offer[] _shownOffers;
@@ -64,6 +65,7 @@ namespace RadishRampage
             _burrow = _root.Q("burrow");
             _family = _root.Q("family");
             _sliders = _root.Q("sliders");
+            _credits = _root.Q("credits");
             _grownUps = _root.Q("grown-ups");
             _hearts = _root.Q("hearts");
             _items = _root.Q("items");
@@ -107,6 +109,9 @@ namespace RadishRampage
             new DialScreen(_sliders, _driver.Dials);
             OnClick("settings-sliders", () => _opened = _sliders);
             OnClick("dials-done", () => _opened = _settings);
+            _creditsScreen = new CreditsScreen(_credits);
+            OnClick("settings-credits", () => _opened = _credits);
+            OnClick("credits-done", () => _opened = _settings);
             OnClick("title-burrow", () => _opened = _burrow);
             OnClick("over-burrow", () => _opened = _burrow);
             OnClick("burrow-hats", () => FillShelf(!_hatsShown));
@@ -145,7 +150,7 @@ namespace RadishRampage
 
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders || _opened == _settings ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders || _opened == _settings || _opened == _credits ? DisplayStyle.None : DisplayStyle.Flex;
 
             // The phone can be turned round at any time.
             (float left, float right) = Margins(Screen.safeArea, Screen.width, _root.layout.width);
@@ -195,6 +200,7 @@ namespace RadishRampage
             if (screen == _paused) SaySeed("paused-seed", run);
             if (screen == _title) SetTitle(run);
             if (screen == _settings) _settingsScreen.Show();
+            if (screen == _credits) _creditsScreen.Show();
             if (screen == _burrow) FillShelf(false);
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.

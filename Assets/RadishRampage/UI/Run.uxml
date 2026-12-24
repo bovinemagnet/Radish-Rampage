@@ -82,7 +82,17 @@
         </ui:VisualElement>
         <ui:VisualElement class="button-row">
             <ui:Button name="settings-done" class="big-button" text="Done" />
+            <ui:Button name="settings-credits" class="big-button quiet-button short-button" text="Credits" />
             <ui:Button name="settings-sliders" class="big-button quiet-button short-button" text="Sliders" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="credits" class="layer overlay hidden">
+        <ui:Label class="heading" text="Radish Rampage" />
+        <ui:ScrollView name="credits-words" class="credits-words" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden" touch-scroll-type="Clamped" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="credits-done" class="big-button" text="Done" />
+            <ui:Button name="credits-more" class="big-button quiet-button" />
         </ui:VisualElement>
     </ui:VisualElement>
 
