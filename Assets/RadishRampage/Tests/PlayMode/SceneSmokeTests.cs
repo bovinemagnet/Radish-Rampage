@@ -156,9 +156,12 @@ namespace RadishRampage.Tests
             Assert.Greater(clock.width, 60f);
             Assert.Greater(clock.height, 40f);
             float scale = Screen.height / root.layout.height;
+            Assert.Greater(math.abs(scale - 1f), 0.1f, "at the panel's own size, forgetting to convert would not show");
             foreach (Vector2 corner in new[] { clock.min, clock.center, clock.max })
             {
                 var place = new Vector2(corner.x * scale, Screen.height - corner.y * scale);
+                Vector2 there = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(place.x, Screen.height - place.y));
+                Assert.Less(Vector2.Distance(corner, there), 1f, "Unity agrees where that is");
                 Touch(screen, 1, UnityEngine.InputSystem.TouchPhase.Began, place);
                 yield return null;
                 yield return null;
