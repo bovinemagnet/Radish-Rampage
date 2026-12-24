@@ -250,6 +250,39 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void AHitEndsALoaf()
+        {
+            using var run = new Run(_content, 1, Run.FullLength);
+            for (float t = 0f; !run.IsLoafing; t += RunBot.Dt)
+            {
+                Assert.Less(t, 5f);
+                run.Step(default, RunBot.Dt);
+            }
+            run.Swarm.Add(0, run.Radish.Position.xz + new float2(0.4f, 0f), 100f);
+            for (float t = 0f; run.Hearts == run.MaxHearts; t += RunBot.Dt)
+            {
+                Assert.Less(t, 3f);
+                Assert.IsTrue(run.IsLoafing);
+                run.Step(default, RunBot.Dt);
+            }
+            Assert.IsFalse(run.IsLoafing);
+        }
+
+        [Test]
+        public void ATwistFlingsWhoeverIsNear()
+        {
+            Assert.Greater(FurtherAwayAfterAJump(true), FurtherAwayAfterAJump(false) + 1f);
+
+            float FurtherAwayAfterAJump(bool twist)
+            {
+                using var run = new Run(_content, 1, Run.FullLength);
+                run.Swarm.Add(0, run.Radish.Position.xz + new float2(2f, 0f), 100f);
+                for (int i = 0; i < 24; i++) run.Step(new RunInput { ButtonHeld = i < 3 || twist && i >= 9 && i < 12 }, RunBot.Dt);
+                return math.distance(run.Swarm.Positions[0], run.Radish.Position.xz);
+            }
+        }
+
+        [Test]
         public void WhatAThumpSplatsDoesNotChargeTheNextOne()
         {
             using var run = new Run(_content, 1, Run.FullLength);

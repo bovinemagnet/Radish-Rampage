@@ -76,6 +76,17 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void ATreeInFrontOfRadishIsGoneAndOneFarBehindHerIsWhole()
+        {
+            const float toRadish = 8f;
+            Assert.AreEqual(0f, Scenery.TreeSize(3f, toRadish), "in the way");
+            Assert.AreEqual(0f, Scenery.TreeSize(9f, toRadish), "right behind her");
+            Assert.AreEqual(1f, Scenery.TreeSize(14f, toRadish));
+            float part = Scenery.TreeSize(11f, toRadish);
+            Assert.IsTrue(part > 0f && part < 1f, "it does not pop");
+        }
+
+        [Test]
         public void ASolidWallIsNamedByTheContentCheck()
         {
             RunContent content = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath));

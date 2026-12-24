@@ -21,6 +21,7 @@ namespace RadishRampage
         private const float TreeInset = 2.2f;
         // A tree nearer the camera than Radish, or just behind her, would only be in the way. It shrinks to nothing.
         private const float TreeBehindHer = 1.5f;
+        private const float TreeGrowsOver = 4f;
         private const float FenceInset = 4.8f;
         private const float PanelWidth = 3f;
         // Beyond this a tuft of grass is a few dots in the haze.
@@ -120,13 +121,16 @@ namespace RadishRampage
             MapLook look = _driver.Run.MapKind.Look;
             Draw(draw, look.Tuft, _tufts, PlantsSeenWithin);
             for (int i = 0; i < _flowers.Length; i++) Draw(draw, look.Flowers[i], _flowers[i], PlantsSeenWithin);
-            float treeTooNear = Vector3.Distance(_camera.transform.position, _driver.State.Position) + TreeBehindHer;
-            Draw(draw, look.Tree, _trees, FenceSeenWithin, treeTooNear);
-            Draw(draw, look.OtherTree, _otherTrees, FenceSeenWithin, treeTooNear);
+            float toRadish = Vector3.Distance(_camera.transform.position, _driver.State.Position);
+            Draw(draw, look.Tree, _trees, FenceSeenWithin, toRadish);
+            Draw(draw, look.OtherTree, _otherTrees, FenceSeenWithin, toRadish);
             Draw(draw, look.Fence, _panels, FenceSeenWithin);
         }
 
-        private void Draw(in RenderParams draw, Mesh mesh, List<Matrix4x4> places, float within, float tooNear = 0f)
+        /// <summary>How big to draw a tree, from 0 to 1, by how far it and Radish are from the camera.</summary>
+        public static float TreeSize(float away, float toRadish) => Mathf.Clamp01((away - toRadish - TreeBehindHer) / TreeGrowsOver);
+
+        private void Draw(in RenderParams draw, Mesh mesh, List<Matrix4x4> places, float within, float toRadish = 0f)
         {
             Vector3 eye = _camera.transform.position;
             _seen.Clear();
@@ -135,7 +139,7 @@ namespace RadishRampage
                 Vector3 at = place.GetPosition();
                 float away = (at - eye).sqrMagnitude;
                 if (away > within * within || !_sight.Sees(at)) continue;
-                float size = tooNear > 0f ? Mathf.Clamp01((Mathf.Sqrt(away) - tooNear) * 0.25f) : 1f;
+                float size = toRadish > 0f ? TreeSize(Mathf.Sqrt(away), toRadish) : 1f;
                 if (size > 0f) _seen.Add(size < 1f ? place * Matrix4x4.Scale(Vector3.one * size) : place);
             }
             if (_seen.Count > 0) Graphics.RenderMeshInstanced(draw, mesh, 0, _seen);
