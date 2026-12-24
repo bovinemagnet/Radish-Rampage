@@ -22,7 +22,9 @@ namespace RadishRampage
             AddHelp(left, "slower", "Slower vegetables", Assists.SlowerEnemies);
             AddHelp(left, "jump-for-me", "Jump the rings for me", Assists.AutoJump);
             AddHeading(left, "Sound");
-            Add(left, "volume", "Volume", 100, () => settings.VolumePercent, value => settings.VolumePercent = value,
+            Add(left, "volume", "Noises", 100, () => settings.VolumePercent, value => settings.VolumePercent = value,
+                (100, "Loud"), (35, "Quiet"), (0, "Off"));
+            Add(left, "music", "Music", 100, () => settings.MusicPercent, value => settings.MusicPercent = value,
                 (100, "Loud"), (35, "Quiet"), (0, "Off"));
 
             TunnelRules usual = driver.Content.Tuning.Tunnels;

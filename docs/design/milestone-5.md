@@ -157,7 +157,8 @@ The numbers are *Dig In Seconds*, *Dig Seconds* and *Dig Speed* in `Run content`
 | Setting | Choices, the usual one first |
 | --- | --- |
 | 5 more hearts, slower vegetables, jump the rings for me | Off, on |
-| Volume | Loud, quiet, off |
+| Noises | Loud, quiet, off |
+| Music, and the sounds of the place | Loud, quiet, off |
 | Old tunnels | Fill in, cave in |
 | How many tunnels in a run | No limit, 10, 5, 3, none |
 | Length of a tunnel | Normal, long, short |

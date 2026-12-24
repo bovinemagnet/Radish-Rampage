@@ -63,6 +63,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 - [ ] Both children start a second run without being asked
 - [ ] One idea card goes from paper to playable in a single sitting
 - [ ] The youngest tester beats the first boss with help on
+- [ ] Somebody listens to the music, and to how it repeats, and reads the terms it came with
 - [ ] Somebody listens to the stand-in noises, and a parent approves every recorded voice
 
 ## Choices for the family

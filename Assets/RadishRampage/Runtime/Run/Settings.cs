@@ -20,7 +20,9 @@ namespace RadishRampage
         /// <summary>Buttons on the left, stick on the right.</summary>
         public bool LeftHanded;
         public int ButtonPercent = 100;
+        /// <summary>For the noises. The music has its own.</summary>
         public int VolumePercent = 100;
+        public int MusicPercent = 100;
         /// <summary>How far away the player likes the camera, in metres.</summary>
         public float CameraDistance = CameraOrbit.Usual;
         /// <summary>Null until the player changes something, so that a change to the game's data still reaches them.</summary>
@@ -47,6 +49,7 @@ namespace RadishRampage
                 settings.Tunnels = new TunnelRules { After = (TunnelEnd)data[6], MostInARun = data[7] == NoLimit ? TunnelRules.NoLimit : data[7], LengthPercent = data[8] };
             if (data.Length > 9) settings.Map = data[9];
             if (data.Length > 10) settings.CameraDistance = data[10] / 10f;
+            if (data.Length > 11) settings.MusicPercent = data[11];
             return settings;
         }
 
@@ -54,7 +57,7 @@ namespace RadishRampage
         {
             var data = new List<byte> { Version, (byte)Assists, (byte)Bunny, (byte)(LeftHanded ? 1 : 0), (byte)ButtonPercent, (byte)VolumePercent };
             TunnelRules rules = Tunnels ?? default;
-            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map, (byte)math.round(CameraDistance * 10f) });
+            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map, (byte)math.round(CameraDistance * 10f), (byte)MusicPercent });
             SavedRun.TryWrite(FilePath, data.ToArray());
         }
     }

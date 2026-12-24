@@ -220,6 +220,7 @@ namespace RadishRampage.EditorTools
 
             GardenSounds.Build();
             Wire(new GameObject("Sounds").AddComponent<RunSounds>(), ("_driver", driver), ("_screens", document));
+            Wire(new GameObject("Music").AddComponent<RunMusic>(), ("_driver", driver));
         }
 
         private static T Build<T>(Material ground, Material walls) where T : RabbitSource

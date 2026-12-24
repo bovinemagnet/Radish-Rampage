@@ -42,6 +42,7 @@ namespace RadishRampage.EditorTools
         private static void Build(BuildTarget target, BuildTargetGroup group, string scene, string output, params string[] defines)
         {
             NoDiagnostics.Refuse();
+            GardenMusic.BringIn();
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { scene },

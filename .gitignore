@@ -135,6 +135,13 @@ crashlytics-build.properties
 /[Aa]ssets/RadishRampage/Resources/Our sounds/*
 !/[Aa]ssets/RadishRampage/Resources/Our sounds/.gitkeep
 
+# Music from outside the project. This repository is public, so its terms have to allow that first.
+/source/
+/[Aa]ssets/RadishRampage/Resources/Music/*
+!/[Aa]ssets/RadishRampage/Resources/Music/.gitkeep
+/[Aa]ssets/RadishRampage/Resources/Ambience/*
+!/[Aa]ssets/RadishRampage/Resources/Ambience/.gitkeep
+
 # UI Toolkit auto generated files
 /UIElementsSchema/
 

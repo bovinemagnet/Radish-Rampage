@@ -383,6 +383,51 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheMusicFollowsTheGameAtItsOwnVolume()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var music = Object.FindAnyObjectByType<RunMusic>();
+            // Its own files, because the real ones are not in git. There is nothing for the boss.
+            string map = driver.NextMap.Title;
+            music.Use(new SoundBank(new AudioClip[0], new[] { RunMusic.Title, map, RunMusic.Stampede }.Select(name =>
+            {
+                AudioClip clip = AudioClip.Create(name, 44100, 1, 44100, false);
+                clip.name = name;
+                return clip;
+            })));
+            AudioSource[] sources = music.GetComponents<AudioSource>();
+            Assert.AreEqual(2, sources.Length);
+            yield return Playing(RunMusic.Title, 1f);
+
+            driver.Play(Run.FullLength);
+            yield return new WaitForSecondsRealtime(RunMusic.FadeSeconds / 2f);
+            Assert.AreEqual(2, sources.Count(source => source.clip != null && source.volume > 0.05f), "one fades into the other");
+            yield return Playing(map, 1f);
+
+            driver.Pause();
+            driver.Settings.MusicPercent = 35;
+            driver.Settings.VolumePercent = 0;
+            driver.KeepSettings();
+            yield return Playing(map, 0.35f);
+            Assert.AreEqual(0f, AudioListener.volume);
+            Assert.IsTrue(sources.All(source => source.ignoreListenerVolume), "the noises are off, and the music is not");
+
+            driver.Settings.MusicPercent = driver.Settings.VolumePercent = 100;
+            driver.KeepSettings();
+            driver.GoToTitle();
+            yield return Playing(RunMusic.Title, 1f);
+
+            IEnumerator Playing(string track, float volume)
+            {
+                yield return new WaitForSecondsRealtime(RunMusic.FadeSeconds + 0.3f);
+                AudioSource on = sources.Single(source => source.clip != null);
+                Assert.AreEqual(track, on.clip.name);
+                Assert.AreEqual(volume, on.volume, 1e-3f);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator G9_HelpCountsAtOnceAndIsRemembered()
         {
             yield return Load("Run");
@@ -421,6 +466,8 @@ namespace RadishRampage.Tests
             yield return Submit("hand");
             yield return Submit("button-size");
             yield return Submit("volume");
+            yield return Submit("music");
+            yield return Submit("music");
             Check();
             Assert.Less(input.Zones.ButtonCentre.x, before);
             Assert.Greater(input.Zones.ButtonRadius, size);
@@ -430,7 +477,7 @@ namespace RadishRampage.Tests
             yield return Load("Run");
             driver = Object.FindAnyObjectByType<RunDriver>();
             Check();
-            driver.Settings.VolumePercent = 100;
+            driver.Settings.VolumePercent = driver.Settings.MusicPercent = 100;
             driver.KeepSettings();
 
             void Check()
@@ -440,6 +487,7 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(150, driver.Run.Tunnels.LengthPercent);
                 Assert.IsTrue(driver.Settings.LeftHanded);
                 Assert.AreEqual(0.35f, AudioListener.volume, 1e-3f);
+                Assert.AreEqual(0, driver.Settings.MusicPercent, "each has its own");
             }
         }
 

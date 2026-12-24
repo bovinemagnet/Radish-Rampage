@@ -80,6 +80,30 @@ The arrows appear once there is more than one bunny.
 
 The stand-ins are made by `GardenSounds.cs`. To change one, edit it there and choose *Radish Rampage > Make stand-in sounds*.
 
+## How to add music
+
+1. Start the file's name with its number from the table. `audio-1-anything.mp3` and `1 anything.wav` both work.
+2. Put music in `source/music`, and the sounds of the place, such as birds or wind, in `source/ambiance`.
+3. Choose *Radish Rampage > Bring in the music*. A phone build does this by itself.
+
+| Number | Plays |
+| --- | --- |
+| 0 | On the title, and once a run is over |
+| 1 | In The Allotment |
+| 2 | In Compost Canyon |
+| 3 | In The Midnight Greenhouse |
+| 4 | While a boss is awake |
+| 5 | From 8:00 on, in the Stampede, even with a boss awake |
+
+- Music and the sounds of the place play together. Each fades to the next over 1.5 seconds.
+- For several tracks in one place, give them the same number. The game picks one each time.
+- The files should repeat without a gap. Every one is turned into a WAV first, because Unity would also play the few silent milliseconds at each end of an MP3.
+- They are all made equally loud, with the sounds of the place well under the music. To change how loud, see the two numbers at the top of `GardenMusic.cs`.
+- A number that is not in the table gives a yellow warning.
+- With no files at all, the game is silent but for its noises, and still builds.
+
+**The files are not on GitHub**, for the same reason as the recordings: it is public. Music from a generator also has terms to read first. Keep a copy somewhere safe.
+
 ## How to balance the game with sliders
 
 1. Pause a run, then choose *Settings* and *Sliders*.
