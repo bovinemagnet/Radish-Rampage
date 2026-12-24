@@ -1,16 +1,16 @@
 # A special ability for each bunny
 
-**State:** approved on 24 December 2026, and being built.
+**State:** approved on 24 December 2026, and built. It still needs people to try it (point 6 [below](#how-we-will-know-it-works)).
 
 ## Why
 
-Players said that each bunny should have a special ability. Today the choice changes only how the bunny looks. It should change how you play, and each ability should suit that bunny.
+Players said that each bunny should have a special ability. Until then the choice changed only how the bunny looked. It should change how you play, and each ability should suit that bunny.
 
 ## The four abilities
 
 All of them work on their own, or through a move every bunny already has. There is no new button.
 
-| Bunny | What they are like | Ability | Now, for everybody | With the ability |
+| Bunny | What they are like | Ability | Without it | With the ability |
 | --- | --- | --- | --- | --- |
 | Tuzi | Bossy, loving, adventurous. Looks after her sister | **Look out!** Bigger thumps, ready sooner | Reaches 8 m, ready after 25 splats | 10 m, and 19 splats |
 | Tokkie | Relaxed and chill | **Chilled.** Rests sooner, heals faster | A loaf starts after 2 s, and gives a heart every 3 s | 1 s, and every 2 s |
@@ -86,11 +86,24 @@ The bot played whole runs with each bunny, and with one that has no ability. It 
 | **Gap between the four bunnies now** | **18** | **8** |
 
 - **How this differs from the plan above.** The first go, with 24 gardens, broke the rule: Tokkie beat the boss in 16 and Pikachu in 9. But the bunny with no ability beat it in 15, more than three bunnies whose numbers are only ever better. That is luck, so 24 gardens are too few. The bot also stood up too soon to loaf, so Tokkie had not been tested. The builder chose to go on to 96 gardens with a bot that stays down, and to keep the rule in proportion: a gap over 20 changes the numbers.
-- **The rule then changed Radish.** The gap was 22 with a new player's things, so she got half as much again.
-- **Resting and slowing the crowd help the bot most.** It gets little from thumps and twists: Radish and Tuzi do about as well as a bunny with no ability. People may well differ, because they choose their moment. The bot also never digs, and Tuzi can dig more often.
-- **Every run still ends.** Nobody lasted more than about 250 seconds into the Stampede with the strongest things. Standing still loses with every bunny, even with all the help turned on.
+- **The rule then changed Radish.** The gap was 22 with a new player's things, so she got half as much again. She went from 54 to 60, which is no more than luck could do, so this does not show that the change helped.
+- **For the bot there are two groups.** With a new player's things, Tokkie and Pikachu are well ahead. Radish and Tuzi do about as well as a bunny with no ability.
+- **The bot is a poor judge of Radish and Tuzi.** With a new player's things it thumped and twisted less often as them than as the bunny with no ability, and it never digs, which Tuzi can do more often. People choose their moment. So the next change to these numbers should come from watching people play, not from the bot.
+- **Every run still ends.** Nobody lasted more than about 250 seconds into the Stampede with the strongest things.
+- **Standing still still loses, but later.** In three gardens with no help, Pikachu stood for 163 seconds at most, Tokkie for 76, and the others for 56. With all the help turned on, Tokkie and Pikachu each stood for about 10 minutes in one garden of the three, where the others lasted 86 seconds.
 
 To play it all again after changing a number, run the test `BunnyBalance` by name. It takes about a quarter of an hour in six copies of the project at once, and it never runs with the other tests.
+
+## On the Galaxy S9+
+
+The words fit, and Pikachu's hearts are pink because red ones are health. The game before the abilities and the game with them took turns, for three runs of 88 seconds each, both as Pikachu.
+
+| | Frames a second, run by run | Average |
+| --- | --- | --- |
+| Before | 57.9, 57.1, 59.8 | 58.3 |
+| With abilities | 59.9, 59.9, 59.9 | 59.9 |
+
+So the abilities do not slow the game down. They probably do not speed it up either: this phone has [slow spells](look.md) that come and go by themselves.
 
 ## Left to the builder
 
