@@ -74,6 +74,23 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 - This phone draws the game at 1480 x 720. On a phone with a 1080p screen, 100% is as much work as the 150% row here.
 - **Not measured yet:** a 1080p phone, an older or cheaper one, an iPhone, and how warm the phone gets in half an hour of play.
 
+### On a Galaxy S25 Ultra
+
+A much newer and faster phone, with Android 17. The same test, on 24 December 2026, with the music on and the phone's **power saving on**.
+
+| Run | Average | Slow frames | Processor | Graphics |
+| --- | --- | --- | --- | --- |
+| 1 | 60.1 fps | 0 of 4,808 | 4.8 ms | 5.9 ms |
+| 2 | 60.1 fps | 0 of 4,808 | 5.2 ms | 6.4 ms |
+| 3 | 60.1 fps | 0 of 4,808 | 4.7 ms | 5.6 ms |
+
+- It draws 2340x1080, which is more than twice as many dots as the S9+ at 1480x720.
+- No slow spell came in these three runs. That is too few to say this phone never has one.
+- Power saving also holds the screen at 60 pictures a second. With it off the screen can go to 120, and nobody has measured the game like that yet.
+- The title came up in 0.50 seconds the first time, then 0.48, 0.34 and 0.36.
+- The title and the buttons fit the longer screen, and stay clear of the camera hole.
+- It is one of the fastest phones there is, so it says nothing about a mid-range one.
+
 ## Walls
 
 Two things keep Radish in sight.
