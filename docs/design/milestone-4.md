@@ -117,11 +117,13 @@ Measured on the Galaxy S9+ on 24 December 2026, with the crowd of the Stampede. 
 | 5 | No | 59.9 | 33 | 8.5 ms | 16.0 ms |
 | 6 | Yes | 60.0 | 27 | 8.1 ms | 16.3 ms |
 
-- **The music does not slow the game down.** Runs 1 to 3 fell in one of the phone's [slow spells](look.md), with music and without.
+- **No cost showed in these six runs.** The first three fell in one of the phone's [slow spells](look.md), with music and without, so only runs 4 to 6 compare the game at its usual speed.
+- The runs without music also played their sound at 24 kHz, and the ones with it at 48 kHz. So this is the cost of both together.
 - One reading of the graphics in run 1 was impossible, and is left out.
 - It adds 9 MB to the app, for 12 tracks.
 - The title still comes up as fast as before, in 1.23, 1.12 and 1.11 seconds.
 - The game asks for 48 kHz sound. Left to itself, Unity played at 24 kHz on this phone, which dulls music.
+- **It is really heard.** The game's own output was measured on this phone: the title track, then the fade to The Midnight Greenhouse as a run began.
 
 ## How to balance the game with sliders
 

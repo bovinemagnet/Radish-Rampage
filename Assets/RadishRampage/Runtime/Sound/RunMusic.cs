@@ -35,11 +35,13 @@ namespace RadishRampage
 
         private static SoundBank Load(string folder) => new SoundBank(Array.Empty<AudioClip>(), Resources.LoadAll<AudioClip>(folder));
 
-        private void LateUpdate()
+        private void LateUpdate() => Step(Time.unscaledDeltaTime);
+
+        public void Step(float seconds)
         {
             Run run = _driver.Run;
             string track = TrackFor(_driver.OnTitle || run.Phase == RunPhase.Over, run.IsStampede, run.Boss != null && !run.BossBeaten, run.MapKind.Title);
-            foreach (Layer layer in _layers) layer.Step(track, _driver.Settings.MusicPercent / 100f, Time.unscaledDeltaTime / FadeSeconds);
+            foreach (Layer layer in _layers) layer.Step(track, _driver.Settings.MusicPercent / 100f, seconds / FadeSeconds);
         }
 
         /// <summary>One track at a time, except while the next one fades in over the last.</summary>
@@ -80,7 +82,7 @@ namespace RadishRampage
                 {
                     _levels[i] = Mathf.MoveTowards(_levels[i], i == _on ? 1f : 0f, fade);
                     _sources[i].volume = _levels[i] * volume;
-                    if (_levels[i] > 0f || _sources[i].clip == null) continue;
+                    if (i == _on || _levels[i] > 0f || _sources[i].clip == null) continue;
                     _sources[i].Stop();
                     _sources[i].clip = null;
                 }

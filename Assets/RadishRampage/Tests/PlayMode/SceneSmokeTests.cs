@@ -398,6 +398,8 @@ namespace RadishRampage.Tests
             })));
             AudioSource[] sources = music.GetComponents<AudioSource>();
             Assert.AreEqual(2, sources.Length);
+            // A frame can take no time at all, such as the first one.
+            music.Step(0f);
             yield return Playing(RunMusic.Title, 1f);
 
             driver.Play(Run.FullLength);
