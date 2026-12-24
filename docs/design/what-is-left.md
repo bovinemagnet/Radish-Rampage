@@ -70,7 +70,6 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 - [ ] **What the score is.** The best score is the most splats in one run, because the number is on the screen all the time. It could be how long Radish lasts instead. Every map, every bunny and every kind of help counts the same
 - [ ] **How far out to zoom.** 12 m is the limit now. It runs a little slower than 8 m when the phone is already having a slow spell. The limit is `Furthest` in `CameraOrbit.cs`
 - [ ] **Whether tapping the clock is the right way to pause.** It works on every phone now, because an iPhone has no back button. The PRD allows two buttons on the screen, and both are taken, so the clock has a small pause mark beside it and no button of its own. Nobody has tried it with a real thumb yet
-- [ ] **Whether the project stays linked to Unity's cloud.** The game does not need it. While it is linked, Unity [collects diagnostics unless it is told not to](milestone-5.md#nothing-leaves-the-phone)
 
 ## Phones
 
