@@ -47,8 +47,9 @@ namespace RadishRampage
             {
                 var block = new VisualElement { focusable = true };
                 block.AddToClassList("credits-group");
-                // A controller has no finger to drag with, so it walks through the words.
+                // A controller has no finger to drag with, so it walks through the words. A finger must not make them jump.
                 block.RegisterCallback<FocusInEvent>(_ => _words.ScrollTo(block));
+                block.RegisterCallback<PointerDownEvent>(press => block.focusController.IgnoreEvent(press));
                 string[] lines = group.Split(new[] { '\n' }, 2);
                 // The first line says what the rest did.
                 if (!smallPrint && lines.Length > 1)

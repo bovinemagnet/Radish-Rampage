@@ -969,8 +969,17 @@ namespace RadishRampage.Tests
             yield return Submit("credits-more");
             Check(smallPrint);
 
+            // A finger that lands on a paragraph half out of sight is about to drag, so nothing may jump under it.
+            VisualElement half = words.Children().First(group => group.worldBound.yMax > words.worldBound.yMax + 1f);
+            using (PointerDownEvent press = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = half.worldBound.min + Vector2.one }))
+            {
+                press.target = half.Q<Label>();
+                press.target.SendEvent(press);
+            }
+            yield return null;
+            Assert.AreEqual(0f, words.scrollOffset.y, "jumped under a finger");
+
             // A controller has no finger to drag with, so it walks through the words.
-            Assert.AreEqual(0f, words.scrollOffset.y);
             using (NavigationMoveEvent up = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Up))
             {
                 up.target = root.Q("credits-done");
