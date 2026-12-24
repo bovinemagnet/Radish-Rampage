@@ -77,6 +77,52 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void SpringBootsBinkyHigher()
+        {
+            Assert.Greater(Highest(3), Highest(0) * 1.3f);
+
+            float Highest(int level)
+            {
+                using var run = Wearing(_quiet, "Spring Boots", level);
+                float ground = run.Radish.Position.y, highest = 0f;
+                for (int i = 0; i < 60; i++)
+                {
+                    run.Step(new RunInput { ButtonHeld = i < 3 }, RunBot.Dt);
+                    highest = math.max(highest, run.Radish.Position.y - ground);
+                }
+                return highest;
+            }
+        }
+
+        [Test]
+        public void SecondBreakfastAddsAHeartEachTime()
+        {
+            using var plain = Wearing(_quiet, "Second Breakfast", 0);
+            using var full = Wearing(_quiet, "Second Breakfast", 2);
+            Assert.AreEqual(plain.MaxHearts + 2, full.MaxHearts);
+        }
+
+        [Test]
+        public void AnAlarmClockMakesWeaponsFireFaster()
+        {
+            _quiet.Weapons = new[] { Object.Instantiate(_content.Weapons.Single(w => w.Title == "Acorn Sling")) };
+            Assert.Greater(Thrown(5), Thrown(0) * 1.5f);
+
+            int Thrown(int level)
+            {
+                using var run = Wearing(_quiet, "Alarm Clock", level);
+                run.Swarm.Add(0, run.Radish.Position.xz + new float2(0f, 15f), 100000f);
+                var seen = new HashSet<int>();
+                while (run.Clock < 20f)
+                {
+                    run.Step(default, RunBot.Dt);
+                    foreach (Projectile acorn in run.Projectiles) seen.Add(acorn.Throw);
+                }
+                return seen.Count;
+            }
+        }
+
+        [Test]
         public void SlipperySoapSlidesFurtherAndKnocksEnemiesOver()
         {
             (float slid, float shoved) plain = Slide(0), soapy = Slide(3);

@@ -120,6 +120,82 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void ACarrotHitsOnTheWayOutAndOnTheWayBack()
+        {
+            using var run = With("Carrot Boomerang");
+            _quiet.Weapons[0].LevelOne.Cooldown = 100f;
+            run.Swarm.Add(0, run.Radish.Position.xz + new float2(0f, 5f), Tough);
+            float before = run.Swarm.Health[0], damage = _quiet.Weapons[0].LevelOne.Damage, atTheTurn = before;
+            for (float t = 0f; t < 3f; t += RunBot.Dt)
+            {
+                run.Step(default, RunBot.Dt);
+                if (run.Projectiles.Any(p => !p.Returning)) atTheTurn = run.Swarm.Health[0];
+            }
+            Assert.AreEqual(before - damage, atTheTurn, 0.01f);
+            Assert.AreEqual(before - 2f * damage, run.Swarm.Health[0], 0.01f);
+            Assert.IsEmpty(run.Projectiles, "caught");
+        }
+
+        [Test]
+        public void TheRunawayMowerPloughsAStraightLineAndComesBack()
+        {
+            using var run = With("Runaway Mower");
+            _quiet.Weapons[0].LevelOne.Cooldown = 100f;
+            float2 radish = run.Radish.Position.xz;
+            foreach (float2 at in new[] { new float2(0f, 4f), new float2(0f, 9f), new float2(5f, 4f) }) run.Swarm.Add(0, radish + at, Tough);
+            float before = run.Swarm.Health[0], damage = _quiet.Weapons[0].LevelOne.Damage, furthest = 0f;
+            for (float t = 0f; t < 4f; t += RunBot.Dt)
+            {
+                run.Step(default, RunBot.Dt);
+                foreach (Projectile mower in run.Projectiles)
+                {
+                    Assert.AreEqual(radish.x, mower.Position.x, 0.2f, "straight");
+                    furthest = math.max(furthest, mower.Position.y - radish.y);
+                }
+            }
+            Assert.Greater(furthest, 10f);
+            Assert.IsEmpty(run.Projectiles, "it came back");
+            for (int i = 0; i < 2; i++) Assert.AreEqual(before - 2f * damage, run.Swarm.Health[i], 0.01f, "there and back");
+            Assert.AreEqual(before, run.Swarm.Health[2], "not in the way");
+        }
+
+        [Test]
+        public void TheWateringCanShovesWhoeverIsCloseAndReachesNoFurther()
+        {
+            using var run = With("Watering Can");
+            _quiet.Weapons[0].LevelOne.Cooldown = 100f;
+            float2 radish = run.Radish.Position.xz;
+            run.Swarm.Add(0, radish + new float2(0f, 3f), Tough);
+            run.Swarm.Add(0, radish + new float2(0f, 12f), Tough);
+            float before = run.Swarm.Health[0];
+            for (float t = 0f; t < 1.5f; t += RunBot.Dt) run.Step(default, RunBot.Dt);
+            Assert.Less(run.Swarm.Health[0], before);
+            Assert.Greater(math.distance(radish, run.Swarm.Positions[0]), 4f);
+            Assert.AreEqual(before, run.Swarm.Health[1]);
+        }
+
+        [Test]
+        public void MuddyFootprintsHurtWhoeverFollows()
+        {
+            using var run = With("Muddy Paws");
+            var walk = new RunInput { Move = new float2(1f, 0f) };
+            float2 trail = default;
+            for (float t = 0f; t < 1.5f; t += RunBot.Dt)
+            {
+                run.Step(walk, RunBot.Dt);
+                if (t < 0.7f) trail = run.Radish.Position.xz;
+            }
+            Assert.Greater(math.distance(trail, run.Radish.Position.xz), 3f);
+            int follower = run.Swarm.Count;
+            run.Swarm.Add(0, trail, Tough);
+            run.Swarm.Add(0, trail + new float2(0f, 4f), Tough);
+            float before = run.Swarm.Health[follower];
+            for (float t = 0f; t < 1f; t += RunBot.Dt) run.Step(walk, RunBot.Dt);
+            Assert.Less(run.Swarm.Health[follower], before);
+            Assert.AreEqual(before, run.Swarm.Health[follower + 1], "beside the trail");
+        }
+
+        [Test]
         public void TheCloudPicksOnAnyoneInRange()
         {
             using var run = With("Grumpy Cloud");

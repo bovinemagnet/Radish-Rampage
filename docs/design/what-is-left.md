@@ -19,7 +19,7 @@ A test with the requirement's number in its name proves each one, unless the tab
 | G9 Help options | Must | A slow bot with only the stick beats every boss | **The youngest tester, against the first boss** |
 | G10 Family seed | Should | Test | Two real phones side by side |
 | G11 Recipes | Should | Test | |
-| G12 The run summary | Should | It is on the end screen | A player who can name their best weapon |
+| G12 The run summary | Should | Test | A player who can name their best weapon |
 | G13 Hats | Could | Test. The same seeds play exactly the same with them in the game | |
 | G14 Grazing | Should | Test | Whether the children find it funny |
 | G15 Pick a bunny | Should | Test | |

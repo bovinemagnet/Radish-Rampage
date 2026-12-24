@@ -210,6 +210,36 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator G12_TheEndPageShowsWhatEachWeaponDidAndTheClosestUnlock()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Play(Run.FullLength);
+            yield return null;
+            driver.Run.Loadout.Take(ItemKind.Weapon, 1);
+
+            Time.timeScale = 20f;
+            while (driver.Run.Phase != RunPhase.Over)
+            {
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            yield return new WaitForSeconds(3f);
+
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("over").resolvedStyle.display);
+            int weapons = driver.Run.Loadout.Weapons.Count;
+            Assert.GreaterOrEqual(weapons, 2);
+            VisualElement[] rows = root.Q("damage").Children().ToArray();
+            int[] slots = Enumerable.Range(0, weapons).ToArray();
+            foreach (int slot in slots) Assert.AreEqual(driver.Run.Weapon(slot).Title, rows[slot].Q<Label>().text);
+            CollectionAssert.AreEqual(slots.OrderByDescending(driver.Run.DamageBy), slots.OrderByDescending(slot => rows[slot].Q(className: "damage-bar").resolvedStyle.width), "the best weapon has the longest bar");
+            string next = root.Q<Label>("over-next").text;
+            Assert.IsTrue(driver.Content.Weapons.Select(w => w.Title).Concat(driver.Content.Charms.Select(c => c.Title)).Any(next.Contains), next);
+        }
+
+        [UnityTest]
         public IEnumerator AnArrowPointsAtTheBossOnlyWhileHeIsOffTheScreen()
         {
             yield return Load("Run");
