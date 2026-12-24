@@ -92,5 +92,22 @@ The rule was set beforehand: every 10 seconds must average at least 59.5 fps. **
 | Main processor, ms a frame | 8.5 | 8.6 | 8.6 |
 
 - **Heat was not the reason.** The battery went from 23.8 to 29.9 °C, the phone never reported throttling, and the game was faster at the end than at the start.
-- **The graphics chip has no time to spare.** A frame has 16.7 ms, and drawing takes most of it before anything goes wrong. The main processor is only half busy.
+- **The graphics chip has no time to spare.** A frame has 16.7 ms, and drawing takes most of it before anything goes wrong. The main processor is only half busy. [A later session](#again-with-the-chip-speeds-written-down) found that the chip is seldom running at full speed.
 - It was one run on one phone, so it does not say how a mid-range phone would do.
+
+### Again, with the chip speeds written down
+
+The same evening the same phone played for 41 minutes, on the cable, with the music in. The phone's own record of its graphics chip was kept every 2 seconds. **It failed the same rule**, with 128 of 246 stretches below 59.5 fps and an average of 58.3.
+
+| | Smooth stretches | Slow stretches | The slowest, below 56 fps |
+| --- | --- | --- | --- |
+| How many | 118 | 127 | 29 |
+| Graphics chip speed | 288 MHz | 330 MHz | 373 MHz |
+| How busy it was | 68% | 69% | 74% |
+| Vegetables on the field | 267 | 283 | 296 |
+
+- The first stretch is left out of the table, because the game was still starting.
+- **There is more to draw in a slow stretch.** Speed times how busy it was comes to about 40% more in the slowest ones.
+- **The chip is seldom at full speed.** Its top speed is 572 MHz. Even in the slowest stretches it was there about an eighth of the time. So it does have time to spare, but the phone does not hand it over soon enough. That last part is a guess, and still needs a test.
+- Heat was not the reason this time either. The battery went from 23.9 to 32.3 °C, and the second half was faster than the first.
+- The same session with no cable has not been done yet. To see the chip's speed and how busy it is on this phone, read `clock` and `utilization` in `/sys/devices/platform/17500000.mali` with `adb shell cat`.

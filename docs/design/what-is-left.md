@@ -75,7 +75,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 ## Phones
 
 - [ ] A mid-range phone at 60 fps with 300 enemies
-- [ ] What makes the Galaxy S9+ drop to about 56 fps for [a few minutes at a time](look.md), and whether it still does with no cable plugged in. A Galaxy S25 Ultra had none in [three runs](look.md#on-a-galaxy-s25-ultra)
+- [ ] What makes the Galaxy S9+ drop to about 56 fps for [a few minutes at a time](look.md). [There is more to draw when it does](milestone-3.md#again-with-the-chip-speeds-written-down). Still to do: the same session for 20 minutes with no cable plugged in. A Galaxy S25 Ultra had none in [three runs](look.md#on-a-galaxy-s25-ultra)
 - [ ] An iPhone 11, or something like it. [The Xcode project](milestone-5.md#the-iphone-build) is ready, but putting it on a phone needs an Apple account
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
 - [ ] Two fingers pinching to zoom, tried by the children. So far only tests have done it. If a stray finger zooms by mistake, the game remembers that too
