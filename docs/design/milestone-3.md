@@ -54,7 +54,7 @@ Requirements covered: G1, G2, G3, G6, and the walk-in boss gate of G5 on this on
 
 Of the six whole runs the bot plays, every one lasts beyond 6 minutes and some beat the boss. That shows the numbers are not broken, not that the game is fun or fair for a child.
 
-**The frame-rate run was 90 seconds, not a soak.** The phone was at 1480x720 with the shipping render scale of 0.8, so it compares with the 0.8 rows in the [milestone 2 table](milestones-1-and-2.md), not the 1.25 ones. It includes the second or so that each card stays open. Heat has not been measured with the full game.
+**The frame-rate run was 90 seconds, not a soak.** The phone was at 1480x720 with the shipping render scale of 0.8, so it compares with the 0.8 rows in the [milestone 2 table](milestones-1-and-2.md), not the 1.25 ones. It includes the second or so that each card stays open. Heat was measured later, [below](#a-20-minute-session).
 
 A test also adds a made-up third enemy from data alone and checks that it appears and gets splatted, which is the part of milestone 4's gate a machine can check.
 
@@ -77,3 +77,20 @@ A test also adds a made-up third enemy from data alone and checks that it appear
 - [x] Meshes, icons, menus, HUD and arrows
 - [x] Phone build, input checks and a short frame-rate run
 - [ ] Play it with the kids
+
+## A 20-minute session
+
+On 24 December 2026 a bot played the benchmark build on the Galaxy S9+ for 21 minutes without a break. It was the Stampede from the start, on the Midnight Greenhouse, zoomed out to 12 m. That is about as busy as the game gets, and harder than ordinary play. The phone was charging over USB.
+
+The rule was set beforehand: every 10 seconds must average at least 59.5 fps. **It failed.** 94 of the 125 stretches were slower.
+
+| | First 5 minutes | Last 5 minutes | All of it |
+| --- | --- | --- | --- |
+| Average fps | 55.0 | 58.7 | 57.1 |
+| Slowest 10 seconds, fps | 40.6 | 54.1 | 38.6 |
+| Graphics chip, ms a frame | 16.4 | 14.9 | 15.6 |
+| Main processor, ms a frame | 8.5 | 8.6 | 8.6 |
+
+- **Heat was not the reason.** The battery went from 23.8 to 29.9 °C, the phone never reported throttling, and the game was faster at the end than at the start.
+- **The graphics chip has no time to spare.** A frame has 16.7 ms, and drawing takes most of it before anything goes wrong. The main processor is only half busy.
+- It was one run on one phone, so it does not say how a mid-range phone would do.

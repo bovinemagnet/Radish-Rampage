@@ -78,7 +78,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 - [ ] An iPhone 11, or something like it. [The Xcode project](milestone-5.md#the-iphone-build) is ready, but putting it on a phone needs an Apple account
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
 - [ ] Two fingers pinching to zoom, tried by the children. So far only tests have done it. If a stray finger zooms by mistake, the game remembers that too
-- [ ] A 20-minute session of the finished game that never drops below the target
+- [ ] A 20-minute session of the finished game that never drops below the target. [The Galaxy S9+ failed one](milestone-3.md#a-20-minute-session) on 24 December 2026, and heat was not the reason
 - [ ] The network traffic of the final build, recorded on both kinds of phone. [What the Android build already refuses](milestone-5.md#nothing-leaves-the-phone) helps, but does not replace it
 
 ## Shops
