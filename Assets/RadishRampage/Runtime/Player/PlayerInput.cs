@@ -44,6 +44,8 @@ namespace RadishRampage
         public float ButtonScale { get; set; } = 1f;
         /// <summary>Android's back gesture, Escape, or Start on a controller.</summary>
         public bool PausePressed => _pause.WasPressedThisFrame();
+        /// <summary>The only way to pause on an iPhone, which has no back button.</summary>
+        public bool ClockTapped { get; private set; }
 
         /// <summary>
         /// Off while a menu or card is open, so fingers on it do not steer. Turning it back on picks up
@@ -59,7 +61,7 @@ namespace RadishRampage
                 Zones.ReleaseAll();
                 if (!value) return;
                 foreach (Touch touch in Touch.activeTouches)
-                    if (touch.isInProgress && Zones.IsStickSide(touch.screenPosition)) Zones.Began(touch.touchId, touch.screenPosition);
+                    if (touch.isInProgress && Zones.IsStickSide(touch.screenPosition)) Zones.Began(touch.touchId, touch.screenPosition, true);
             }
         }
 
@@ -96,7 +98,7 @@ namespace RadishRampage
             {
                 Move = Look = float2.zero;
                 Zoom = 1f;
-                ButtonHeld = PawHeld = false;
+                ButtonHeld = PawHeld = ClockTapped = false;
                 return;
             }
             ReadTouches();
@@ -111,6 +113,7 @@ namespace RadishRampage
             Zoom = Zones.TakePinch() * math.pow(ZoomPerNotch, wheel);
             ButtonHeld = Zones.TakeButton() | _jump.IsPressed();
             PawHeld = Zones.TakePaw() | _thump.IsPressed();
+            ClockTapped = Zones.TakeClockTap();
         }
 
         private void LayOut()

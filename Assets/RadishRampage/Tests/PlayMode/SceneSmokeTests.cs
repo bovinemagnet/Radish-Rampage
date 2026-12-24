@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using RadishRampage.Rules;
 using Unity.Mathematics;
@@ -138,6 +139,129 @@ namespace RadishRampage.Tests
             Assert.IsTrue(input.Zones.StickActive, "the thumb that stayed down steers again");
             Assert.IsFalse(input.ButtonHeld, "the finger that was on the menu does not jump");
             InputSystem.RemoveDevice(screen);
+        }
+
+        [UnityTest]
+        public IEnumerator ATapOnTheClockPausesWithoutABackButton()
+        {
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Play(Run.FullLength);
+            yield return null;
+            yield return null;
+
+            Rect clock = root.Q("clock").worldBound;
+            Assert.Greater(clock.width, 60f);
+            Assert.Greater(clock.height, 40f);
+            float scale = Screen.height / root.layout.height;
+            foreach (Vector2 corner in new[] { clock.min, clock.center, clock.max })
+            {
+                var place = new Vector2(corner.x * scale, Screen.height - corner.y * scale);
+                Touch(screen, 1, UnityEngine.InputSystem.TouchPhase.Began, place);
+                yield return null;
+                yield return null;
+                Assert.IsFalse(driver.Paused, "not until the finger lifts");
+                Touch(screen, 1, UnityEngine.InputSystem.TouchPhase.Ended, place);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(driver.Paused, $"tapped at {corner} of {clock}");
+                driver.CarryOn();
+                yield return null;
+            }
+            InputSystem.RemoveDevice(screen);
+        }
+
+        [UnityTest]
+        public IEnumerator AFlopEndsWithARideHomeInAWheelbarrow()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var barrow = Object.FindAnyObjectByType<Wheelbarrow>();
+            driver.Play(Run.FullLength);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(barrow.IsHere);
+
+            Time.timeScale = 20f;
+            while (driver.Run.Phase != RunPhase.Over)
+            {
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(0, driver.Run.Hearts);
+            yield return new WaitForSeconds(4f);
+
+            Transform body = Object.FindAnyObjectByType<BunnyBody>().transform;
+            Assert.IsTrue(barrow.IsHere);
+            Assert.Greater(Vector3.Distance(body.position, driver.State.Position), 4f, "on her way");
+            Assert.Less(Vector3.Distance(body.position, barrow.Place), 1.5f, "in the barrow");
+
+            driver.PlayAgain();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(barrow.IsHere);
+            Assert.Less(Vector3.Distance(body.position, driver.State.Position), 1f, "back on her feet");
+        }
+
+        [UnityTest]
+        public IEnumerator AnArrowPointsAtTheBossOnlyWhileHeIsOffTheScreen()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement arrows = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q("arrows");
+            driver.Play(Run.FullLength);
+            yield return null;
+
+            // On the gate's doorstep, which lets him out. Then well away from him.
+            float2 gate = driver.Run.Gate;
+            Put(gate);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(driver.Run.GateOpen);
+            Put(gate - math.normalize(gate) * 20f);
+
+            // Right round on the spot, a bit more than once.
+            int on = 0, off = 0;
+            for (float turned = 0f; turned < 3f; turned += Time.deltaTime)
+            {
+                InputSystem.QueueStateEvent(_pad, new GamepadState { rightStick = Vector2.right });
+                yield return null;
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                if (!driver.Moving) continue;
+
+                float2 boss = driver.Run.Boss.Position;
+                Vector3 view = Camera.main.WorldToViewportPoint(new Vector3(boss.x, driver.State.Position.y + 1f, boss.y));
+                float across = view.x - 0.5f, furthest = math.max(math.abs(across), math.abs(view.y - 0.5f));
+                VisualElement[] red = arrows.Children().Where(arrow => arrow.resolvedStyle.display == DisplayStyle.Flex && arrow.resolvedStyle.unityBackgroundImageTintColor.g < 0.4f).ToArray();
+                // Near the edge it depends on which of the two moved last.
+                if (view.z > 1f && furthest < 0.4f)
+                {
+                    Assert.IsEmpty(red, "he can be seen");
+                    on++;
+                }
+                else if (view.z < -1f || view.z > 1f && furthest > 0.6f)
+                {
+                    Assert.AreEqual(1, red.Length, "he cannot be seen");
+                    Vector2 at = red[0].layout.center / arrows.layout.size;
+                    Assert.Less(math.max(math.abs(at.x - 0.5f), math.abs(at.y - 0.5f)), 0.5f, "on the screen");
+                    Assert.Greater(math.max(math.abs(at.x - 0.5f), math.abs(at.y - 0.5f)), 0.4f, "at its edge");
+                    if (math.abs(across) > 0.6f) Assert.AreEqual(view.z > 0f == across > 0f, at.x > 0.5f, "on his side");
+                    off++;
+                }
+            }
+            Assert.Greater(on, 0);
+            Assert.Greater(off, 0);
+
+            void Put(float2 at)
+            {
+                FieldInfo field = typeof(Run).GetField("_radish", BindingFlags.Instance | BindingFlags.NonPublic);
+                var radish = (RabbitState)field.GetValue(driver.Run);
+                radish.Position = new float3(at.x, driver.Run.Map.Ground.Height(at), at.y);
+                field.SetValue(driver.Run, radish);
+            }
         }
 
         [UnityTest]

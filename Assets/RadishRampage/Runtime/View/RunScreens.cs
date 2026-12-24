@@ -14,7 +14,10 @@ namespace RadishRampage
     {
         // Long enough that a thumb still mashing the jump button cannot choose a card.
         private const float CardLockSeconds = 0.4f;
-        private const float FlopSeconds = 1.3f;
+        // Long enough to see the wheelbarrow set off.
+        private const float FlopSeconds = 2f;
+        // Digits are smaller than a fingertip, so a tap this near counts too.
+        private const float ClockRoom = 44f;
         private const float BannerSeconds = 2.6f;
         private const string Moves = "Tap the big button to jump, tap again to twist, hold it to slide. Tap the paw to thump, hold it to dig";
 
@@ -452,6 +455,10 @@ namespace RadishRampage
         {
             _clock.text = Clock(run.Clock);
             _clock.EnableInClassList("clock-stampede", run.IsStampede);
+            Rect clock = _clock.worldBound;
+            float scale = Screen.height / _root.layout.height;
+            _driver.ClockArea = new Rect((clock.xMin - ClockRoom) * scale, Screen.height - (clock.yMax + ClockRoom) * scale,
+                (clock.width + ClockRoom * 2f) * scale, (clock.height + ClockRoom * 2f) * scale);
             _level.text = $"Level {run.Experience.Level}";
             _splats.text = run.Defeats == 1 ? "1 splat" : $"{run.Defeats} splats";
             _xpFill.style.width = Length.Percent(100f * run.Experience.Crumbs / run.Experience.Needed);

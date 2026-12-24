@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace RadishRampage
 {
@@ -9,6 +10,8 @@ namespace RadishRampage
     public sealed class TouchZones
     {
         private const int NoFinger = -1;
+        // A tap that slides further than this share of the screen height is a drag.
+        private const float TapSlide = 0.04f;
 
         public float2 ScreenSize;
         /// <summary>For left-handers, with the buttons on the left.</summary>
@@ -19,18 +22,23 @@ namespace RadishRampage
         public float2 ThumpCentre;
         /// <summary>0 when this scene has no Thump button.</summary>
         public float ThumpRadius;
+        /// <summary>Where a tap pauses. Empty when this scene has no clock.</summary>
+        public Rect ClockArea;
 
         private int _stickFinger = NoFinger;
         private int _lookFinger = NoFinger;
         private int _pinchFinger = NoFinger;
         private int _buttonFinger = NoFinger;
         private int _pawFinger = NoFinger;
+        private int _clockFinger = NoFinger;
+        private float2 _clockFrom;
         private float2 _lookFrom;
         private float2 _pinchFrom;
         private float _pinch = 1f;
         private float2 _look;
         private bool _tappedSinceRead;
         private bool _thumpedSinceRead;
+        private bool _clockTapped;
 
         public float2 StickBase { get; private set; }
         /// <summary>How far the stick is pushed, at most 1 long.</summary>
@@ -41,9 +49,15 @@ namespace RadishRampage
 
         public bool IsStickSide(float2 position) => position.x < ScreenSize.x * 0.5f != StickOnRight;
 
-        public void Began(int finger, float2 position)
+        /// <param name="resting">True for a finger that was down already, which cannot tap the clock.</param>
+        public void Began(int finger, float2 position, bool resting = false)
         {
-            if (!ButtonHeld && math.distance(position, ButtonCentre) <= ButtonRadius)
+            if (!resting && ClockArea.Contains(position))
+            {
+                _clockFinger = finger;
+                _clockFrom = position;
+            }
+            else if (!ButtonHeld && math.distance(position, ButtonCentre) <= ButtonRadius)
             {
                 _buttonFinger = finger;
                 _tappedSinceRead = true;
@@ -74,7 +88,13 @@ namespace RadishRampage
 
         public void Moved(int finger, float2 position)
         {
-            if (finger == _stickFinger)
+            if (finger == _clockFinger)
+            {
+                if (math.distance(position, _clockFrom) <= ScreenSize.y * TapSlide) return;
+                _clockFinger = NoFinger;
+                Began(finger, position, true);
+            }
+            else if (finger == _stickFinger)
             {
                 float2 offset = position - StickBase;
                 float distance = math.length(offset);
@@ -114,15 +134,20 @@ namespace RadishRampage
             }
             else if (finger == _buttonFinger) _buttonFinger = NoFinger;
             else if (finger == _pawFinger) _pawFinger = NoFinger;
+            else if (finger == _clockFinger)
+            {
+                _clockFinger = NoFinger;
+                _clockTapped = true;
+            }
         }
 
         public void ReleaseAll()
         {
-            _stickFinger = _lookFinger = _pinchFinger = _buttonFinger = _pawFinger = NoFinger;
+            _stickFinger = _lookFinger = _pinchFinger = _buttonFinger = _pawFinger = _clockFinger = NoFinger;
             Stick = float2.zero;
             _look = float2.zero;
             _pinch = 1f;
-            _tappedSinceRead = _thumpedSinceRead = false;
+            _tappedSinceRead = _thumpedSinceRead = _clockTapped = false;
         }
 
         /// <summary>Camera drag in pixels since the last call.</summary>
@@ -143,6 +168,14 @@ namespace RadishRampage
 
         // Never 0, for two fingers that land in the same place.
         private float FingersApart => math.max(math.distance(_lookFrom, _pinchFrom), 1f);
+
+        /// <summary>True once after a finger has tapped the clock.</summary>
+        public bool TakeClockTap()
+        {
+            bool tapped = _clockTapped;
+            _clockTapped = false;
+            return tapped;
+        }
 
         /// <summary>As <see cref="TakeButton"/>, for the paw that thumps and digs.</summary>
         public bool TakePaw()

@@ -86,6 +86,10 @@ namespace RadishRampage.EditorTools
                 ("_moveRing", Ring("Move ring", 0.25f)),
                 ("_salad", Salad()));
 
+            var barrow = new GameObject("Way home").AddComponent<Wheelbarrow>();
+            Wire(barrow, ("_driver", driver), ("_radish", Object.FindAnyObjectByType<RabbitView>()), ("_camera", Object.FindAnyObjectByType<Camera>()),
+                ("_model", Model("Wheelbarrow", GardenArt.Wheelbarrow(), garden)));
+
             var scenery = new GameObject("Scenery").AddComponent<Scenery>();
             Wire(scenery, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_material", garden));
 

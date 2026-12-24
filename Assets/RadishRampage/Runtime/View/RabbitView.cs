@@ -23,6 +23,8 @@ namespace RadishRampage
         private float _hop;
         private float _flop;
 
+        public Transform Body => _body;
+
         private void LateUpdate()
         {
             Wear(_content.Bunnies[_rabbit.Bunny]);

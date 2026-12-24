@@ -11,7 +11,13 @@
                 <ui:VisualElement name="items" class="items" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="hud-middle" picking-mode="Ignore">
-                <ui:Label name="clock" class="clock" text="0:00" picking-mode="Ignore" />
+                <ui:VisualElement picking-mode="Ignore">
+                    <ui:Label name="clock" class="clock" text="0:00" picking-mode="Ignore" />
+                    <ui:VisualElement class="pause-mark" picking-mode="Ignore">
+                        <ui:VisualElement class="pause-bar" picking-mode="Ignore" />
+                        <ui:VisualElement class="pause-bar" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement name="boss-bar" class="boss-bar" picking-mode="Ignore">
                     <ui:VisualElement name="boss-fill" class="boss-fill" picking-mode="Ignore" />
                     <ui:Label name="boss-name" class="boss-name" picking-mode="Ignore" />

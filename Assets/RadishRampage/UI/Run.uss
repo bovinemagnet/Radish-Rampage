@@ -504,6 +504,27 @@
     color: rgb(255, 110, 80);
 }
 
+/* Says that a tap on the clock pauses. Beside it, so the clock stays in the middle */
+.pause-mark {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    bottom: 0;
+    margin-left: 12px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.pause-bar {
+    width: 13px;
+    height: 34px;
+    margin-right: 3px;
+    border-width: 3px;
+    border-color: rgb(40, 60, 40);
+    border-radius: 4px;
+    background-color: rgb(255, 255, 255);
+}
+
 .hud-label {
     font-size: 27px;
     -unity-font-style: bold;

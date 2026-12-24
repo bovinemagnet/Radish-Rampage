@@ -95,6 +95,7 @@ Checked on 24 December 2026, with no real iPhone and no Apple account:
 - The Burrow, hats, settings, sliders and family seed pages, and the sum that guards the grown-ups page, fit in pictures from a simulated iPhone 16 and iPhone SE. The first pictures showed the sliders in one column on the iPhone 16, with *Done* off the screen. On 16:9 phones, the longest map name also reached *Settings* on the title.
 - A test, `EveryPageFitsEveryPhone`, now lays out 12 pages at 14 screen sizes. It fails if a button or a slider is off the screen or on top of another. It does not check words, or room for a camera.
 - Nobody has seen the page that sells the full game on an iPhone, even a simulated one. The test above covers its buttons.
+- A tap on the clock pauses, on every phone. An iPhone has no back button.
 - A swipe from the edge does not close the game the first time, because thumbs land there. The second swipe does. This one has not been tried, because a simulator has no thumbs.
 
 ## Recipes

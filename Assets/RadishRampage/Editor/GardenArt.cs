@@ -606,6 +606,28 @@ namespace RadishRampage.EditorTools
             .Ball(new Vector3(0.36f, 0.1f, -0.42f), 0.15f, Swatch.Mud)
             .Save($"{Folder}/Molehill.asset");
 
+        /// <summary>Big enough for a flopped rabbit, and full of straw. The wheel is in front, along +Z.</summary>
+        public static Mesh Wheelbarrow()
+        {
+            var barrow = new Sculptor()
+                .Box(new Vector3(0f, 0.5f, 0f), new Vector3(0.95f, 0.08f, 1.4f), Swatch.Red)
+                .At(new Vector3(0f, 0.7f, 0.8f), new Vector3(24f, 0f, 0f)).Box(Vector3.zero, new Vector3(1.2f, 0.46f, 0.08f), Swatch.Red)
+                .At(new Vector3(0f, 0.68f, -0.76f), new Vector3(-24f, 0f, 0f)).Box(Vector3.zero, new Vector3(1.2f, 0.4f, 0.08f), Swatch.Red)
+                .At(new Vector3(-0.1f, 0.3f, 1.12f), new Vector3(0f, 0f, -90f)).Cone(Vector3.zero, 0.3f, 0.3f, 0.2f, Swatch.Black, 12)
+                .At(Vector3.zero).Box(new Vector3(0f, 0.3f, 1.12f), new Vector3(0.24f, 0.16f, 0.16f), Swatch.Gold);
+            foreach (float side in new[] { -1f, 1f })
+                barrow.At(new Vector3(side * 0.56f, 0.7f, 0.02f), new Vector3(0f, 0f, side * -18f)).Box(Vector3.zero, new Vector3(0.08f, 0.46f, 1.6f), Swatch.Red)
+                    .At(new Vector3(side * 0.34f, 0.45f, -0.2f), new Vector3(7f, 0f, 0f)).Box(Vector3.zero, new Vector3(0.09f, 0.09f, 2.8f), Swatch.Wood)
+                    .Box(new Vector3(0f, 0f, -1.4f), new Vector3(0.13f, 0.13f, 0.36f), Swatch.Black)
+                    .At(Vector3.zero).Box(new Vector3(side * 0.34f, 0.24f, -0.55f), new Vector3(0.09f, 0.48f, 0.09f), Swatch.Wood);
+            return barrow
+                .Outline(0.03f)
+                .Ball(new Vector3(0f, 0.55f, -0.1f), new Vector3(0.5f, 0.13f, 0.66f), Swatch.Gold)
+                .Ball(new Vector3(0.2f, 0.62f, 0.4f), new Vector3(0.24f, 0.1f, 0.2f), Swatch.Gold)
+                .Ball(new Vector3(-0.2f, 0.62f, -0.5f), new Vector3(0.24f, 0.12f, 0.2f), Swatch.Gold)
+                .Save($"{Folder}/Wheelbarrow.asset");
+        }
+
         public static Mesh Crate() => Box(new Sculptor())
             .Box(new Vector3(0f, 0.95f, 0f), new Vector3(1.5f, 0.2f, 1.1f), Swatch.Gold)
             .Box(new Vector3(0f, 0.6f, 0.56f), new Vector3(0.3f, 0.3f, 0.1f), Swatch.Gold)

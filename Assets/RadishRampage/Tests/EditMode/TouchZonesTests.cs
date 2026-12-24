@@ -155,6 +155,65 @@ namespace RadishRampage.Tests
             Assert.AreEqual(float2.zero, zones.TakeLook());
         }
 
+        private static readonly float2 Clock = new float2(730f, 660f);
+
+        private static TouchZones ZonesWithAClock()
+        {
+            TouchZones zones = Zones();
+            zones.ClockArea = new UnityEngine.Rect(640f, 600f, 200f, 120f);
+            return zones;
+        }
+
+        [Test]
+        public void ATapOnTheClockIsToldOnceWhenTheFingerLifts()
+        {
+            TouchZones zones = ZonesWithAClock();
+            zones.Began(1, Clock);
+            zones.Moved(1, Clock + new float2(6f, 0f));
+            Assert.IsFalse(zones.TakeClockTap(), "it could still be a drag");
+            Assert.IsFalse(zones.StickActive, "it does nothing else");
+            zones.Ended(1);
+            Assert.IsTrue(zones.TakeClockTap());
+            Assert.IsFalse(zones.TakeClockTap());
+
+            TouchZones without = Zones();
+            without.Began(1, Clock);
+            without.Ended(1);
+            Assert.IsFalse(without.TakeClockTap(), "no clock in this scene");
+        }
+
+        [Test]
+        public void AFingerThatSlidesOffTheClockSteersOrTurnsInstead()
+        {
+            TouchZones zones = ZonesWithAClock();
+            zones.Began(1, Clock);
+            zones.Moved(1, Clock - new float2(60f, 0f));
+            Assert.IsTrue(zones.StickActive);
+            zones.Ended(1);
+            Assert.IsFalse(zones.TakeClockTap());
+
+            zones.Began(2, new float2(750f, 660f));
+            zones.Moved(2, new float2(810f, 660f));
+            zones.Moved(2, new float2(830f, 660f));
+            Assert.AreEqual(20f, zones.TakeLook().x, 1e-3f);
+            zones.Ended(2);
+            Assert.IsFalse(zones.TakeClockTap());
+        }
+
+        [Test]
+        public void AFingerAlreadyRestingOnTheClockDoesNotTapIt()
+        {
+            TouchZones zones = ZonesWithAClock();
+            zones.Began(1, Clock, resting: true);
+            zones.Ended(1);
+            Assert.IsFalse(zones.TakeClockTap());
+
+            zones.Began(2, Clock);
+            zones.ReleaseAll();
+            zones.Ended(2);
+            Assert.IsFalse(zones.TakeClockTap(), "a menu lets go of every finger");
+        }
+
         [Test]
         public void AQuickTapWithinOneFrameIsNotLost()
         {

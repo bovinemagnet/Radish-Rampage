@@ -140,6 +140,9 @@ namespace RadishRampage
             RunStarted?.Invoke();
         }
 
+        /// <summary>Where the clock is on the screen, in pixels.</summary>
+        public Rect ClockArea { set => _input.Zones.ClockArea = value; }
+
         public void Pause()
         {
             if (!Moving) return;
@@ -252,6 +255,7 @@ namespace RadishRampage
                 if (Paused) CarryOn();
                 else Pause();
             }
+            if (_input.ClockTapped) Pause();
 
             Stepped = Moving;
             _input.Listening = Moving;
