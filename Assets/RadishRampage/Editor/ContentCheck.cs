@@ -45,7 +45,7 @@ namespace RadishRampage.EditorTools
             if (groups.Length == 0) return new[] { $"{page}.txt: has no words. It belongs in Assets/RadishRampage/Resources" };
             var font = AssetDatabase.LoadAssetAtPath<FontAsset>("Assets/RadishRampage/UI/GameFont.asset");
             return string.Concat(groups).Distinct().Where(letter => letter != '\n' && !font.HasCharacter(letter))
-                .Select(letter => $"{page}.txt: the game's letters have no {letter}. Leave it out, or add it in SceneBuilder.BuildFont and choose Rebuild font");
+                .Select(letter => $"{page}.txt: the game's letters have no {letter}. Leave it out, or add it in SceneBuilder.BuildFont and choose Rebuild fonts");
         }
 
         /// <param name="sounds">What there is to hear. Left out, it is everything in the project.</param>

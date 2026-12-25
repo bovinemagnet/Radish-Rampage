@@ -30,7 +30,7 @@ namespace RadishRampage.Tests
         }
 
         /// <summary>Their licences ask for this. If it fails after Unity changes, copy the new notice into the small print.</summary>
-        [TestCase("Assets/RadishRampage/UI/Fonts/LiberationSans - OFL.txt")]
+        [TestCase("Assets/RadishRampage/UI/Fonts/Lilita One and Nunito - OFL.txt")]
         [TestCase("Packages/com.unity.render-pipelines.core/Third Party Notices.md")]
         [TestCase("Packages/com.unity.render-pipelines.universal/Third Party Notices.md")]
         public void TheSmallPrintHasTheWholeNotice(string file)

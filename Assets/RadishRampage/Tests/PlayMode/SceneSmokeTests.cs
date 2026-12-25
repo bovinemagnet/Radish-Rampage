@@ -695,7 +695,36 @@ namespace RadishRampage.Tests
             yield return null;
         }
 
-        /// <summary>Things to press that are off the screen, or on top of each other.</summary>
+        [UnityTest]
+        public IEnumerator EveryCardHasRoomForItsWords()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            RunContent content = driver.Content;
+            driver.Play(Run.FullLength);
+            Time.timeScale = 8f;
+            while (driver.Run.Phase != RunPhase.Choosing) yield return null;
+            Time.timeScale = 1f;
+            yield return null;
+
+            VisualElement card = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q("card-row")[0];
+            Label title = card.Q<Label>(className: "card-title"), tag = card.Q<Label>(className: "card-tag"), blurb = card.Q<Label>(className: "card-blurb");
+            tag.text = "Level 5, the best!";
+            var words = content.Weapons.SelectMany(weapon => Enumerable.Range(1, Loadout.MaxLevel).Select(level => (weapon.Title, Blurb: weapon.DescribeLevel(level))))
+                .Concat(content.Charms.Select(charm => (charm.Title, charm.Blurb)))
+                .Concat(content.Recipes.SelectMany(recipe => new[] { recipe.From.Title, recipe.With.Title }.Select(name => (name, $"Turns {recipe.From.Title} into {recipe.Title}"))));
+            var wrong = new List<string>();
+            foreach ((string name, string does) in words.Distinct())
+            {
+                (title.text, blurb.text) = (name, does);
+                yield return null;
+                yield return null;
+                if (blurb.layout.yMax > card.contentRect.yMax + 0.5f || math.max(tag.layout.width, title.layout.width) > card.contentRect.width + 0.5f) wrong.Add($"{name}: {does} ends at {blurb.layout.yMax} of {card.contentRect.yMax}");
+            }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        /// <summary>Things to press that are off the screen, or on top of each other or of the name of the game.</summary>
         private static IEnumerable<string> Squashed()
         {
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
@@ -710,6 +739,21 @@ namespace RadishRampage.Tests
                     if (math.min(one.xMax, two.xMax) - math.max(one.xMin, two.xMin) > 1f && math.min(one.yMax, two.yMax) - math.max(one.yMin, two.yMin) > 1f) yield return $"{Name(all[i])} is on top of {Name(all[j])}";
                 }
             }
+
+            // Nobody presses the name of the game or the words under it, but a button must not cover them.
+            foreach (string words in new[] { "game-title", "title-hint", "small-hint" })
+            {
+                VisualElement label = root.Q(className: words);
+                if (!IsShown(label)) continue;
+                Rect one = label.worldBound;
+                // There is empty room above the capitals.
+                if (words == "game-title") one.yMin += 0.2f * label.resolvedStyle.fontSize;
+                if (one.xMin < 0f || one.xMax > root.worldBound.xMax || one.yMax > root.worldBound.yMax) yield return $"{words} is off the screen";
+                foreach (VisualElement button in all)
+                    if (button.worldBound.Overlaps(one)) yield return $"{Name(button)} is on top of {words}";
+            }
+            VisualElement hint = root.Q(className: "title-hint"), bunny = root.Q(className: "picker-words");
+            if (IsShown(hint) && IsShown(bunny) && hint.worldBound.Overlaps(bunny.worldBound)) yield return "the words under the name of the game run into the bunny's";
 
             static string Name(VisualElement e) => string.IsNullOrEmpty(e.name) ? (e as Button)?.text ?? e.GetType().Name : e.name;
         }

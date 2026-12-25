@@ -19,7 +19,7 @@ namespace RadishRampage
         // Digits are smaller than a fingertip, so a tap this near counts too.
         private const float ClockRoom = 44f;
         private const float BannerSeconds = 2.6f;
-        private const string Moves = "Tap the big button to jump, tap again to twist, hold it to slide. Tap the paw to thump, hold it to dig";
+        private const string Moves = "Tap the big button to jump, tap again to twist, hold it to slide.\nTap the paw to thump, hold it to dig";
 
         private bool _toldToDig;
 

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: b231e1f668fc4474599096bb768227e5
+guid: 7fd32f241ce954bf0a785b05af1f9a7e
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Liberation Sans
+  - Nunito
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

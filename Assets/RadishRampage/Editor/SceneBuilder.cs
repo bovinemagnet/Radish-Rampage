@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -169,34 +170,43 @@ namespace RadishRampage.EditorTools
         /// Every letter the game uses, drawn once here. A font that draws letters as they are needed
         /// lost some of them after a reload, and would do that work in the middle of a run.
         /// </summary>
-        [MenuItem("Radish Rampage/Rebuild font")]
-        public static void BuildFont()
+        [MenuItem("Radish Rampage/Rebuild fonts")]
+        public static void BuildFonts()
         {
-            string path = $"{UiFolder}/GameFont.asset";
+            BuildFont("TitleFont", "LilitaOne");
+            BuildFont("GameFont", "Nunito-SemiBold");
+            BuildFont("BoldFont", "Nunito-Black");
+            AssetDatabase.ImportAsset($"{UiFolder}/Run.uss");
+        }
+
+        private static void BuildFont(string name, string file)
+        {
+            string path = $"{UiFolder}/{name}.asset";
             AssetDatabase.DeleteAsset(path);
-            var source = AssetDatabase.LoadAssetAtPath<Font>($"{UiFolder}/Fonts/LiberationSans.ttf");
+            var source = AssetDatabase.LoadAssetAtPath<Font>($"{UiFolder}/Fonts/{file}.ttf");
             FontAsset font = FontAsset.CreateFontAsset(source, 80, 10, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
             // The default forgets the letters whenever the editor reloads, and never saves them.
             var settings = new SerializedObject(font);
             settings.FindProperty("m_DynamicDataPersistence").enumValueIndex = 1;
+            // Outlined words are bold, to give back the half of the outline that lies inside a letter. They need no more room for it.
+            settings.FindProperty("m_BoldStyleSpacing").floatValue = 0f;
             settings.ApplyModifiedPropertiesWithoutUndo();
             var letters = new System.Text.StringBuilder("·");
             for (char c = ' '; c <= '~'; c++) letters.Append(c);
             if (!font.TryAddCharacters(letters.ToString(), out string missing)) throw new System.InvalidOperationException($"The font has no room for {missing}");
-            font.name = "GameFont";
+            font.name = name;
             AssetDatabase.CreateAsset(font, path);
             font.atlasTexture.name = "Letters";
             AssetDatabase.AddObjectToAsset(font.atlasTexture, font);
             AssetDatabase.AddObjectToAsset(font.material, font);
             AssetDatabase.SaveAssets();
-            AssetDatabase.ImportAsset($"{UiFolder}/Run.uss");
         }
 
         private static void BuildScreens(RunDriver driver)
         {
             // Used by the style sheet.
             GardenArt.Clover();
-            if (AssetDatabase.LoadAssetAtPath<FontAsset>($"{UiFolder}/GameFont.asset") == null) BuildFont();
+            if (new[] { "TitleFont", "GameFont", "BoldFont" }.Any(name => AssetDatabase.LoadAssetAtPath<FontAsset>($"{UiFolder}/{name}.asset") == null)) BuildFonts();
             string path = $"{UiFolder}/Run panel.asset";
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
             if (panel == null)

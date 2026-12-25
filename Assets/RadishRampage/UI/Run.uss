@@ -1,4 +1,6 @@
-/* Sizes are for a screen 720 high. The panel scales them to every phone. */
+/* Sizes are for a screen 720 high. The panel scales them to every phone.
+   Three fonts: TitleFont for names, buttons and banners, GameFont for reading, and BoldFont for numbers and small words that must stand out.
+   They have their own weight, so only outlined words are bold: half of an outline lies inside the letter, and bold gives that half back. */
 .layer {
     -unity-font-definition: url("GameFont.asset");
     position: absolute;
@@ -21,21 +23,22 @@
 .title-screen {
     align-items: center;
     justify-content: flex-start;
-    padding-top: 96px;
+    padding-top: 98px;
 }
 
 .game-title {
-    font-size: 96px;
+    font-size: 94px;
+    -unity-font-definition: url("TitleFont.asset");
     -unity-font-style: bold;
     color: rgb(255, 247, 226);
     -unity-text-outline-width: 5px;
     -unity-text-outline-color: rgb(178, 50, 92);
-    margin: 0;
+    margin: 0 0 -8px 0;
 }
 
 .heading {
     font-size: 62px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("TitleFont.asset");
     color: rgb(255, 224, 130);
     margin: 0;
 }
@@ -55,6 +58,7 @@
 
 .small-hint {
     font-size: 25px;
+    -unity-text-align: middle-center;
     padding: 6px 24px;
     border-radius: 20px;
     background-color: rgba(28, 40, 30, 0.72);
@@ -73,7 +77,7 @@
     margin: 0 14px;
     padding: 0 30px;
     font-size: 40px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("TitleFont.asset");
     -unity-text-align: middle-center;
     color: rgb(255, 255, 255);
     background-color: rgb(214, 66, 112);
@@ -106,7 +110,7 @@
 
 .settings-heading {
     font-size: 28px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("TitleFont.asset");
     color: rgb(255, 224, 130);
     margin: 6px 0 2px 8px;
 }
@@ -146,7 +150,7 @@
 }
 
 .credits-heading {
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(255, 224, 130);
 }
 
@@ -196,7 +200,7 @@
 
 .picker-name {
     font-size: 30px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("TitleFont.asset");
     color: rgb(255, 224, 130);
     padding: 0;
     margin: 0;
@@ -259,7 +263,7 @@
     border-radius: 20px;
     -unity-text-align: middle-center;
     font-size: 32px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(70, 44, 30);
 }
 
@@ -287,7 +291,7 @@
     border-radius: 20px;
     background-color: rgb(255, 247, 226);
     font-size: 28px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(70, 44, 30);
 }
 
@@ -366,7 +370,7 @@
 
 .clover-text {
     font-size: 36px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(255, 255, 255);
     margin: 0 0 0 4px;
 }
@@ -410,7 +414,7 @@
 
 .tile-title {
     font-size: 21px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(70, 44, 30);
     margin: 2px 0 0 0;
 }
@@ -435,7 +439,7 @@
 }
 
 .over-hat {
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(255, 201, 60);
 }
 
@@ -451,7 +455,7 @@
 
 .price-text {
     font-size: 25px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(40, 52, 36);
     margin: 0 0 0 3px;
 }
@@ -544,12 +548,13 @@
     margin: 0;
     padding: 0 3px;
     font-size: 20px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(255, 224, 130);
 }
 
 .clock {
     font-size: 48px;
+    -unity-font-definition: url("BoldFont.asset");
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     -unity-text-outline-width: 3px;
@@ -585,6 +590,7 @@
 
 .hud-label {
     font-size: 27px;
+    -unity-font-definition: url("BoldFont.asset");
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     -unity-text-outline-width: 2px;
@@ -614,7 +620,7 @@
 
 .boss-name {
     font-size: 21px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     -unity-text-align: middle-center;
     color: rgb(255, 255, 255);
     margin: 0;
@@ -622,6 +628,7 @@
 
 .banner {
     font-size: 46px;
+    -unity-font-definition: url("TitleFont.asset");
     -unity-font-style: bold;
     color: rgb(255, 224, 130);
     -unity-text-outline-width: 3px;
@@ -687,7 +694,7 @@
 
 .card-title {
     font-size: 31px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("TitleFont.asset");
     -unity-text-align: middle-center;
     white-space: normal;
     color: rgb(74, 52, 36);
@@ -696,7 +703,7 @@
 
 .card-tag {
     font-size: 23px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
     color: rgb(255, 255, 255);
     background-color: rgb(84, 122, 74);
     border-radius: 14px;
@@ -777,7 +784,7 @@
 
 .dial-changed {
     color: rgb(255, 224, 130);
-    -unity-font-style: bold;
+    -unity-font-definition: url("BoldFont.asset");
 }
 
 .dial-slider {

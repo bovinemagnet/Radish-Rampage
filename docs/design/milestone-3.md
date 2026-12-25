@@ -69,7 +69,7 @@ A test also adds a made-up third enemy from data alone and checks that it appear
 - **Numbers:** edit the files in `Assets/RadishRampage/Content`. The menu item *Radish Rampage > Create missing content* never overwrites them.
 - **A new enemy that reuses a trick:** see [How to add a vegetable](milestone-4.md#how-to-add-a-vegetable). No code is needed.
 - **A missing mesh, picture, name or number** fails the build and names the file.
-- **Font:** Liberation Sans, under the open font licence beside it. If the game needs a letter outside plain English, add it in `SceneBuilder.BuildFont` and choose *Rebuild font*.
+- **Fonts:** Lilita One for names, buttons and banners, Nunito SemiBold for reading, and Nunito Black for numbers and small words that must stand out. All are under the open font licence beside them. The two Nunito files are single weights cut from the family's one variable file. If the game needs a letter outside plain English, add it in `SceneBuilder.BuildFont` and choose *Rebuild fonts*.
 
 ## To do
 

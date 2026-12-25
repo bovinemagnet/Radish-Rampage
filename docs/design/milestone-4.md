@@ -161,7 +161,7 @@ They open from *Settings*. The words are in one text file, `Assets/RadishRampage
 - To say who thought of something, add a group headed `Who thought of what`, with a line for each, such as `Biscuit thought of the Chilli`.
 - Curly quotes and long dashes become plain ones. A build stops and names any other letter that the game's font does not have, such as é.
 
-*Small print*, on the same page, is `Small print.txt` beside it. It has the licence of the font and the notices of the open-source parts of Unity's render pipeline, which have to come with the game. A test compares them with the originals, so it fails if a new version of Unity changes them. It does not cover everything inside Unity's own engine.
+*Small print*, on the same page, is `Small print.txt` beside it. It has the licence of the fonts and the notices of the open-source parts of Unity's render pipeline, which have to come with the game. A test compares them with the originals, so it fails if a new version of Unity changes them. It does not cover everything inside Unity's own engine.
 
 ## How to add a vegetable
 
