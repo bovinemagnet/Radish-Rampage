@@ -438,7 +438,12 @@
     background-color: rgb(255, 226, 140);
 }
 
-.over-hat {
+/* Closer together, so that there is room when a run earns all of them */
+.over-extra {
+    margin: 0 0 6px 0;
+}
+
+.over-news {
     -unity-font-definition: url("BoldFont.asset");
     color: rgb(255, 201, 60);
 }
@@ -468,6 +473,62 @@
 
 .shelf-hint {
     margin: 8px 0 8px 0;
+}
+
+/* The ten best runs on a map, in two columns of five */
+.best-where {
+    margin-bottom: 8px;
+}
+
+.best-runs {
+    flex-direction: row;
+}
+
+.best-column {
+    width: 560px;
+    margin: 0 16px;
+}
+
+.best-run {
+    flex-direction: row;
+    align-items: center;
+    height: 72px;
+    margin: 4px 0;
+    padding: 0 20px;
+    border-radius: 20px;
+    background-color: rgba(28, 40, 30, 0.72);
+}
+
+.best-place, .best-bunny, .best-splats, .best-clock {
+    margin: 0;
+    padding: 0;
+    font-size: 28px;
+    color: rgb(255, 250, 238);
+}
+
+.best-place, .best-splats, .best-clock {
+    -unity-font-definition: url("BoldFont.asset");
+}
+
+.best-place {
+    width: 48px;
+    color: rgb(255, 224, 130);
+}
+
+.best-bunny {
+    flex-grow: 1;
+}
+
+.best-splats, .best-clock {
+    -unity-text-align: middle-right;
+}
+
+.best-clock {
+    width: 110px;
+}
+
+.best-first {
+    background-color: rgb(84, 122, 74);
 }
 
 /* The run display */
@@ -737,7 +798,7 @@
 .damage-row {
     flex-direction: row;
     align-items: center;
-    height: 46px;
+    height: 42px;
 }
 
 .damage-name {

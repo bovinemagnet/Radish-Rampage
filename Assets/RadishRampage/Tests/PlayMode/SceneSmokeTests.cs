@@ -574,6 +574,80 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator ARunAmongTheBestIsSaidAtTheEndAndListedInTheBurrow()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            MapData home = driver.Content.Map;
+            yield return Submit("title-burrow");
+            yield return Submit("burrow-best");
+            Assert.IsTrue(IsShown(root.Q("best-none")));
+            Assert.AreEqual(home.Title, root.Q<Label>("best-where").text);
+            Assert.IsFalse(IsShown(root.Q("best-next")), "nobody is told about what they do not have");
+            yield return Submit("best-done");
+            Assert.IsTrue(IsShown(root.Q("burrow")));
+            yield return Submit("burrow-done");
+
+            driver.Burrow.KeepRun(home, new BestRun(99999, 600, 3));
+            driver.Play(Run.FullLength);
+            Time.timeScale = 8f;
+            while (driver.Run.Defeats == 0)
+            {
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(IsShown(root.Q("over-place")));
+            Assert.AreEqual($"Number 2 on {home.Title}!", root.Q<Label>("over-place").text);
+
+            yield return Submit("over-burrow");
+            yield return Submit("burrow-best");
+            Assert.IsFalse(IsShown(root.Q("hud")));
+            int splats = driver.Run.Defeats, seconds = (int)driver.Run.Clock;
+            CheckHome();
+            driver.Burrow.HasFullGame = true;
+            yield return Submit("best-done");
+            yield return Submit("burrow-best");
+            foreach (MapData map in driver.Content.FullGameMaps)
+            {
+                yield return Submit("best-next");
+                Assert.AreEqual(map.Title, root.Q<Label>("best-where").text);
+                Assert.IsTrue(IsShown(root.Q("best-none")));
+            }
+            yield return Submit("best-next");
+            CheckHome();
+
+            // One that did nothing takes no place, and nor did the one that was thrown away.
+            driver.Play(Run.FullLength);
+            yield return null;
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(IsShown(root.Q("over")));
+            Assert.IsFalse(IsShown(root.Q("over-place")));
+
+            yield return Load("Run");
+            driver = Object.FindAnyObjectByType<RunDriver>();
+            root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            yield return Submit("title-burrow");
+            yield return Submit("burrow-best");
+            CheckHome();
+
+            void CheckHome()
+            {
+                Assert.AreEqual(home.Title, root.Q<Label>("best-where").text);
+                Assert.IsFalse(IsShown(root.Q("best-none")));
+                CollectionAssert.AreEqual(new[]
+                {
+                    $"1 {driver.Content.Bunnies[3].Title} 99999 splats 10:00",
+                    $"2 {driver.Content.Bunnies[0].Title} {(splats == 1 ? "1 splat" : $"{splats} splats")} {seconds / 60}:{seconds % 60:00}"
+                }, root.Query(className: "best-run").ToList().Select(row => string.Join(" ", row.Query<Label>().ToList().Select(label => label.text))));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TwoFingersSpreadOnTheCameraSideZoomInWithoutTurning([Values] bool leftHanded)
         {
             var screen = InputSystem.AddDevice<Touchscreen>();
@@ -662,6 +736,15 @@ namespace RadishRampage.Tests
             yield return OnEveryPhone("burrow", "burrow-done", wrong);
             yield return Submit("burrow-hats");
             yield return OnEveryPhone("burrow", driver.Content.Hats[0].name, wrong);
+            yield return Submit("burrow-best");
+            yield return OnEveryPhone("best", "best-none", wrong);
+            yield return Submit("best-done");
+            // Full, by the bunny with the longest name, and longer than anybody will play.
+            int longest = Enumerable.Range(0, driver.Content.Bunnies.Length).OrderByDescending(i => driver.Content.Bunnies[i].Title.Length).First();
+            for (int i = 0; i < Burrow.MostBestRuns; i++) driver.Burrow.KeepRun(driver.Run.MapKind, new BestRun(88888, 35999, longest));
+            yield return Submit("burrow-best");
+            yield return OnEveryPhone("best", "best-next", wrong);
+            yield return Submit("best-done");
             yield return Submit("burrow-done");
             yield return Submit("title-family");
             yield return OnEveryPhone("family", "seed-play", wrong);
@@ -670,6 +753,22 @@ namespace RadishRampage.Tests
             driver.CarryOn();
             driver.Run.GoHome();
             yield return new WaitForSeconds(0.2f);
+            yield return OnEveryPhone("over", "again", wrong);
+            // The most it can ever say at once.
+            string word = FamilySeed.Words.OrderByDescending(w => w.Length).First();
+            root.Q<Label>("over-seed").text = $"Family seed:  {string.Join(" ", Enumerable.Repeat(word, 4))}";
+            string ending = driver.Content.Maps.SelectMany(map => map.Bosses).Select(boss => boss.Ending).Append("The vegetables will wait").OrderByDescending(words => words.Length).First();
+            root.Q<Label>("over-line").text = $"{ending}.  599:59  ·  88888 splats (best 88888)  ·  Level 88";
+            root.Q<Label>("over-place").text = $"Number 10 on {driver.Content.Maps.OrderByDescending(map => map.Title.Length).First().Title}!";
+            root.Q<Label>("over-hat").text = $"New hat! {string.Join(", ", driver.Content.Hats.OrderByDescending(hat => hat.Title.Length).Take(2).Select(hat => hat.Title))}. Put it on in the Burrow";
+            foreach (string line in new[] { "over-seed", "over-place", "over-hat" }) root.Q(line).style.display = DisplayStyle.Flex;
+            VisualElement damage = root.Q("damage");
+            while (damage.childCount < Loadout.SlotsPerKind + 1)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("damage-row");
+                damage.Add(row);
+            }
             yield return OnEveryPhone("over", "again", wrong);
             // Winning takes a whole run, so this one is only laid out.
             root.Q("over").AddToClassList("hidden");
@@ -755,6 +854,16 @@ namespace RadishRampage.Tests
                 foreach (VisualElement button in all)
                     if (button.worldBound.Overlaps(one)) yield return $"{Name(button)} is on top of {words}";
             }
+            foreach (string page in new[] { "over", "best" })
+            foreach (Label words in root.Q(page).Query<Label>().Where(IsShown).ToList())
+            {
+                Rect one = words.worldBound;
+                if (one.xMin < -1f || one.yMin < -1f || one.xMax > root.worldBound.xMax + 1f || one.yMax > root.worldBound.yMax + 1f) yield return $"\"{words.text}\" is off the screen";
+                // Words that do not fit are drawn over whatever is beside them.
+                float wide = words.MeasureTextSize(words.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                if (wide > words.contentRect.width + 1f) yield return $"\"{words.text}\" is {wide} wide and has room for {words.contentRect.width}";
+            }
+
             VisualElement hint = root.Q(className: "title-hint"), bunny = root.Q(className: "picker-words");
             if (IsShown(hint) && IsShown(bunny) && hint.worldBound.Overlaps(bunny.worldBound)) yield return "the words under the name of the game run into the bunny's";
 

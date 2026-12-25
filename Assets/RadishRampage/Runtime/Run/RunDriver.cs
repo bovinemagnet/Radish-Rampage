@@ -203,6 +203,9 @@ namespace RadishRampage
         /// <summary>Whether the run that has just ended had the most splats ever.</summary>
         public bool IsNewBest { get; private set; }
 
+        /// <summary>Which place the run that has just ended took among the best on its map, from 1, or 0 for none.</summary>
+        public int Place { get; private set; }
+
         /// <summary>Changes hats, or goes without for null. Looks only.</summary>
         public void PutOn(HatData hat)
         {
@@ -226,6 +229,7 @@ namespace RadishRampage
             _burrow.Bank(_run.Clover);
             NewHats = _burrow.Award(_content, _run);
             IsNewBest = _burrow.KeepBest(_run.Defeats);
+            Place = _burrow.KeepRun(_run.MapKind, new BestRun(_run.Defeats, (int)_run.Clock, Bunny));
         }
 
         private void Use(Run run)

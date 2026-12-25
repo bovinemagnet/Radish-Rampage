@@ -117,6 +117,18 @@
         <ui:Label name="shelf-hint" class="hint shelf-hint" />
         <ui:Button name="burrow-done" class="big-button" text="Done" />
         <ui:Button name="burrow-hats" class="big-button quiet-button corner-button" text="Hats" />
+        <ui:Button name="burrow-best" class="big-button quiet-button corner-button corner-left" text="Best runs" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="best" class="layer overlay hidden">
+        <ui:Label class="heading" text="Best runs" />
+        <ui:Label name="best-where" class="hint best-where" />
+        <ui:Label name="best-none" class="hint" text="Nobody has splatted anything here yet" />
+        <ui:VisualElement name="best-runs" class="best-runs" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="best-done" class="big-button" text="Done" />
+            <ui:Button name="best-next" class="big-button quiet-button" text="Next map" />
+        </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="family" class="layer overlay hidden">
@@ -172,8 +184,9 @@
     <ui:VisualElement name="over" class="layer overlay hidden">
         <ui:Label name="over-title" class="heading" text="Radish flopped!" />
         <ui:Label name="over-line" class="hint" text="Home in the wheelbarrow" />
-        <ui:Label name="over-seed" class="hint" />
-        <ui:Label name="over-hat" class="hint over-hat" />
+        <ui:Label name="over-seed" class="hint over-extra" />
+        <ui:Label name="over-place" class="hint over-extra over-news" />
+        <ui:Label name="over-hat" class="hint over-extra over-news" />
         <ui:VisualElement class="clover-line">
             <ui:VisualElement class="clover-leaf" />
             <ui:Label name="over-clover" class="clover-text" text="+0" />

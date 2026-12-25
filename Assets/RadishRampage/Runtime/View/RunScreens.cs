@@ -29,15 +29,16 @@ namespace RadishRampage
         [SerializeField] private Texture2D _arrow;
 
         private VisualElement _root;
-        private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _family, _sliders, _credits, _grownUps;
+        private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _best, _family, _sliders, _credits, _grownUps;
         private VisualElement[] _keptClear;
         private VisualElement _hearts, _items, _cardRow, _xpFill, _bossBar, _bossFill, _damage;
         private Label _clock, _level, _splats, _banner, _bossName, _cardsTitle, _overTitle, _overLine;
         private ThreatArrows _arrows;
         private SettingsScreen _settingsScreen;
         private CreditsScreen _creditsScreen;
+        private BestRunsScreen _bestScreen;
         private VisualElement _showing;
-        // The settings, the credits, the Burrow, the family seed or the sliders, opened from another menu.
+        // The settings, the credits, the Burrow, the best runs, the family seed or the sliders, opened from another menu.
         private VisualElement _opened;
         private bool _hatsShown;
         private Offer[] _shownOffers;
@@ -63,6 +64,7 @@ namespace RadishRampage
             _over = _root.Q("over");
             _settings = _root.Q("settings");
             _burrow = _root.Q("burrow");
+            _best = _root.Q("best");
             _family = _root.Q("family");
             _sliders = _root.Q("sliders");
             _credits = _root.Q("credits");
@@ -117,6 +119,9 @@ namespace RadishRampage
             OnClick("over-burrow", () => _opened = _burrow);
             OnClick("burrow-hats", () => FillShelf(!_hatsShown));
             OnClick("burrow-done", () => _opened = null);
+            _bestScreen = new BestRunsScreen(_best, _driver);
+            OnClick("burrow-best", () => _opened = _best);
+            OnClick("best-done", () => _opened = _burrow);
             var grownUps = new GrownUpsScreen(_grownUps, _driver);
             OnClick("title-grown-ups", () =>
             {
@@ -151,7 +156,7 @@ namespace RadishRampage
 
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _sliders || _opened == _settings || _opened == _credits ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _best || _opened == _sliders || _opened == _settings || _opened == _credits ? DisplayStyle.None : DisplayStyle.Flex;
 
             // The phone can be turned round at any time.
             (float left, float right) = Margins(Screen.safeArea, Screen.width, _root.layout.width);
@@ -202,6 +207,7 @@ namespace RadishRampage
             if (screen == _title) SetTitle(run);
             if (screen == _settings) _settingsScreen.Show();
             if (screen == _burrow) FillShelf(false);
+            if (screen == _best) _bestScreen.Show();
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
@@ -412,7 +418,7 @@ namespace RadishRampage
         private static string Tag(in Offer offer) =>
             offer.NextLevel == 1 ? "New!" : offer.NextLevel == Loadout.MaxLevel ? "Level 5, the best!" : $"Level {offer.NextLevel}";
 
-        private static Label Text(string text, string style)
+        internal static Label Text(string text, string style)
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
             label.AddToClassList(style);
@@ -439,6 +445,10 @@ namespace RadishRampage
             _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
             string ending = run.BossBeaten ? run.BossKind.Ending : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
             _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {Splats(run, _driver.IsNewBest)}  ·  Level {run.Experience.Level}";
+
+            var place = _root.Q<Label>("over-place");
+            place.style.display = _driver.Place > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            place.text = $"Number {_driver.Place} on {run.MapKind.Title}!";
 
             var newHat = _root.Q<Label>("over-hat");
             newHat.style.display = _driver.NewHats.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -568,6 +578,6 @@ namespace RadishRampage
             _bannerUntil = Time.unscaledTime + BannerSeconds;
         }
 
-        private static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+        internal static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
     }
 }
