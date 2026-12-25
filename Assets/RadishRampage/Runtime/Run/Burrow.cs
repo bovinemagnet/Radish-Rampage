@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -27,14 +28,28 @@ namespace RadishRampage
             (Kind, Id, Key, Title, Blurb, Icon, Price, FullGame) = (ItemKind.Charm, id, charm.name, charm.Title, charm.Blurb, charm.Icon, charm.Price, charm.FullGame);
     }
 
-    /// <summary>What has been earned on this device: Clover, the things it has bought, and hats.</summary>
+    /// <summary>One of the best runs on a map.</summary>
+    public readonly struct BestRun
+    {
+        public readonly int Splats;
+        public readonly int Seconds;
+        /// <summary>Who played it, by number, the same way the player's choice is kept.</summary>
+        public readonly int Bunny;
+
+        public BestRun(int splats, int seconds, int bunny) => (Splats, Seconds, Bunny) = (splats, seconds, bunny);
+    }
+
+    /// <summary>What has been earned on this device: Clover, the things it has bought, hats, and the best runs.</summary>
     public sealed class Burrow
     {
         // Only ever add to the end, so that every version reads every other. Nobody should lose what they have earned.
-        private const byte Version = 4;
+        private const byte Version = 5;
+        public const int MostBestRuns = 10;
 
         private readonly HashSet<string> _bought = new HashSet<string>();
         private readonly HashSet<string> _hats = new HashSet<string>();
+        // By the name of the map's data file, which must not change.
+        private readonly Dictionary<string, List<BestRun>> _bestRuns = new Dictionary<string, List<BestRun>>();
         private string _wearing = "";
         private bool _hasFullGame;
 
@@ -86,6 +101,13 @@ namespace RadishRampage
             for (int count = from.ReadInt32(); count > 0; count--) burrow._hats.Add(from.ReadString());
             burrow._wearing = from.ReadString();
             if (version >= 4) burrow.Best = from.ReadInt32();
+            if (version < 5) return burrow;
+            for (int maps = from.ReadInt32(); maps > 0; maps--)
+            {
+                var runs = new List<BestRun>();
+                burrow._bestRuns.Add(from.ReadString(), runs);
+                for (int count = from.ReadInt32(); count > 0; count--) runs.Add(new BestRun(from.ReadInt32(), from.ReadInt32(), from.ReadInt32()));
+            }
             return burrow;
         }
 
@@ -147,6 +169,23 @@ namespace RadishRampage
             return true;
         }
 
+        /// <summary>The best runs on a map, with the most splats first.</summary>
+        public IReadOnlyList<BestRun> BestRuns(MapData map) => _bestRuns.TryGetValue(map.name, out List<BestRun> runs) ? runs : (IReadOnlyList<BestRun>)Array.Empty<BestRun>();
+
+        /// <summary>Puts a run among the best on its map. Returns its place, from 1, or 0 when it is not one of them.</summary>
+        public int KeepRun(MapData map, BestRun run)
+        {
+            if (run.Splats <= 0) return 0;
+            if (!_bestRuns.TryGetValue(map.name, out List<BestRun> runs)) _bestRuns.Add(map.name, runs = new List<BestRun>());
+            // One that is only as good goes below whoever was there first.
+            int above = runs.Count(other => other.Splats >= run.Splats);
+            if (above >= MostBestRuns) return 0;
+            runs.Insert(above, run);
+            if (runs.Count > MostBestRuns) runs.RemoveAt(MostBestRuns);
+            Save();
+            return above + 1;
+        }
+
         public void Bank(int clover)
         {
             Clover += clover;
@@ -176,6 +215,18 @@ namespace RadishRampage
             foreach (string key in _hats) to.Write(key);
             to.Write(_wearing);
             to.Write(Best);
+            to.Write(_bestRuns.Count);
+            foreach (KeyValuePair<string, List<BestRun>> map in _bestRuns)
+            {
+                to.Write(map.Key);
+                to.Write(map.Value.Count);
+                foreach (BestRun run in map.Value)
+                {
+                    to.Write(run.Splats);
+                    to.Write(run.Seconds);
+                    to.Write(run.Bunny);
+                }
+            }
             SavedRun.TryWrite(FilePath, stream.ToArray());
         }
     }

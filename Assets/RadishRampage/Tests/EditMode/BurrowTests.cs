@@ -64,6 +64,86 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void ARunTakesItsPlaceAmongTheBestOnItsMap()
+        {
+            var burrow = new Burrow();
+            MapData home = _content.Map, away = _content.FullGameMaps[0];
+            Assert.IsEmpty(burrow.BestRuns(home));
+            Assert.AreEqual(0, burrow.KeepRun(home, new BestRun(0, 300, 0)), "nothing to be proud of");
+            Assert.IsEmpty(burrow.BestRuns(home));
+
+            Assert.AreEqual(1, burrow.KeepRun(home, new BestRun(50, 300, 0)));
+            Assert.AreEqual(1, burrow.KeepRun(home, new BestRun(70, 200, 1)));
+            Assert.AreEqual(3, burrow.KeepRun(home, new BestRun(50, 400, 2)), "only as good, so whoever was there first stays ahead");
+            CollectionAssert.AreEqual(new[] { new BestRun(70, 200, 1), new BestRun(50, 300, 0), new BestRun(50, 400, 2) }, burrow.BestRuns(home));
+
+            Assert.AreEqual(1, burrow.KeepRun(away, new BestRun(5, 60, 3)), "every map has its own list");
+            Assert.AreEqual(1, burrow.BestRuns(away).Count);
+            Assert.AreEqual(3, burrow.BestRuns(home).Count);
+        }
+
+        [Test]
+        public void OnlyTheTenBestRunsStay()
+        {
+            var burrow = new Burrow();
+            MapData map = _content.Map;
+            for (int i = 1; i <= Burrow.MostBestRuns; i++) Assert.AreEqual(1, burrow.KeepRun(map, new BestRun(i * 10, 60, 0)));
+            Assert.AreEqual(0, burrow.KeepRun(map, new BestRun(9, 60, 0)));
+            Assert.AreEqual(0, burrow.KeepRun(map, new BestRun(10, 60, 0)), "only as good as the last one");
+            Assert.AreEqual(10, burrow.KeepRun(map, new BestRun(11, 60, 0)));
+            Assert.AreEqual(4, burrow.KeepRun(map, new BestRun(75, 60, 0)));
+            CollectionAssert.AreEqual(new[] { 100, 90, 80, 75, 70, 60, 50, 40, 30, 20 }, burrow.BestRuns(map).Select(run => run.Splats));
+        }
+
+        [Test]
+        public void TheBestRunsAreKeptOnTheDevice()
+        {
+            Burrow burrow = Burrow.Load();
+            burrow.Bank(37);
+            burrow.KeepBest(70);
+            burrow.KeepRun(_content.Map, new BestRun(50, 300, 0));
+            burrow.KeepRun(_content.Map, new BestRun(70, 200, 3));
+            burrow.KeepRun(_content.FullGameMaps[1], new BestRun(8, 61, 2));
+
+            burrow = Burrow.Load();
+            Assert.AreEqual((37, 70), (burrow.Clover, burrow.Best));
+            CollectionAssert.AreEqual(new[] { new BestRun(70, 200, 3), new BestRun(50, 300, 0) }, burrow.BestRuns(_content.Map));
+            Assert.IsEmpty(burrow.BestRuns(_content.FullGameMaps[0]));
+            CollectionAssert.AreEqual(new[] { new BestRun(8, 61, 2) }, burrow.BestRuns(_content.FullGameMaps[1]));
+        }
+
+        [Test]
+        public void ABurrowFromBeforeTheBestRunsKeepsEverything()
+        {
+            using var stream = new MemoryStream();
+            using var to = new BinaryWriter(stream);
+            to.Write((byte)4);
+            to.Write(37);
+            to.Write(1);
+            to.Write("Acorn Sling");
+            to.Write(true);
+            to.Write(1);
+            to.Write(_content.Hats[0].name);
+            to.Write(_content.Hats[0].name);
+            to.Write(412);
+            SaveFile.Write(Path.Combine(SavedRun.Folder, "burrow.save"), stream.ToArray());
+
+            Check(Burrow.Load());
+            Burrow.Load().KeepRun(_content.Map, new BestRun(8, 61, 2));
+            Burrow burrow = Burrow.Load();
+            Check(burrow);
+            Assert.AreEqual(1, burrow.BestRuns(_content.Map).Count);
+
+            void Check(Burrow old)
+            {
+                Assert.AreEqual((37, true, 412), (old.Clover, old.HasFullGame, old.Best));
+                Assert.IsTrue(old.Has(old.Shelf(_content).Single(item => item.Key == "Acorn Sling")));
+                Assert.AreSame(_content.Hats[0], old.Wearing(_content));
+                Assert.IsEmpty(old.BestRuns(_content.FullGameMaps[0]));
+            }
+        }
+
+        [Test]
         public void ABurrowFromBeforeBestScoresKeepsEverything()
         {
             using var stream = new MemoryStream();
