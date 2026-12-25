@@ -34,7 +34,7 @@ These lines of the PRD have no number, so they are easy to miss.
 | --- | --- | --- |
 | Radish's moves: jump and twist, slide, thump, dig, loaf, graze | A test for each | |
 | Vegetables burst into salad, and Radish flops and goes home in a wheelbarrow | Pictures for the salad. `AFlopEndsWithARideHomeInAWheelbarrow` | |
-| A winner can stay for the Stampede to chase a high score | `BeatingTheBossWinsAndTheRunCanGoOn`, `TheMostSplatsInARunAreKeptOnTheDevice` | |
+| A winner can stay for the Stampede to chase a high score | `BeatingTheBossWinsAndTheRunCanGoOn`, `TheMostSplatsInARunAreKeptOnTheDevice`, and [the ten best runs on each map](best-runs.md) | |
 | A stick where the thumb lands, and two buttons | Tests, with either hand | |
 | The camera drifts behind her, so nobody has to touch it | Test. The bot never touches it either | |
 | Walls and trees in front of her fade | [Tests for walls](look.md#walls), `ATreeInFrontOfRadishIsGoneAndOneFarBehindHerIsWhole` | |
@@ -68,7 +68,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 
 ## Choices for the family
 
-- [ ] **What the score is.** The best score is the most splats in one run, because the number is on the screen all the time. It could be how long Radish lasts instead. Every map, every bunny and every kind of help counts the same
+- [ ] **What the score is.** The best score is the most splats in one run, because the number is on the screen all the time. It could be how long Radish lasts instead. Each map has [a list of its ten best runs](best-runs.md), in the same order. Every bunny and every kind of help counts the same
 - [ ] **How far out to zoom.** 12 m is the limit now. It runs a little slower than 8 m when the phone is already having a slow spell. The limit is `Furthest` in `CameraOrbit.cs`
 - [ ] **Whether tapping the clock is the right way to pause.** It works on every phone now, because an iPhone has no back button. The PRD allows two buttons on the screen, and both are taken, so the clock has a small pause mark beside it and no button of its own. Nobody has tried it with a real thumb yet
 

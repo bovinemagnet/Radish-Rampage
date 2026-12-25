@@ -123,7 +123,7 @@
     <ui:VisualElement name="best" class="layer overlay hidden">
         <ui:Label class="heading" text="Best runs" />
         <ui:Label name="best-where" class="hint best-where" />
-        <ui:Label name="best-none" class="hint" text="Nobody has splatted anything here yet" />
+        <ui:Label name="best-none" class="hint" text="No runs on the list yet. Go and splat something!" />
         <ui:VisualElement name="best-runs" class="best-runs" />
         <ui:VisualElement class="button-row">
             <ui:Button name="best-done" class="big-button" text="Done" />

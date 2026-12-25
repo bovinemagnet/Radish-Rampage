@@ -22,6 +22,7 @@ PRD scope: the content tools, then the finished Allotment map. Gate: one idea ca
 | Pick a bunny (G15) | Arrows on the title screen swap the bunny on the spot, and the choice is remembered. Each has [an ability of its own](bunny-abilities.md) |
 | The Burrow | Runs pay Clover, win or lose, and Clover buys weapons and charms for the runs after |
 | Family seed (G10) | Four words picked on two phones give both the same garden and the same cards, with no internet |
+| Best runs | [A list of the ten best on each map](best-runs.md), in the Burrow |
 | Closest unlock (half of G12) | The end of a run says what it paid and how much more the next thing needs |
 
 Every part of this milestone is now built. Its gate still needs the family.
@@ -52,7 +53,7 @@ A piece is a file in `Assets/RadishRampage/Content/Allotment` or `Canyon`. Its d
 2. Add a line for it at the end of the bunny list in `ContentBuilder.cs`, then choose *Radish Rampage > Create missing content*. The end matters, because a player's choice is kept by its place in the list.
 3. Its name and its ability are in `Assets/RadishRampage/Content/Bunnies`, and can be changed there at any time. A build stops if the ability has no title or no words to describe it.
 
-The arrows appear once there is more than one bunny.
+Its picture for [the best runs](best-runs.md) is drawn at the same time. The arrows appear once there is more than one bunny.
 
 ## How to add a sound
 
