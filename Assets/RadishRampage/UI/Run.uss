@@ -515,6 +515,13 @@
     color: rgb(255, 224, 130);
 }
 
+.best-picture {
+    width: 64px;
+    height: 64px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
 .best-bunny {
     flex-grow: 1;
 }

@@ -24,6 +24,22 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void EveryBunnyHasAPictureInTheirOwnColours()
+        {
+            CollectionAssert.AllItemsAreUnique(_content.Bunnies.Select(b => b.Icon));
+            foreach (BunnyData bunny in _content.Bunnies)
+            {
+                var picture = new Texture2D(2, 2);
+                picture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(bunny.Icon)));
+                Color[] seen = picture.GetPixels().Where(pixel => pixel.a > 0.9f).ToArray();
+                Object.DestroyImmediate(picture);
+                Assert.That(seen.Length, Is.InRange(256 * 256 / 5, 256 * 256 * 4 / 5), $"{bunny.Title} fills the picture and has room round the edge");
+                // Every one of them is mostly pale, so a black shape means that the coat was not there yet.
+                Assert.Greater(seen.Average(pixel => pixel.grayscale), 0.5f, bunny.Title);
+            }
+        }
+
+        [Test]
         public void EveryBunnyIsTheRightSizeAndCastsAShadow()
         {
             // Players judge jumps by the shadow, and by where the feet are.

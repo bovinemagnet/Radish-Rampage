@@ -29,6 +29,7 @@ namespace RadishRampage.EditorTools
             foreach (RecipeData recipe in content.Recipes) GardenArt.Icon(recipe.name, garden);
             foreach (CharmData charm in content.Charms) GardenArt.Icon(charm.name, garden);
             foreach (HatData hat in content.Hats) GardenArt.Icon(hat.name, garden);
+            foreach (BunnyData bunny in content.Bunnies) GardenArt.Portrait(bunny.name, bunny.Body);
             AssetDatabase.SaveAssets();
         }
 
@@ -603,6 +604,7 @@ namespace RadishRampage.EditorTools
         {
             var bunny = Load<BunnyData>($"Bunnies/{file}", b => b.Title = title);
             Fill(bunny, () => bunny.Body, b => bunny.Body = b, body);
+            Fill(bunny, () => bunny.Icon, i => bunny.Icon = i, () => GardenArt.Portrait(file, bunny.Body));
             if (string.IsNullOrEmpty(bunny.Ability.Title))
             {
                 bunny.Ability = ability;

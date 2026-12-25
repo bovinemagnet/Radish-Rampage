@@ -58,6 +58,10 @@ namespace RadishRampage
             row.AddToClassList("best-run");
             row.EnableInClassList("best-first", place == 1);
             row.Add(RunScreens.Text(place.ToString(), "best-place"));
+            var picture = new VisualElement();
+            picture.AddToClassList("best-picture");
+            picture.style.backgroundImage = bunny.Icon;
+            row.Add(picture);
             row.Add(RunScreens.Text(bunny.Title, "best-bunny"));
             row.Add(RunScreens.Text(run.Splats == 1 ? "1 splat" : $"{run.Splats} splats", "best-splats"));
             row.Add(RunScreens.Text(RunScreens.Clock(run.Seconds), "best-clock"));

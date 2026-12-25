@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RadishRampage.Runtime::RadishRampage.BunnyData
   Title: Radish
   Body: {fileID: 6125534851743874476, guid: 51f77d60e1207458cabb8c2f98c70ec5, type: 3}
+  Icon: {fileID: 2800000, guid: 16d59499c7ac549ae93cfbcc1d554822, type: 3}
   Ability:
     Title: Show-off
     Blurb: Higher jumps, bigger twists

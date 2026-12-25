@@ -156,7 +156,7 @@ namespace RadishRampage
 
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
-            _hud.style.display = _driver.OnTitle || _opened == _burrow || _opened == _best || _opened == _sliders || _opened == _settings || _opened == _credits ? DisplayStyle.None : DisplayStyle.Flex;
+            _hud.style.display = _driver.OnTitle || _showing == _over || _opened == _burrow || _opened == _best || _opened == _sliders || _opened == _settings || _opened == _credits ? DisplayStyle.None : DisplayStyle.Flex;
 
             // The phone can be turned round at any time.
             (float left, float right) = Margins(Screen.safeArea, Screen.width, _root.layout.width);

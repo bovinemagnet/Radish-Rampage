@@ -601,6 +601,7 @@ namespace RadishRampage.Tests
             driver.Run.GoHome();
             yield return new WaitForSeconds(0.2f);
             Assert.IsTrue(IsShown(root.Q("over-place")));
+            Assert.IsFalse(IsShown(root.Q("hud")), "the page is tall enough to reach the clock");
             Assert.AreEqual($"Number 2 on {home.Title}!", root.Q<Label>("over-place").text);
 
             yield return Submit("over-burrow");
@@ -644,6 +645,8 @@ namespace RadishRampage.Tests
                     $"1 {driver.Content.Bunnies[3].Title} 99999 splats 10:00",
                     $"2 {driver.Content.Bunnies[0].Title} {(splats == 1 ? "1 splat" : $"{splats} splats")} {seconds / 60}:{seconds % 60:00}"
                 }, root.Query(className: "best-run").ToList().Select(row => string.Join(" ", row.Query<Label>().ToList().Select(label => label.text))));
+                CollectionAssert.AreEqual(new[] { driver.Content.Bunnies[3].Icon, driver.Content.Bunnies[0].Icon },
+                    root.Query(className: "best-picture").ToList().Select(picture => picture.resolvedStyle.backgroundImage.texture));
             }
         }
 

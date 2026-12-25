@@ -1028,13 +1028,40 @@ namespace RadishRampage.EditorTools
         /// <summary>Takes a picture of a mesh against nothing.</summary>
         private static Texture2D Photograph(string name, Mesh mesh, Material material, Vector3 turn)
         {
-            const int size = 256;
-            const int studioLayer = 31;
-            var model = new GameObject("Model", typeof(MeshFilter), typeof(MeshRenderer)) { layer = studioLayer };
+            var model = new GameObject("Model", typeof(MeshFilter), typeof(MeshRenderer));
             model.GetComponent<MeshFilter>().sharedMesh = mesh;
             model.GetComponent<MeshRenderer>().sharedMaterial = material;
             model.transform.rotation = Quaternion.Euler(turn);
-            Bounds bounds = model.GetComponent<MeshRenderer>().bounds;
+            return Photograph(name, model, model.GetComponent<MeshRenderer>().bounds);
+        }
+
+        /// <summary>Takes a picture of a bunny's head and shoulders, ears and all.</summary>
+        public static Texture2D Portrait(string name, BunnyBody body)
+        {
+            BunnyBody bunny = Object.Instantiate(body, Vector3.zero, Quaternion.Euler(0f, 200f, 0f));
+            var bounds = new Bounds(bunny.Hat.transform.position, Vector3.zero);
+            foreach (MeshRenderer part in bunny.GetComponentsInChildren<MeshRenderer>()) bounds.Encapsulate(part.bounds);
+            foreach (SkinnedMeshRenderer part in bunny.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                // Its own bounds leave room for every pose, which would make the picture small.
+                var shape = new Mesh();
+                part.BakeMesh(shape, true);
+                foreach (Vector3 point in shape.vertices) bounds.Encapsulate(part.transform.TransformPoint(point));
+                Object.DestroyImmediate(shape);
+            }
+            bounds.SetMinMax(new Vector3(bounds.min.x, bunny.Hat.transform.position.y - 0.7f, bounds.min.z), bounds.max);
+            return Photograph(name, bunny.gameObject, bounds, true);
+        }
+
+        /// <param name="shrinks">Drawn much smaller than it is, so it needs smaller copies to stay smooth.</param>
+        private static Texture2D Photograph(string name, GameObject model, Bounds bounds, bool shrinks = false)
+        {
+            const int size = 256;
+            const int studioLayer = 31;
+            foreach (Transform part in model.GetComponentsInChildren<Transform>()) part.gameObject.layer = studioLayer;
+            // A scene with a sun in it does without.
+            Light lamp = Object.FindAnyObjectByType<Light>() == null ? new GameObject("Studio lamp").AddComponent<Light>() : null;
+            if (lamp != null) (lamp.type, lamp.transform.rotation) = (LightType.Directional, Quaternion.Euler(50f, 30f, 0f));
 
             var camera = new GameObject("Studio camera").AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -1046,6 +1073,8 @@ namespace RadishRampage.EditorTools
 
             var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32);
             camera.targetTexture = target;
+            // The first bunny whose coat glows comes out black when one that does not was drawn before. The second try is right.
+            camera.Render();
             camera.Render();
             RenderTexture.active = target;
             var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -1057,9 +1086,10 @@ namespace RadishRampage.EditorTools
             File.WriteAllBytes(path, picture.EncodeToPNG());
             Object.DestroyImmediate(picture);
             Object.DestroyImmediate(camera.gameObject);
+            if (lamp != null) Object.DestroyImmediate(lamp.gameObject);
             Object.DestroyImmediate(model);
             Object.DestroyImmediate(target);
-            return ImportTexture(path, true, TextureWrapMode.Clamp);
+            return ImportTexture(path, true, TextureWrapMode.Clamp, shrinks);
         }
 
         public static Material GardenMaterial()
@@ -1107,12 +1137,12 @@ namespace RadishRampage.EditorTools
             return ImportTexture(path, transparent, wrap);
         }
 
-        private static Texture2D ImportTexture(string path, bool transparent, TextureWrapMode wrap)
+        private static Texture2D ImportTexture(string path, bool transparent, TextureWrapMode wrap, bool shrinks = false)
         {
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.alphaIsTransparency = transparent;
-            importer.mipmapEnabled = wrap == TextureWrapMode.Repeat;
+            importer.mipmapEnabled = shrinks || wrap == TextureWrapMode.Repeat;
             importer.wrapMode = wrap;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.anisoLevel = 4;
