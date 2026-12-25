@@ -22,6 +22,8 @@ namespace RadishRampage
         public float TwistPush;
         [Tooltip("Seconds of stillness before a Loaf starts to heal.")] public float LoafDelay;
         [Tooltip("Seconds of Loaf for each heart.")] public float LoafSecondsPerHeart;
+        [Tooltip("Seconds in one spot before the vegetables start to dig their heels in.")] public float HeelsDelay;
+        [Tooltip("Seconds after that until weapons no longer shove them at all.")] public float HeelsSeconds;
         public float ShrineRadius;
         [Tooltip("Seconds inside a shrine's ring before it wakes.")] public float ShrineSeconds;
         [Tooltip("Seconds of stillness before Radish starts to graze.")] public float GrazeDelay;
@@ -52,6 +54,8 @@ namespace RadishRampage
             TwistPush = 16f,
             LoafDelay = 2f,
             LoafSecondsPerHeart = 3f,
+            HeelsDelay = 10f,
+            HeelsSeconds = 10f,
             ShrineRadius = 3f,
             ShrineSeconds = 2f,
             GrazeDelay = 0.25f,

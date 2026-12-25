@@ -102,6 +102,8 @@ MonoBehaviour:
     TwistPush: 16
     LoafDelay: 2
     LoafSecondsPerHeart: 3
+    HeelsDelay: 10
+    HeelsSeconds: 10
     ShrineRadius: 3
     ShrineSeconds: 2
     GrazeDelay: 0.25

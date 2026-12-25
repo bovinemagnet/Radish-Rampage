@@ -325,7 +325,8 @@ namespace RadishRampage.Tests
             RunContent only = Only(_content, name);
             // Whoever comes with the full game is only ever met with everything on offer.
             ItemSet open = FullGameNames.Contains(name) ? Burrow.EveryItem(only) : Burrow.FreeItems(only);
-            const int seeds = 12;
+            // With 12, two gardens going the other way were enough to fail it.
+            const int seeds = 24;
             int beaten = 0;
             var took = new List<float>();
             string hurts = "";

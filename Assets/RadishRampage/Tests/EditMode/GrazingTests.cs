@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using RadishRampage.EditorTools;
 using RadishRampage.Rules;
@@ -76,6 +77,57 @@ namespace RadishRampage.Tests
             Assert.Less(lasted[lasted.Count / 2], has == BurrowTests.Has.FreeGame ? 60f : 120f, "seconds, for the middle run");
             Assert.Less(lasted[lasted.Count * 9 / 10], 300f, "seconds, for all but the luckiest tenth");
             Assert.Less(lasted[lasted.Count - 1], LongestRun, "seconds, for the luckiest run");
+        }
+
+        [Test]
+        public void VegetablesDigTheirHeelsInWhenSheStaysInOneSpot()
+        {
+            using var run = new Run(_quiet, 1, Run.FullLength);
+            PlayTo(run, 9f, float2.zero);
+            Assert.AreEqual(1f, run.ShoveLeft, "time enough to rest, graze or wake a shrine");
+
+            // Shuffling her feet does not count as moving on.
+            PlayTo(run, 9.2f, new float2(0f, 1f));
+            PlayTo(run, 9.4f, new float2(0f, -1f));
+            PlayTo(run, 15f, float2.zero);
+            Assert.That(run.ShoveLeft, Is.InRange(0.3f, 0.7f));
+            PlayTo(run, 21f, float2.zero);
+            Assert.AreEqual(0f, run.ShoveLeft);
+
+            PlayTo(run, 22.5f, new float2(0f, 1f));
+            Assert.AreEqual(1f, run.ShoveLeft, "a few steps are enough");
+        }
+
+        [Test]
+        public void G14_StandingStillLosesEvenWithEveryWeaponAtItsHighest([Values(BurrowTests.Has.FreeGame, BurrowTests.Has.FullGame)] BurrowTests.Has has)
+        {
+            var stood = new List<float>();
+            int toTheStampede = 0;
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                using var run = new Run(_content, (ulong)seed, Run.FullLength, Assists.None, BurrowTests.Items(_content, has));
+                using var bot = new RunBot(run);
+                int slots = math.min(Loadout.SlotsPerKind, Enumerable.Range(0, _content.Weapons.Length).Count(id => run.Open.Has(ItemKind.Weapon, id)));
+                bot.PlayUntil(() => run.Phase == RunPhase.Over || run.Phase == RunPhase.Playing
+                    && run.Loadout.Weapons.Count == slots && run.Loadout.Weapons.All(weapon => weapon.Level == Loadout.MaxLevel), 400f);
+                if (run.Phase == RunPhase.Over) continue;
+
+                float from = run.Clock;
+                while (run.Phase != RunPhase.Over && !run.IsStampede)
+                {
+                    // In case the boss walks over and loses.
+                    run.StayForStampede();
+                    if (run.Phase == RunPhase.Choosing) run.Choose(bot.PickCard());
+                    else run.Step(default, RunBot.Dt);
+                }
+                if (run.Phase != RunPhase.Over) toTheStampede++;
+                stood.Add(run.Clock - from);
+            }
+            stood.Sort();
+            TestContext.WriteLine($"with every weapon at its highest, stood still for {string.Join(", ", stood.ConvertAll(seconds => seconds.ToString("0")))} s, {toTheStampede} to the Stampede");
+            Assert.GreaterOrEqual(stood.Count, 6, "too few runs got that far to say");
+            Assert.AreEqual(0, toTheStampede);
+            Assert.Less(stood[stood.Count / 2], 120f, "seconds, for the middle run");
         }
 
         [Test]

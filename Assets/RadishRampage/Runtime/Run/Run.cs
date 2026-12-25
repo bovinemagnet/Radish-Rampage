@@ -114,6 +114,8 @@ namespace RadishRampage
         private const int ShrineCrowd = 14;
         private const float ShrineCrowdDistance = 11f;
         private const float ShrineCrowdHealth = 2f;
+        // Shuffling about in a space this size is still staying in one spot.
+        private const float SpotRadius = 4f;
 
         private readonly RunContent _content;
         private Assists _assists;
@@ -136,6 +138,8 @@ namespace RadishRampage
         private readonly Queue<int> _cardsToOpen = new Queue<int>();
         private float _safe;
         private float _stillFor;
+        private float2 _spot;
+        private float _inOneSpot;
         private float _loafed;
         private float _grazed;
         private float2 _facing = new float2(0f, 1f);
@@ -306,6 +310,11 @@ namespace RadishRampage
         public int TunnelsLeft => Tunnels.MostInARun < 0 ? int.MaxValue : math.max(0, Tunnels.MostInARun - TunnelsDug);
         /// <summary>True when there is ground to dig here. The charge is another matter.</summary>
         public bool CanDig => _radish.Grounded && TunnelsLeft > 0 && LongestDig > 0f;
+        /// <summary>
+        /// How far weapons still shove the crowd, from 1 down to 0. The vegetables dig their heels in when she stays in
+        /// one spot. Otherwise enough strong weapons keep all of them stunned, and she can stand there unhurt.
+        /// </summary>
+        public float ShoveLeft => Difficulty.PushLeft(Clock, Length) * (1f - math.saturate((_inOneSpot - _content.Tuning.HeelsDelay) / _content.Tuning.HeelsSeconds));
         // The Stampede tramples the ground harder and harder, so tunnels get shorter until there are none.
         private float LongestDig => _content.Tuning.DigSeconds * Tunnels.LengthPercent / 100f * Difficulty.PushLeft(Clock, Length);
         public bool IsLoafing => _stillFor >= Tuning.LoafDelay;
@@ -401,6 +410,7 @@ namespace RadishRampage
             Dig(input.Dig, dt);
             MoveRadish(input, dt);
             Thump(input.Thump, dt);
+            StayPut(dt);
             Loaf(input, dt);
             Graze(dt);
             BurstDroppings();
@@ -492,7 +502,7 @@ namespace RadishRampage
         internal int AddHit(HitCircle hit)
         {
             hit.FromWeapon = hit.Source < Loadout.SlotsPerKind;
-            if (hit.FromWeapon) hit.Push *= Difficulty.PushLeft(Clock, Length);
+            if (hit.FromWeapon) hit.Push *= ShoveLeft;
             _swarm.Hits.Add(hit);
             return _swarm.Hits.Length - 1;
         }
@@ -674,6 +684,14 @@ namespace RadishRampage
                 Centre = _radish.Position.xz, Radius = rules.ThumpRadius, Damage = rules.ThumpDamage * Difficulty.HealthScale(Clock, Length) * 0.5f,
                 Push = 7f, Stun = rules.ThumpStun, Source = ThumpSource, Serial = NextSerial()
             });
+        }
+
+        private void StayPut(float dt)
+        {
+            _inOneSpot += dt;
+            if (math.distance(_radish.Position.xz, _spot) <= SpotRadius) return;
+            _spot = _radish.Position.xz;
+            _inOneSpot = 0f;
         }
 
         private void Loaf(in RunInput input, float dt)
