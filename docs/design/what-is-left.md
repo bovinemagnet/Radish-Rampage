@@ -89,5 +89,6 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 - [ ] The real title
 - [ ] The price, then [a real shop](milestone-5.md#the-shop-is-a-stand-in) in place of the pretend one
 - [ ] A one-page privacy policy that says nothing is collected
-- [ ] Whether Unity asks for more notices in the small print than the ones there now, and whether the music needs its own line
+- [ ] Whether Unity asks for more notices in the small print than the ones there now, for its engine and for Burst
+- [ ] Whether the music needs more than "Made with Ludo" on the [About page](milestone-4.md#how-to-change-the-about-page). Nobody has read its terms yet
 - [ ] About 20 testers for Google's closed test

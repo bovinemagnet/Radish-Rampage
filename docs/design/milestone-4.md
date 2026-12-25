@@ -169,7 +169,7 @@ They open from *Settings*. The words are in one text file, `Assets/RadishRampage
 - **It lists what is in the finished app.** Packages that are only in the project, such as Visual Scripting and the AI Assistant, are left out because none of their code was found in the Android app.
 - **No links to tap.** They belong behind *For grown-ups*.
 
-*Small print*, behind it, is `Small print.txt`. It has the licences and notices that have to come with the game: the fonts, the open-source parts of Unity's render pipeline, the .NET libraries, the Android libraries and the game's own code. Tests compare them with the originals, except the one for the LLVM C++ library, so they fail if a new version of Unity changes them. It does not cover everything inside Unity's own engine.
+*Small print*, behind it, is `Small print.txt`. It has the licences and notices that have to come with the game: the fonts, the open-source parts of Unity's render pipeline, the .NET libraries, the Android libraries and the game's own code. Tests compare them with the originals, except the one for the LLVM C++ library, so they fail if a new version of Unity changes them. It does not cover everything inside Unity's own engine, or inside Burst, whose list does not say which parts end up in a game.
 
 ## How to add a vegetable
 

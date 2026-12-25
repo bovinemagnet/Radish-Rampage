@@ -9,7 +9,7 @@ Music
 Made with Ludo
 
 Game engine
-Unity: Unity Terms of Service
+Unity: Unity Terms of Service and Unity Editor Software Terms
 
 Unity's libraries
 Universal Render Pipeline: Unity Companion License
@@ -38,4 +38,4 @@ NUnit, by Charlie Poole and Rob Prouse: MIT License
 
 The small print has the licences that have to come with the game.
 
-Unity's engine has more of other people's work in it than this list names.
+Unity's engine and libraries have more of other people's work in them than this list names.
