@@ -110,5 +110,21 @@ The same evening the same phone played for 41 minutes, on the cable, with the mu
 - **There is more to draw in a slow stretch.** Speed times how busy it was comes to about 40% more in the slowest ones.
 - **The chip is seldom at full speed.** Its top speed is 572 MHz. Even in the slowest stretches it was there about an eighth of the time. So it does have time to spare, but the phone does not hand it over soon enough. That last part is a guess, and still needs a test.
 - Heat was not the reason this time either. The battery went from 23.9 to 32.3 °C, and the second half was faster than the first.
-- The same session with no cable has not been done yet. The cabled half was played again on 25 December 2026, with the new fonts in and before the best runs, for 96 minutes. It failed as well: 265 of 575 stretches below 59.5 fps, and an average of 58.3. Its first 20 minutes, which are the ones to compare with, had 72 of 118 and 57.1.
+- It was played on the cable again on 25 December 2026, with the new fonts in and before the best runs, for 96 minutes. It failed as well: 265 of 575 stretches below 59.5 fps, and an average of 58.3. Its first 20 minutes, which are the ones to compare with, had 72 of 118 and 57.1.
 - To see the chip's speed and how busy it is on this phone, read `clock` and `utilization` in `/sys/devices/platform/17500000.mali` with `adb shell cat`.
+
+### With no cable
+
+On the evening of 25 December 2026 the same phone played with nothing plugged in, on the version with the best runs, the vegetables that dig their heels in and the app icon. The cable came out a minute after the game started, and these are the 20 minutes that followed. **It failed the same rule**, with 72 of 121 stretches below 59.5 fps.
+
+| | On the cable, first 20 minutes | No cable, 20 minutes |
+| --- | --- | --- |
+| Average fps | 57.1 | 59.0 |
+| Stretches below 59.5 fps | 72 of 118 | 72 of 121 |
+
+- **So the cable is not the reason.** It dipped just as often without one. The dips were smaller this time, but the two runs are different versions of the game and one run each, so that may be chance.
+- **The dips are small.** Only 2 stretches were below 56 fps, and the slowest was 53.9. Of 71,425 frames, 795 came late (1.1%), and 362 of those were more than one frame late (0.5%).
+- **It is not heat, and it does not wear down.** The battery went from 26.8 to 31.9 °C. The first 5 minutes averaged 58.9 fps and the last 5 averaged 59.0.
+- The battery went from 100% to 91%.
+- The game was left on for 6 minutes more, until the cable went back in. The slowest stretch of all came then, at 51.6 fps. It never stopped or crashed.
+- [Drawing less sharply does not cure this](look.md#what-it-costs-on-the-phone). Fewer shadows or dark edges might, and that has not been tried.
