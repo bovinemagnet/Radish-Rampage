@@ -38,6 +38,19 @@ These are the Allotment's. Every map has its own, under *Look* in its file, and 
 
 A mesh or icon that the family made, and put in the data in place of ours, is never drawn over.
 
+## The app icon
+
+Radish on pink rays, picked by the family from five drafts. `AppIcon.cs` photographs her own model, so nothing in it comes from anybody else. To change it, edit that file and choose *Radish Rampage > Draw the app icon*. It draws four pictures and puts them in the project's settings for both kinds of phone.
+
+| Picture | For |
+| --- | --- |
+| `App Icon` | An iPhone and the App Store, which allow no see-through parts and round the corners themselves |
+| `App Icon Back` and `App Icon Front` | Android, which lays one over the other and cuts out a circle, a square or a shape of its own |
+| `App Icon One Colour` | Android phones that paint every icon to match the wallpaper |
+
+- Android may cut away all but the middle 66 of every 108 dots, so both ears stay inside that. A test checks it.
+- Android 7 and older use other kinds of icon, and televisions want a wide banner. The game runs on neither, so those are empty.
+
 ## The dark edge
 
 `Sculptor.Outline` adds a slightly bigger copy of the shape, turned inside out, so that only its far side shows. It is part of the mesh. The usual way needs a shader of its own and draws the whole crowd twice.
