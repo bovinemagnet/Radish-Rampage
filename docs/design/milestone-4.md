@@ -305,6 +305,7 @@ The bot played until a moment, then let go of the stick for good. No help, and n
 - Starting to dig in after 5, 10 or 20 s made little difference to how long a run stood. 10 s leaves time to rest, graze and wake a shrine.
 - A bot that keeps moving beat the boss as often as before in the free game, 10 of 16, and in 12 of 16 in place of 8 in the full game. That second change is within luck.
 - Against the Fox it won 42 of 60 gardens with the rule and 41 without. The test for each boss used to play 12 gardens, and the Fox and the Ferret fell from 7 wins to 5 by luck. It now plays 24 and still asks for half.
+- **A short walk still helps.** Standing for 9 s, walking about 5 m and standing again reached the Stampede in 13 of 43 runs, 2 of them untouched. Nothing has been done about it.
 - **It is harder on a child who hardly moves.** With all the help on, somebody who never moves used to last about 6 to 7 minutes, and now lasts about 2 to 3.
 - **The Big Skip can still do it.** This full-game recipe hits so hard that little gets near her, shoved or not. It turned up in 1 garden of the 16 tried, where Pikachu stood untouched from 5:08 to the Stampede, and Tuzi stood too. A Big Skip that hits for 40 in place of 55 ended that run. It has been left alone.
 - **With every weapon and every charm at its highest, damage alone is still enough until 8:00.** That was tried by giving them all to her at the start, and 12 of 12 stood. It takes about 40 cards. By 6:30 the bot is at about level 32.

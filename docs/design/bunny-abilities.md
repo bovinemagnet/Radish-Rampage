@@ -85,6 +85,7 @@ The bot played whole runs with each bunny, and with one that has no ability. It 
 | Pikachu | 75 | 74 |
 | **Gap between the four bunnies now** | **18** | **8** |
 
+- **Played again once the vegetables [dug their heels in](milestone-4.md#powered-up-and-standing-still).** In the same 96 gardens, with a new player's things: Radish 55, Tuzi 66, Tokkie 74 and Pikachu 69, a gap of 19. With everything unlocked: 70, 70, 74 and 72, a gap of 4. No gap is over 20, so no numbers were changed. The table is from before that rule.
 - **How this differs from the plan above.** The first go, with 24 gardens, broke the rule: Tokkie beat the boss in 16 and Pikachu in 9. But the bunny with no ability beat it in 15, more than three bunnies whose numbers are only ever better. That is luck, so 24 gardens are too few. The bot also stood up too soon to loaf, so Tokkie had not been tested. The builder chose to go on to 96 gardens with a bot that stays down, and to keep the rule in proportion: a gap over 20 changes the numbers.
 - **The rule then changed Radish.** The gap was 22 with a new player's things, so she got half as much again. She went from 54 to 60, which is no more than luck could do, so this does not show that the change helped.
 - **For the bot there are two groups.** With a new player's things, Tokkie and Pikachu are well ahead. Radish and Tuzi do about as well as a bunny with no ability.
