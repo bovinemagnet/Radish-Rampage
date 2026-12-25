@@ -9,7 +9,7 @@ The game kept one number, the most splats ever, over every map and every bunny. 
 ## What it does
 
 - Each map has a list of its ten best runs, by splats. A row has the place, the bunny who played, the splats, and how long the run lasted.
-- *Best runs* in the Burrow opens it, at the map that was played last. *Next map* goes round the others.
+- *Best runs* in the Burrow opens it, at the map of the last run, or of the one that is waiting. *Next map* goes round the others.
 - The end of a run says when it is on the list: "Number 3 on The Allotment!"
 
 ## Rules

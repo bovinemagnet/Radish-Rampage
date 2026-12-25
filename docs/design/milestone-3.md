@@ -110,4 +110,5 @@ The same evening the same phone played for 41 minutes, on the cable, with the mu
 - **There is more to draw in a slow stretch.** Speed times how busy it was comes to about 40% more in the slowest ones.
 - **The chip is seldom at full speed.** Its top speed is 572 MHz. Even in the slowest stretches it was there about an eighth of the time. So it does have time to spare, but the phone does not hand it over soon enough. That last part is a guess, and still needs a test.
 - Heat was not the reason this time either. The battery went from 23.9 to 32.3 °C, and the second half was faster than the first.
-- The same session with no cable has not been done yet. To see the chip's speed and how busy it is on this phone, read `clock` and `utilization` in `/sys/devices/platform/17500000.mali` with `adb shell cat`.
+- The same session with no cable has not been done yet. The cabled half was played again on 25 December 2026, with the new fonts in and before the best runs, for 96 minutes. It failed as well: 265 of 575 stretches below 59.5 fps, and an average of 58.3. Its first 20 minutes, which are the ones to compare with, had 72 of 118 and 57.1.
+- To see the chip's speed and how busy it is on this phone, read `clock` and `utilization` in `/sys/devices/platform/17500000.mali` with `adb shell cat`.
