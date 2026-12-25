@@ -24,7 +24,7 @@ MonoBehaviour:
   Spin: 0
   Behaviour: 4
   LevelOne:
-    Damage: 55
+    Damage: 40
     Cooldown: 2
     Count: 3
     Spread: 45

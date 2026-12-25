@@ -220,7 +220,7 @@ namespace RadishRampage.EditorTools
                     r.Blurb = "It has been outside the house for a month";
                     r.DrawHeight = 0.63f;
                     r.Behaviour = WeaponBehaviour.Roll;
-                    r.LevelOne = new WeaponStats { Damage = 55f, Cooldown = 2f, Count = 3, Spread = 45f, Radius = 1.6f, Speed = 10f, Range = 18f, Push = 9f, Lifetime = 3.5f, Tick = 0.4f };
+                    r.LevelOne = new WeaponStats { Damage = 40f, Cooldown = 2f, Count = 3, Spread = 45f, Radius = 1.6f, Speed = 10f, Range = 18f, Push = 9f, Lifetime = 3.5f, Tick = 0.4f };
                 }),
                 Recipe("Rude Awakening", Weapons("Grumpy Cloud"), Charms("Snooze Button"), garden, GardenArt.RudeAwakening, r =>
                 {
