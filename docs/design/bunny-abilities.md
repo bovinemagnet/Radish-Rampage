@@ -90,7 +90,7 @@ The bot played whole runs with each bunny, and with one that has no ability. It 
 - **For the bot there are two groups.** With a new player's things, Tokkie and Pikachu are well ahead. Radish and Tuzi do about as well as a bunny with no ability.
 - **The bot is a poor judge of Radish and Tuzi.** With a new player's things it thumped and twisted less often as them than as the bunny with no ability, and it never digs, which Tuzi can do more often. People choose their moment. So the next change to these numbers should come from watching people play, not from the bot.
 - **Every run still ends.** Nobody lasted more than about 250 seconds into the Stampede with the strongest things.
-- **Standing still still loses, but later.** In three gardens with no help, Pikachu stood for 163 seconds at most, Tokkie for 76, and the others for 56. With all the help turned on, Tokkie and Pikachu each stood for about 10 minutes in one garden of the three, where the others lasted 86 seconds.
+- **Standing still still loses.** In three gardens with no help, Pikachu stood for 51 seconds at most, and the others for 37. With all the help turned on, Tokkie stood for 293 seconds in one garden of the three, where Radish lasted 75. Before the vegetables [dug their heels in](milestone-4.md#powered-up-and-standing-still), Tokkie and Pikachu could each stand for about 10 minutes.
 
 To play it all again after changing a number, run the test `BunnyBalance` by name. It takes about a quarter of an hour in six copies of the project at once, and it never runs with the other tests.
 

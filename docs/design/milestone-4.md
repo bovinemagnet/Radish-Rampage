@@ -250,6 +250,7 @@ A charm is a file with a picture, one thing it changes and how much each level a
 | Finding sounds | By file name when the game starts | A list of files would point at recordings that are not in git, and break for everybody else |
 | Noises in a crowd | 12 at once at most, and a short gap before the same one plays again | Hundreds of vegetables can burst in a second |
 | Shoving in the Stampede | Weapons shove less and less, and not at all from 12:00. Thump, twist, droppings and the shove after a hit still work | A shoved vegetable is stunned for a moment and cannot hurt Radish. Enough weapons at once kept the whole crowd stunned, and one build was still going after 900 s of Stampede |
+| Staying in one spot | After 10 s within 4 m the vegetables dig their heels in, and by 20 s weapons no longer shove them. A few steps start the count again. Damage, thump, twist, droppings and the shove after a hit are as before | The same stun as in the row above. A player found that once she was powered up she could stand still and never be touched |
 | Gnomes and a faster fire rate | More gnomes, not faster gnomes | Speeding up both would count the Alarm Clock twice |
 | Whoever the cloud picks | Any enemy in range, with the boss as likely as each of the others | It is a joke about bad luck, and it keeps the cloud from being the best answer to the boss |
 | Bunnies | [One ability each](bunny-abilities.md), since players asked for it. They used to be looks only | The map and the cards never depend on the bunny, so seeds still match |
@@ -265,9 +266,9 @@ These say the numbers are not broken. They do not say the game is fun.
 | Whole runs over 24 gardens with everything bought, walking to the gate at 5:00 | 20 beat the boss, 9 to 42 s after he wakes |
 | The same with only what a new player has | 13 beat the boss, 27 to 44 s after he wakes |
 | The same with the full game as well | 10 beat the boss, 14 to 44 s after he wakes |
-| Never moving, 200 seeds | The middle run lasts 35 s, 193 of 200 end within 300 s, and the luckiest lasts 623 s |
-| Never moving, with the full game | The middle run lasts 41 s, 185 of 200 end within 300 s, and the luckiest lasts 671 s |
-| Never moving, with all the help | The middle run lasts 417 s in the free game and 357 s in the full game, and the luckiest 729 s. It cannot win, because the gate has to be walked to |
+| Never moving, 200 seeds | The middle run lasts 28 s, and the luckiest 189 s |
+| Never moving, with the full game | The middle run lasts 31 s, and the luckiest 232 s |
+| Never moving, with all the help, 30 seeds | The middle run lasts 176 s in the free game and 141 s in the full game, and the luckiest 495 s. It cannot win, because the gate has to be walked to |
 | Stick only and slow to react, with a new player's things or with everything | Beats 1 or 2 of 8 bosses without help, and 8 of 8 with it |
 | Every upgrade, starting in the Stampede | Six strong builds in 12 gardens each, 144 runs in all. The longest lasts 247 s, or 258 s with all the help. 15:00 is 420 s |
 | The same, with builds that make recipes | Five builds in 12 gardens each, 120 runs in all. The longest lasts 243 s, or 255 s with all the help |
@@ -280,9 +281,35 @@ These say the numbers are not broken. They do not say the game is fun.
 
 **The full game has a looser limit of its own.** The middle run that never moves must end within 60 s in the free game, and within 120 s in the full game, because bees and clouds look after a Radish who stands still.
 
-**Standing still pays.** With all the help on, about 420 s of it earns about 42 Clover, half of what a good first day's played run does. It is slow and dull, so it is left alone for now.
+**Standing still pays a little.** With all the help on, the middle run earns about 17 Clover for it. It was about 42 before the vegetables [dug their heels in](#powered-up-and-standing-still).
 
 The first version of grazing let a third of runs stand still for two minutes or more. Droppings now grow more slowly with the run, and Radish does not graze just after a hit.
+
+### Powered up and standing still
+
+A player reported that the start is hard, and that once you are powered up you can stand still and take no damage. Both are true.
+
+**Why it worked.** Most weapon hits shove a vegetable, and a shoved vegetable is stunned for 0.18 s and cannot hurt Radish. With every weapon at its highest there were enough hits to keep the crowd off her. The tests only covered standing still from the first second, never powering up and then stopping.
+
+**Tougher vegetables were not the answer.** With three times the health, just as many free-game runs still stood until the Stampede: 6 of 15.
+
+The bot played until a moment, then let go of the stick for good. No help, and no bunny ability:
+
+| When it stopped | Stood until the Stampede, before | Now | Middle run stood for, before | Now |
+| --- | --- | --- | --- | --- |
+| 5:00, free game | 8 of 11 | 0 of 11 | 218 s | 45 s |
+| 5:00, full game | 9 of 11 | 0 of 11 | 244 s | 50 s |
+| 6:30, free game | 10 of 11 | 0 of 11 | 178 s | 45 s |
+| 6:30, full game | 9 of 10 | 1 of 10 | 183 s | 38 s |
+
+- Starting to dig in after 5, 10 or 20 s made little difference to how long a run stood. 10 s leaves time to rest, graze and wake a shrine.
+- A bot that keeps moving beat the boss as often as before in the free game, 10 of 16, and in 12 of 16 in place of 8 in the full game. That second change is within luck.
+- Against the Fox it won 42 of 60 gardens with the rule and 41 without. The test for each boss used to play 12 gardens, and the Fox and the Ferret fell from 7 wins to 5 by luck. It now plays 24 and still asks for half.
+- **It is harder on a child who hardly moves.** With all the help on, somebody who never moves used to last about 6 to 7 minutes, and now lasts about 2 to 3.
+- **The Big Skip can still do it.** This full-game recipe hits so hard that little gets near her, shoved or not. It turned up in 1 garden of the 16 tried, where Pikachu stood untouched from 5:08 to the Stampede, and Tuzi stood too. A Big Skip that hits for 40 in place of 55 ended that run. It has been left alone.
+- **With every weapon and every charm at its highest, damage alone is still enough until 8:00.** That was tried by giving them all to her at the start, and 12 of 12 stood. It takes about 40 cards. By 6:30 the bot is at about level 32.
+
+**The start is hard for slow players.** A bot that takes 1.2 s to react, with only the stick and a new player's things, flopped before 2:00 in 13 of 24 gardens. With more hearts and slower vegetables switched on it was 0 of 24. The start has not been changed.
 
 ## Frame rate on the phone
 

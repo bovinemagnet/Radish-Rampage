@@ -62,7 +62,8 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 - [ ] The children run, jump and slide for 5 minutes with nothing to fight. Use the *Feel* build.
 - [ ] Both children start a second run without being asked
 - [ ] One idea card goes from paper to playable in a single sitting
-- [ ] The youngest tester beats the first boss with help on
+- [ ] The youngest tester beats the first boss with help on. One player has said that [the start is hard](milestone-4.md#powered-up-and-standing-still), so try *5 more hearts* and *Slower vegetables* with them first
+- [ ] Somebody who has powered up stands still, and says whether it still works. [It should not](milestone-4.md#powered-up-and-standing-still) any more
 - [ ] Somebody listens to the music, and to how it repeats, and reads the terms it came with. It has been heard on a Galaxy S25 Ultra, and "music is ok". How it repeats, and the terms, are still to check
 - [ ] Somebody listens to the stand-in noises, and a parent approves every recorded voice
 
