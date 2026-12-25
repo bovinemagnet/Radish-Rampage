@@ -35,9 +35,9 @@ namespace RadishRampage.EditorTools
                 .Where(file => !File.Exists(VoiceMemos.CopyOf(file)))
                 .Select(file => $"{Path.GetFileName(file)}: Unity cannot play this kind of file. Save it as WAV or MP3");
 
-        /// <summary>What is wrong with the words on the credits page and in the small print.</summary>
+        /// <summary>What is wrong with the words in the credits, on the page about the game and in the small print.</summary>
         public static IEnumerable<string> Unwritten() =>
-            new[] { CreditsScreen.Credits, CreditsScreen.SmallPrint }.SelectMany(page => Unwritten(page, Resources.Load<TextAsset>(page)?.text));
+            new[] { CreditsScreen.Credits, CreditsScreen.About, CreditsScreen.SmallPrint }.SelectMany(page => Unwritten(page, Resources.Load<TextAsset>(page)?.text));
 
         public static IEnumerable<string> Unwritten(string page, string text)
         {

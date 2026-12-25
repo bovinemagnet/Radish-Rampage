@@ -6,10 +6,10 @@ using UnityEngine.UIElements;
 
 namespace RadishRampage
 {
-    /// <summary>Who made the game, and behind that the notices of what other people made. The words are text files in Resources.</summary>
+    /// <summary>Who made the game, what it is made of, and behind that the notices of what other people made. The words are text files in Resources.</summary>
     public sealed class CreditsScreen
     {
-        public const string Credits = "Credits", SmallPrint = "Small print";
+        public const string Credits = "Credits", About = "About", SmallPrint = "Small print";
 
         // What text editors like to put in by themselves. The game's font has only the plain ones.
         private static readonly (string pretty, string plain)[] Plain =
@@ -19,16 +19,13 @@ namespace RadishRampage
 
         private readonly ScrollView _words;
         private readonly Button _more;
-        private bool _smallPrintShown;
 
         public CreditsScreen(VisualElement screen)
         {
             _words = screen.Q<ScrollView>("credits-words");
             _more = screen.Q<Button>("credits-more");
-            _more.clicked += () => Fill(!_smallPrintShown);
+            _more.clicked += () => Show(_more.text);
         }
-
-        public void Show() => Fill(false);
 
         /// <summary>The words in groups. A blank line starts a new one.</summary>
         public static string[] Groups(string text)
@@ -37,13 +34,15 @@ namespace RadishRampage
             return Regex.Split(text, @"\n\s*\n").Select(group => string.Join("\n", group.Split('\n').Select(line => line.Trim())).Trim()).Where(group => group.Length > 0).ToArray();
         }
 
-        private void Fill(bool smallPrint)
+        /// <param name="page">Credits, About or SmallPrint.</param>
+        public void Show(string page)
         {
-            _smallPrintShown = smallPrint;
-            _more.text = smallPrint ? Credits : SmallPrint;
+            bool smallPrint = page == SmallPrint;
+            _more.text = page == About ? SmallPrint : About;
             _words.Clear();
             _words.scrollOffset = Vector2.zero;
-            foreach (string group in Groups(Resources.Load<TextAsset>(smallPrint ? SmallPrint : Credits).text))
+            string[] groups = Groups(Resources.Load<TextAsset>(page).text);
+            foreach (string group in page == About ? groups.Prepend($"Version {Application.version}") : groups)
             {
                 var block = new VisualElement { focusable = true };
                 block.AddToClassList("credits-group");

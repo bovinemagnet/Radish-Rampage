@@ -83,6 +83,7 @@
         <ui:VisualElement class="button-row">
             <ui:Button name="settings-done" class="big-button" text="Done" />
             <ui:Button name="settings-credits" class="big-button quiet-button short-button" text="Credits" />
+            <ui:Button name="settings-about" class="big-button quiet-button short-button" text="About" />
             <ui:Button name="settings-sliders" class="big-button quiet-button short-button" text="Sliders" />
         </ui:VisualElement>
     </ui:VisualElement>

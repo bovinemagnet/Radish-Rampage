@@ -161,7 +161,15 @@ They open from *Settings*. The words are in one text file, `Assets/RadishRampage
 - To say who thought of something, add a group headed `Who thought of what`, with a line for each, such as `Biscuit thought of the Chilli`.
 - Curly quotes and long dashes become plain ones. A build stops and names any other letter that the game's font does not have, such as é.
 
-*Small print*, on the same page, is `Small print.txt` beside it. It has the licence of the fonts and the notices of the open-source parts of Unity's render pipeline, which have to come with the game. A test compares them with the originals, so it fails if a new version of Unity changes them. It does not cover everything inside Unity's own engine.
+## How to change the About page
+
+*About*, in *Settings*, lists what the game is made of and the licence of each part. The words are in `About.txt`, beside the credits, and work the same way. The version number at the top comes from the project settings.
+
+- **Using a new library or font?** Add it to `About.txt`, with the licence from its own files. A test fails if the game's code uses a Unity library that the page does not name. It cannot see fonts, sounds or Android libraries that are new.
+- **It lists what is in the finished app.** Packages that are only in the project, such as Visual Scripting and the AI Assistant, are left out because none of their code was found in the Android app.
+- **No links to tap.** They belong behind *For grown-ups*.
+
+*Small print*, behind it, is `Small print.txt`. It has the licences and notices that have to come with the game: the fonts, the open-source parts of Unity's render pipeline, the .NET libraries, the Android libraries and the game's own code. Tests compare them with the originals, except the one for the LLVM C++ library, so they fail if a new version of Unity changes them. It does not cover everything inside Unity's own engine.
 
 ## How to add a vegetable
 

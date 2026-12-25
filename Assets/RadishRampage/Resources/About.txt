@@ -1,0 +1,41 @@
+Our own code
+Radish Rampage: Apache License 2.0
+
+Fonts
+Lilita One, by Juan Montoreano: SIL Open Font License 1.1
+Nunito, by the Nunito Project Authors: SIL Open Font License 1.1
+
+Music
+Made with Ludo
+
+Game engine
+Unity: Unity Terms of Service
+
+Unity's libraries
+Universal Render Pipeline: Unity Companion License
+Scriptable Render Pipeline Core: Unity Companion License
+Input System: Unity Companion License
+Collections: Unity Companion License
+Mathematics: Unity Companion License
+uGUI: Unity Companion License
+Burst: Unity Companion License and Unity Terms of Service
+
+What other people made, inside Unity's libraries
+RadeonRays, by Advanced Micro Devices: MIT License
+Bullet Physics SDK: zlib License
+Sobol sampler, by Leonhard Gruenschloss: MIT License
+FXAA, by NVIDIA: FXAA3_11.h License
+.NET, by the .NET Foundation and Contributors: MIT License
+
+Only in the Android game
+AndroidX and GameActivity, by the Android Open Source Project: Apache License 2.0
+Kotlin and its coroutines, by JetBrains: Apache License 2.0
+The LLVM C++ library: Apache License 2.0 with LLVM Exceptions
+
+For testing, and not in the game
+Unity Test Framework: Unity Companion License
+NUnit, by Charlie Poole and Rob Prouse: MIT License
+
+The small print has the licences that have to come with the game.
+
+Unity's engine has more of other people's work in it than this list names.

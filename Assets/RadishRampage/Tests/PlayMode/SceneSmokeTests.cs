@@ -652,6 +652,9 @@ namespace RadishRampage.Tests
             yield return Submit("settings-credits");
             yield return OnEveryPhone("credits", "credits-more", wrong);
             yield return Submit("credits-done");
+            yield return Submit("settings-about");
+            yield return OnEveryPhone("credits", "credits-more", wrong);
+            yield return Submit("credits-done");
             yield return Submit("settings-done");
             yield return OnEveryPhone("title", "resume", wrong);
             Assert.IsTrue(IsShown(root.Q("title-map")));
@@ -997,19 +1000,25 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheCreditsOpenFromSettingsWithTheSmallPrintBehindThem()
+        public IEnumerator TheCreditsAndWhatTheGameIsMadeOfOpenFromSettings()
         {
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var words = root.Q<ScrollView>("credits-words");
             string[] credits = CreditsScreen.Groups(Resources.Load<TextAsset>(CreditsScreen.Credits).text);
+            string[] about = CreditsScreen.Groups(Resources.Load<TextAsset>(CreditsScreen.About).text).Prepend($"Version {Application.version}").ToArray();
             string[] smallPrint = CreditsScreen.Groups(Resources.Load<TextAsset>(CreditsScreen.SmallPrint).text);
 
             yield return Submit("title-settings");
             yield return Submit("settings-credits");
             Assert.IsTrue(IsShown(words));
             Check(credits);
+            yield return Submit("credits-more");
+            Check(about);
+            yield return Submit("credits-done");
+            yield return Submit("settings-about");
+            Check(about);
             yield return Submit("credits-more");
             Check(smallPrint);
 
@@ -1037,7 +1046,7 @@ namespace RadishRampage.Tests
             Assert.Greater(words.scrollOffset.y, 0f);
 
             yield return Submit("credits-more");
-            Check(credits);
+            Check(about);
             Assert.AreEqual(0f, words.scrollOffset.y, "back at the top");
             yield return Submit("credits-more");
             yield return Submit("credits-done");

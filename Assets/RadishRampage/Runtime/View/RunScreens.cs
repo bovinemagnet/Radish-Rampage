@@ -110,7 +110,8 @@ namespace RadishRampage
             OnClick("settings-sliders", () => _opened = _sliders);
             OnClick("dials-done", () => _opened = _settings);
             _creditsScreen = new CreditsScreen(_credits);
-            OnClick("settings-credits", () => _opened = _credits);
+            OnClick("settings-credits", () => OpenCredits(CreditsScreen.Credits));
+            OnClick("settings-about", () => OpenCredits(CreditsScreen.About));
             OnClick("credits-done", () => _opened = _settings);
             OnClick("title-burrow", () => _opened = _burrow);
             OnClick("over-burrow", () => _opened = _burrow);
@@ -200,11 +201,16 @@ namespace RadishRampage
             if (screen == _paused) SaySeed("paused-seed", run);
             if (screen == _title) SetTitle(run);
             if (screen == _settings) _settingsScreen.Show();
-            if (screen == _credits) _creditsScreen.Show();
             if (screen == _burrow) FillShelf(false);
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
+        }
+
+        private void OpenCredits(string page)
+        {
+            _creditsScreen.Show(page);
+            _opened = _credits;
         }
 
         private void SaySeed(string label, Run run)
