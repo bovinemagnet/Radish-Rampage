@@ -94,6 +94,7 @@ A much newer and faster phone, with Android 17. The same test, on 24 December 20
 - Power saving also holds the screen at 60 pictures a second. With it off the screen can go to 120, and nobody has measured the game like that yet.
 - The title came up in 0.50 seconds the first time, then 0.48, 0.34 and 0.36.
 - The title and the buttons fit the longer screen, and stay clear of the camera hole.
+- **Again on 25 December 2026**, with the ten best runs and the vegetables that dig their heels in, and power saving still on: three runs at 60.1 fps, with 0 slow frames in 15,626. The version from the day before kept its saves when this one went on. The best runs page fits, and a waiting run carried on.
 - It is one of the fastest phones there is, so it says nothing about a mid-range one.
 
 ## Walls
