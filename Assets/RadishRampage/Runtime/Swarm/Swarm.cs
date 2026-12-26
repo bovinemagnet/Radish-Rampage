@@ -60,6 +60,8 @@ namespace RadishRampage
         private NativeArray<float> _health;
         private NativeArray<float> _stun;
         private NativeArray<float> _hurt;
+        // Which way each is drawn, in radians, or not a number for one that has only just come.
+        private NativeArray<float> _headings;
         private NativeArray<EnemyMood> _moods;
         private NativeArray<float> _moodLeft;
         private NativeArray<float2> _chargeDirections;
@@ -95,6 +97,7 @@ namespace RadishRampage
             _health = new NativeArray<float>(capacity, keep);
             _stun = new NativeArray<float>(capacity, keep);
             _hurt = new NativeArray<float>(capacity, keep);
+            _headings = new NativeArray<float>(capacity, keep);
             _moods = new NativeArray<EnemyMood>(capacity, keep);
             _moodLeft = new NativeArray<float>(capacity, keep);
             _chargeDirections = new NativeArray<float2>(capacity, keep);
@@ -170,6 +173,7 @@ namespace RadishRampage
             _health[index] = _stats[kind].Health * healthScale;
             _stun[index] = stun;
             _hurt[index] = 0f;
+            _headings[index] = float.NaN;
             _moods[index] = EnemyMood.Chase;
             _moodLeft[index] = 0f;
             for (int source = 0; source < _allSources; source++) _lastSerials[index * _allSources + source] = 0;
@@ -214,6 +218,7 @@ namespace RadishRampage
             _health[index] = _health[last];
             _stun[index] = _stun[last];
             _hurt[index] = _hurt[last];
+            _headings[index] = _headings[last];
             _moods[index] = _moods[last];
             _moodLeft[index] = _moodLeft[last];
             _chargeDirections[index] = _chargeDirections[last];
@@ -306,6 +311,7 @@ namespace RadishRampage
                 ChargeDirections = _chargeDirections,
                 Names = _names,
                 Slips = _slips,
+                Headings = _headings,
                 Poses = _poses
             }.Schedule(Count, BatchSize, hit);
 
@@ -324,6 +330,7 @@ namespace RadishRampage
             _health.Dispose();
             _stun.Dispose();
             _hurt.Dispose();
+            _headings.Dispose();
             _moods.Dispose();
             _moodLeft.Dispose();
             _chargeDirections.Dispose();
@@ -499,6 +506,8 @@ namespace RadishRampage
             // The height of the middle of a rolling enemy, for one of size 1.
             private const float RollRadius = 0.45f;
             private const float SlipFade = 7f;
+            // Radians a second. Half-way round takes about a sixth of a second.
+            private const float TurnSpeed = 20f;
 
             [ReadOnly] public HeightField Ground;
             [ReadOnly] public FlowField Flow;
@@ -521,6 +530,7 @@ namespace RadishRampage
             public NativeArray<float2> ChargeDirections;
             [ReadOnly] public NativeArray<ushort> Names;
             public NativeArray<float2> Slips;
+            public NativeArray<float> Headings;
             [WriteOnly] public NativeArray<Matrix4x4> Poses;
 
             public void Execute(int index)
@@ -669,7 +679,15 @@ namespace RadishRampage
                 float squash = 1f - 0.18f * (1f - hop);
                 float puff = 1f + Hurt[index] * 2.2f;
                 float size = stats.Size * (0.92f + 0.16f * math.frac(name * 0.618f)) * puff;
-                quaternion turn = math.mul(quaternion.RotateY(math.atan2(facing.x, facing.y)), quaternion.EulerXYZ(lean, 0f, roll));
+                float heading = math.atan2(facing.x, facing.y), before = Headings[index];
+                if (!math.isnan(before))
+                {
+                    float round = heading - before;
+                    round -= math.PI2 * math.round(round / math.PI2);
+                    heading = before + math.clamp(round, -TurnSpeed * Dt, TurnSpeed * Dt);
+                }
+                Headings[index] = heading;
+                quaternion turn = math.mul(quaternion.RotateY(heading), quaternion.EulerXYZ(lean, 0f, roll));
                 float3 place = new float3(position.x, Ground.Height(position) + hop * 0.25f, position.y);
                 if (stats.Trick == EnemyTrick.Roll)
                 {

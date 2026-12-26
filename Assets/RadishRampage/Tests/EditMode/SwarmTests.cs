@@ -53,6 +53,26 @@ namespace RadishRampage.Tests
             Assert.LessOrEqual(overlapping, 15);
         }
 
+        /// <summary>One that is shoved, or whose bunny jumps over it, would otherwise show its face and then its back.</summary>
+        [Test]
+        public void AVegetableTurnsRoundQuicklyButNotAllAtOnce()
+        {
+            using HeightField ground = TestGround.Plane(float2.zero);
+            using Swarm swarm = OneAt(ground, new float2(5f, 0f), new EnemyStats { Speed = 0f, Health = 100f, Size = 1f });
+            Step(swarm, ground);
+            float3 before = Ahead();
+            Assert.Less(before.x, -0.99f, "it looks at her from the start");
+            for (float t = 0f; t < 0.2f; t += Dt)
+            {
+                swarm.Schedule(ground, new float3(10f, 0f, 0f), 0f, 1f, Dt).Complete();
+                Assert.Greater(math.dot(before, Ahead()), math.cos(25f * Dt), $"after {t:0.00} s");
+                before = Ahead();
+            }
+            Assert.Greater(before.x, 0.99f, "it has turned round");
+
+            float3 Ahead() => math.normalize(((float4x4)swarm.Poses[0]).c2.xyz);
+        }
+
         [Test]
         public void TwoOverlappingWeaponsEachHitOncePerPass()
         {
