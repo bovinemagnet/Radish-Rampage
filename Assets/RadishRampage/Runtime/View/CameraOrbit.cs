@@ -79,6 +79,14 @@ namespace RadishRampage
             return false;
         }
 
+        /// <summary>Whether the camera is inside a big thing, or so near that it soon will be. The thing is taken to be as round as its box allows.</summary>
+        public static bool IsInside(in Bounds shape, in Matrix4x4 place, float3 eye)
+        {
+            const float soon = 1.1f;
+            float3 from = place.inverse.MultiplyPoint3x4(eye) - shape.center;
+            return math.lengthsq(from / shape.extents) < soon * soon;
+        }
+
         /// <summary>
         /// How much higher the camera must be for nothing on the ground to hide Radish, now or in a moment's
         /// time. Climbing takes a moment too, so a camera that waits for the wall is always late.

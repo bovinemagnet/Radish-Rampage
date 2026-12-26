@@ -66,6 +66,7 @@ namespace RadishRampage
         private float _roll;
         private float _nextBossEarth;
         private MeshFilter _bossShape;
+        private MeshRenderer _bossSkin;
         // On the title a speck of him is drawn with and without a hole, so that neither is new to the phone in the middle of
         // a run. The camera begins with the hole. See FollowCamera.
         private int _framesToPractise = 6;
@@ -103,6 +104,7 @@ namespace RadishRampage
             _driver.RunStarted += Restart;
             _eye = _camera.GetComponent<Camera>();
             _bossShape = _boss.GetComponent<MeshFilter>();
+            _bossSkin = _boss.GetComponent<MeshRenderer>();
         }
 
         private void OnDestroy() => _driver.RunStarted -= Restart;
@@ -154,8 +156,11 @@ namespace RadishRampage
                 Weep(bunny);
                 KickUp(bunny);
             }
-            DrawChests(run, draw);
-            DrawShrines(run, draw);
+            // As big as she is, so these have the hole that a boss has.
+            RenderParams seeThrough = draw;
+            seeThrough.material = _bossSkin.sharedMaterial;
+            DrawChests(run, seeThrough);
+            DrawShrines(run, seeThrough);
             ShowGate(run);
             ShowBoss(run);
             _heartClock += _driver.DeltaTime;
@@ -403,8 +408,14 @@ namespace RadishRampage
                 float size = OutOfTheWay(place, ChestWidth);
                 if (size == 0f || !_sight.Sees(place)) continue;
                 float hop = run.IsChestOpen(i) ? 0f : math.max(0f, math.sin(Time.time * 5f + i) - 0.6f) * 0.5f;
-                Graphics.RenderMesh(draw, run.IsChestOpen(i) ? _openChest : _chest, 0, StandAt(run.Map.Chests[i], hop, 1f) * Matrix4x4.Scale(Vector3.one * size));
+                DrawBig(draw, run.IsChestOpen(i) ? _openChest : _chest, StandAt(run.Map.Chests[i], hop, 1f) * Matrix4x4.Scale(Vector3.one * size));
             }
+        }
+
+        private void DrawBig(in RenderParams draw, Mesh thing, in Matrix4x4 place)
+        {
+            Graphics.RenderMesh(draw, thing, 0, place);
+            _camera.LookPast(thing, place);
         }
 
         private void DrawShrines(Run run, in RenderParams draw)
@@ -418,7 +429,7 @@ namespace RadishRampage
                 float hop = charge > 0f && charge < 1f ? math.abs(math.sin(Time.time * 30f)) * 0.2f * charge : 0f;
                 Vector3 place = OnGround(run.Map.Shrines[i]);
                 float size = OutOfTheWay(place, ShrineWidth);
-                if (size > 0f && _sight.Sees(place)) Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f) * Matrix4x4.Scale(Vector3.one * size));
+                if (size > 0f && _sight.Sees(place)) DrawBig(draw, _shrine, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f) * Matrix4x4.Scale(Vector3.one * size));
             }
 
             float awake = run.ShrineCharge(nearest);
@@ -451,7 +462,6 @@ namespace RadishRampage
             BossData kind = run.BossKind;
             bool there = boss != null && (boss.Mood != BossMood.Defeated || kind.Nap != null);
             _boss.gameObject.SetActive(there);
-            _camera.LookPast(null, default);
             if (!there)
             {
                 if (_framesToPractise-- > 0)
@@ -520,6 +530,9 @@ namespace RadishRampage
             _boss.localScale = new Vector3(boss.Radius / math.sqrt(squash), boss.Radius * squash, boss.Radius / math.sqrt(squash));
 
             _camera.LookPast(pose, _boss.localToWorldMatrix);
+            // From inside him, all there is to see is the inside of his dark edge.
+            bool inside = CameraOrbit.IsInside(pose.bounds, _boss.localToWorldMatrix, _eye.transform.position);
+            _bossSkin.shadowCastingMode = inside ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
 
             if (boss.Mood == BossMood.Defeated) Snore(_boss.TransformPoint(new Vector3(0f, 1.3f, 0.9f)), boss.Radius);
 

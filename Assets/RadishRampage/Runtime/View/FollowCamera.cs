@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -29,8 +30,7 @@ namespace RadishRampage
         private float _hole;
         // How much lower than usual the camera looks.
         private float _low;
-        private Mesh _bigThing;
-        private Matrix4x4 _bigThingPlace;
+        private readonly List<(Bounds Shape, Matrix4x4 Place)> _things = new List<(Bounds, Matrix4x4)>();
         // Both kinds of ground are drawn on the title, so that neither is new to the phone in the middle of a run.
         private int _framesToPractise = 3;
 
@@ -59,8 +59,8 @@ namespace RadishRampage
             else Shader.DisableKeyword(SeeThroughKeyword);
         }
 
-        /// <summary>A thing big enough to hide Radish, and where it is in this frame. Null for none.</summary>
-        public void LookPast(Mesh thing, Matrix4x4 place) => (_bigThing, _bigThingPlace) = (thing, place);
+        /// <summary>A thing big enough to hide Radish, and where it is in this frame.</summary>
+        public void LookPast(Mesh thing, in Matrix4x4 place) => _things.Add((thing.bounds, place));
 
         /// <summary>Goes back to the starting angle, for a new run, this far away.</summary>
         public void Restart(float distance = CameraOrbit.Usual)
@@ -99,7 +99,9 @@ namespace RadishRampage
             var focus = new float3(state.Position.x, _height + _lookHeight - _low, state.Position.z);
             float3 eye = _orbit.Eye(focus, _distance);
             eye.y = _lift.Height(_world.Ground, focus, eye, state.Velocity.xz, Time.deltaTime);
-            bool hidden = CameraOrbit.Hides(_world.Ground, state.Position, eye) || _bigThing != null && CameraOrbit.Hides(_bigThing.bounds, _bigThingPlace, state.Position, eye);
+            bool hidden = CameraOrbit.Hides(_world.Ground, state.Position, eye);
+            foreach ((Bounds shape, Matrix4x4 place) in _things) hidden |= CameraOrbit.Hides(shape, place, state.Position, eye);
+            _things.Clear();
             _hole = Mathf.MoveTowards(_hole, hidden ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);
             SeeThroughTo(state.Position, _framesToPractise-- > 0 ? 0.01f : _hole);
             _shake = math.max(0f, _shake - Time.deltaTime * 2.5f);

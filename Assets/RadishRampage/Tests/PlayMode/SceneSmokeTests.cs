@@ -11,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -262,6 +263,62 @@ namespace RadishRampage.Tests
                 widest = math.max(widest, Shader.GetGlobalVector("_Radish").w);
             }
             Assert.AreEqual(FollowCamera.HoleRadius, widest, 0.01f);
+        }
+
+        /// <summary>From in there, all there is to see is the inside of his dark edge.</summary>
+        [UnityTest]
+        public IEnumerator OnlyTheShadowOfABossIsDrawnWhileTheCameraIsInsideHim()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            yield return null;
+            Put(driver, driver.Run.Gate);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(driver.Run.GateOpen);
+            var skin = GameObject.Find("Boss").GetComponent<MeshRenderer>();
+
+            bool gone = false, whole = false;
+            for (float waited = 0f; waited < 1.5f; waited += Time.deltaTime)
+            {
+                // So far on that the camera is where he is, and then well away from him.
+                Vector3 back = Camera.main.transform.position - (Vector3)driver.Run.Radish.Position;
+                Put(driver, driver.Run.Boss.Position - (waited < 1f ? 1f : 3f) * new float2(back.x, back.z));
+                yield return null;
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                if (waited < 1f) gone |= skin.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
+                else whole = skin.shadowCastingMode == ShadowCastingMode.On;
+            }
+            Assert.IsTrue(gone, "from inside him");
+            Assert.IsTrue(whole, "from further away");
+        }
+
+        [UnityTest]
+        public IEnumerator AScarecrowAndACrateInFrontOfRadishAreSeenThrough()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            yield return null;
+            HeightField ground = Object.FindAnyObjectByType<HillWorld>().Ground;
+            foreach (float2[] things in new[] { driver.Run.Map.Shrines, driver.Run.Map.Chests })
+            {
+                float widest = 0f;
+                foreach (float2 thing in things)
+                {
+                    for (float waited = 0f; waited < 0.4f; waited += Time.deltaTime)
+                    {
+                        // Just behind it, seen from the camera, where no rock hides her.
+                        Put(driver, thing + math.normalize(((float3)Camera.main.transform.forward).xz) * 1.4f);
+                        yield return null;
+                        if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                        if (CameraOrbit.Hides(ground, driver.Run.Radish.Position, Camera.main.transform.position)) break;
+                        if (waited > 0.3f) widest = math.max(widest, Shader.GetGlobalVector("_Radish").w);
+                    }
+                }
+                Assert.AreEqual(FollowCamera.HoleRadius, widest, 0.01f);
+            }
         }
 
         [UnityTest]

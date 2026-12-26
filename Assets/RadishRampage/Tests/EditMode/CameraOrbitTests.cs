@@ -162,6 +162,21 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void TheCameraKnowsWhenItIsInsideABoss()
+        {
+            Assert.IsTrue(Inside(new float3(5f, 1.5f, 0f)), "in his middle");
+            Assert.IsTrue(Inside(new float3(5f, 1.5f, 2.8f)), "just under his nose");
+            Assert.IsFalse(Inside(new float3(5f, 1.5f, 3.6f)), "in front of it");
+            Assert.IsFalse(Inside(new float3(6.8f, 1.5f, 0f)), "beside him");
+            Assert.IsFalse(Inside(new float3(6f, 2.9f, 2.5f)), "in a corner of the box round him, which he does not fill");
+            Assert.IsFalse(Inside(float3.zero), "far away");
+
+            // Half as wide as he is long, and twice as big as he was made.
+            static bool Inside(float3 eye) => CameraOrbit.IsInside(new Bounds(new Vector3(0f, 0.75f, 0f), new Vector3(1.5f, 1.5f, 3f)),
+                Matrix4x4.TRS(new Vector3(5f, 0f, 0f), Quaternion.identity, Vector3.one * 2f), eye);
+        }
+
+        [Test]
         public void ZoomingBringsHerCloserAndStopsAtBothEnds()
         {
             CameraOrbit orbit = CameraOrbit.Default;

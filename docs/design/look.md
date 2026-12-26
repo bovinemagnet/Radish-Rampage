@@ -153,16 +153,17 @@ A much newer and faster phone, with Android 17. The same test, on 24 December 20
 Two things keep Radish in sight.
 
 1. **The camera climbs** over a wall that is about to come between them, up to 4 m.
-2. **The wall fades** whenever some of her is still covered, and so does a boss. A hole opens round her in about a sixth of a second, and closes again behind her.
+2. **The wall fades** whenever some of her is still covered, and so do a boss, a scarecrow and a crate. A hole opens round her in about a sixth of a second, and closes again behind her.
 
 How it fades:
 
-- The hole is in `Hole.hlsl`. `Land.shader` uses it for every map's ground and walls, and the content check fails a map whose do not. `Boss.shader` uses it for the bosses, and is Unity's Simple Lit in everything else, so that a boss is lit like his crowd.
+- The hole is in `Hole.hlsl`. `Land.shader` uses it for every map's ground and walls, and the content check fails a map whose do not. `Boss.shader` uses it for the bosses, scarecrows and crates, and is Unity's Simple Lit in everything else, so that a boss is lit like his crowd.
 - The hole is made of fine dots. A wall that was really see-through would have to be drawn after everything else.
 - It is the same size on the screen however near the camera the wall is, and it stops at the ground just in front of her feet.
 - It only opens when something covers some of her. Otherwise it would nibble at the hillside she runs along.
 - What counts is the cliff that is drawn, whose rocks and turf stick out up to half a metre further than the ground that everybody walks on. `LandMesh.Top` knows how far. Before it did, something of her was hidden behind solid rock for 0.51% of play, and now it is 0.07%. The bot played 6 Quick Hops for that, in two gardens of each map.
 - A boss who stands around her has a hole right through him. With one in his front only, she would stand before the inside of his dark edge, which is black.
+- While the camera is inside a boss, only his shadow is drawn.
 - Before bosses had a hole, one covered most of her for a twentieth of every boss fight, for up to 0.8 seconds at a time.
 - While she digs, it shows the mound of earth above her. She is never below the ground's surface, so it never opens onto the sky.
 - **It opens when it should.** The bot played 12 gardens of each map for up to 5 minutes, digging 130 tunnels. The hole opened one to four times a minute. Even zoomed right out, all of her was hidden with the hole less than half open for under 0.1% of play.
