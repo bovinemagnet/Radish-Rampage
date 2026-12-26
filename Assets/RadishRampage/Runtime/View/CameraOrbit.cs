@@ -24,6 +24,14 @@ namespace RadishRampage
         public float2 Forward => new float2(math.sin(Yaw), math.cos(Yaw));
         public float2 Right => new float2(math.cos(Yaw), -math.sin(Yaw));
 
+        /// <summary>Where the camera is over open ground, when it looks at this from so far away.</summary>
+        public float3 Eye(float3 focus, float distance)
+        {
+            math.sincos(Pitch, out float up, out float along);
+            float2 back = -Forward * along;
+            return focus + new float3(back.x, up, back.y) * distance;
+        }
+
         /// <summary>Applies a drag, in radians.</summary>
         public void Turn(float2 radians)
         {
@@ -75,10 +83,10 @@ namespace RadishRampage
         /// How much higher the camera must be for nothing on the ground to hide Radish, now or in a moment's
         /// time. Climbing takes a moment too, so a camera that waits for the wall is always late.
         /// </summary>
-        public static float Climb(in HeightField ground, float3 focus, float3 eye, float2 velocity)
+        /// <param name="margin">How far above the ground it has to look past, in metres.</param>
+        public static float Climb(in HeightField ground, float3 focus, float3 eye, float2 velocity, float margin = 0.4f)
         {
             const int samples = 20;
-            const float margin = 0.4f;
             float needed = eye.y;
             for (float ahead = 0f; ahead < 0.46f; ahead += 0.15f)
             {

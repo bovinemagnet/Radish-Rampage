@@ -85,7 +85,7 @@ namespace RadishRampage.Tests
                 orbit.Drift(speed.xz, content.Rabbit.WalkSpeed, dt);
                 height = Mathf.SmoothDamp(height, at.y, ref heightSpeed, 0.12f, float.PositiveInfinity, dt);
                 var focus = new float3(at.x, height + 1.4f, at.z);
-                float3 eye = focus + new float3(-orbit.Forward.x * math.cos(orbit.Pitch), math.sin(orbit.Pitch), -orbit.Forward.y * math.cos(orbit.Pitch)) * distance;
+                float3 eye = orbit.Eye(focus, distance);
                 eye.y = lift.Height(run.Map.Ground, focus, eye, speed.xz, dt);
                 float rise = eye.y - eyeWas, tilt = math.degrees(math.atan2(eye.y - focus.y, math.distance(eye.xz, focus.xz)));
                 if (i++ > 1)
@@ -100,6 +100,31 @@ namespace RadishRampage.Tests
             Assert.Less(hop, 0.15f, "metres further in one frame than in the one before");
             Assert.Less(turn, 90f, "degrees a second");
             Assert.Less(steepest, 60f, "degrees, or she is seen from straight above");
+        }
+
+        [Test]
+        public void TheTitleLooksAtHerFromASideWithNothingInTheWay()
+        {
+            var orbit = new CameraOrbit { Yaw = 0.3f, Pitch = 0.2f };
+            var focus = new float3(0f, 1f, 0f);
+
+            Assert.AreEqual(0.3f, Clear(p => 0f), "open ground");
+            Assert.AreEqual(0.3f, Clear(p => p.y > 3f ? 6f : 0f), "a rock behind her");
+            Assert.AreNotEqual(0.3f, Clear(p => p.y > -2.2f && p.y < -0.5f ? 0.7f : 0f), "a bank that hides her feet");
+            foreach (float angle in new[] { 0.3f, 0.3f + math.PI / 6f, 0.3f - math.PI / 6f })
+            {
+                // A tall rock on the side that the camera would be, or right beside it.
+                math.sincos(angle, out float s, out float c);
+                float yaw = Clear(p => math.distance(p, new float2(-s, -c) * 5f) < 3f ? 6f : 0f);
+                Assert.Greater(math.abs(yaw - angle), 0.6f, "away from the rock");
+                Assert.Less(math.abs(yaw - 0.3f), 1.7f, "but no further than it has to");
+            }
+
+            float Clear(System.Func<float2, float> height)
+            {
+                using HeightField ground = TestGround.From(height);
+                return CameraLift.ClearYaw(ground, float3.zero, focus, orbit, 5.6f);
+            }
         }
 
         [Test]

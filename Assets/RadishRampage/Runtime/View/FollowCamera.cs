@@ -72,13 +72,15 @@ namespace RadishRampage
             _lift = default;
         }
 
-        /// <summary>Looks Radish in the face for the title, from close by, with the sun a little to one side of the camera.</summary>
+        /// <summary>Looks Radish in the face for the title, from close by, with the sun a little to one side of the camera if it can be.</summary>
         public void FaceRabbit()
         {
             Restart(TitleDistance);
             _orbit.Yaw = math.radians(RenderSettings.sun.transform.eulerAngles.y + 35f);
             _orbit.Pitch = 0.2f;
             _low = 0.4f;
+            float3 feet = _rabbit.State.Position;
+            _orbit.Yaw = CameraLift.ClearYaw(_world.Ground, feet, feet + new float3(0f, _lookHeight - _low, 0f), _orbit, TitleDistance);
         }
 
         /// <summary>Rattles the camera. 1 is a big thump.</summary>
@@ -95,9 +97,7 @@ namespace RadishRampage
 
             _height = Mathf.SmoothDamp(_height, state.Position.y, ref _heightSpeed, _heightSmoothing);
             var focus = new float3(state.Position.x, _height + _lookHeight - _low, state.Position.z);
-            math.sincos(_orbit.Pitch, out float up, out float along);
-            float2 back = -_orbit.Forward * along;
-            float3 eye = focus + new float3(back.x, up, back.y) * _distance;
+            float3 eye = _orbit.Eye(focus, _distance);
             eye.y = _lift.Height(_world.Ground, focus, eye, state.Velocity.xz, Time.deltaTime);
             bool hidden = CameraOrbit.Hides(_world.Ground, state.Position, eye) || _bigThing != null && CameraOrbit.Hides(_bigThing.bounds, _bigThingPlace, state.Position, eye);
             _hole = Mathf.MoveTowards(_hole, hidden ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);

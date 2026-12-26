@@ -190,6 +190,8 @@ The bot played three Quick Hops in each garden, and both cameras followed the sa
 - The hole is open for longer than she is covered, because it takes a moment to close.
 - `TheCameraNeverJumpsOrTurnsOverInARealRun` plays one of those runs in each garden, from three distances.
 
+The title looks at her with the sun beside the camera. When a run waits next to a rock, that side is often blocked, so it turns to the nearest one from which all of her shows.
+
 ## Score
 
 Six things, each out of 5, judged on the same six moments before and after. 3 is the least that will do. The pictures from before used the desktop graphics settings and the ones from after used the phone's.
