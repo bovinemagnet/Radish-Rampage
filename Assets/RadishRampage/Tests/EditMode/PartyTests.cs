@@ -672,6 +672,34 @@ namespace RadishRampage.Tests
             Assert.AreEqual(family.Host.Run.Clock, family.Guests[0].Run.Clock, 0.2f);
         }
 
+        /// <summary>Over the internet words can pile up where the host cannot see them, and each would reach her later than the last.</summary>
+        [Test]
+        public void NoMoreThanAFewWordsAreOnTheWayAtOnce()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(2f);
+
+            // A fifth of a second there and back is usual, and nothing is held back for it.
+            MemoryLink host = family.HostLinks[0], friend = family.Links[0];
+            host.Delay = friend.Delay = Seconds(0.1f);
+            family.Play(1f);
+            int before = host.Sent;
+            family.Play(3f);
+            Assert.Greater(host.Sent - before, 40);
+
+            host.Delay = Seconds(4f);
+            before = host.Sent;
+            family.Play(3f);
+            Assert.Less(host.Sent - before, 15);
+            Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
+
+            host.Delay = friend.Delay = 0;
+            family.Play(5f);
+            Assert.IsTrue(family.Host.IsMoving);
+            Assert.AreEqual(family.Host.Run.Clock, family.Guests[0].Run.Clock, 0.2f, "and she catches up");
+        }
+
         [Test]
         public void RubbishIsShownTheDoorAndTheGameGoesOn()
         {

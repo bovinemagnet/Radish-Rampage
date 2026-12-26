@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""The relay of Radish Rampage: it brings phones in different homes together. It needs Python 3.8 or later, and nothing else.
+
+    python3 relay.py [port] [address of this computer]
+
+Phones cannot call each other over the internet, so both call here. Every call begins with one line:
+
+    RADISH 1 OPEN room token     The host asks for a room, and keeps this line open. OK, or TAKEN when it is somebody
+                                 else's. Whenever it says something, it hears an empty line back. When a friend comes, it
+                                 hears KNOCK and a number. With the same token it gets its room again when its line breaks.
+    RADISH 1 JOIN room           A friend wants to come in. OK, or NOBODY.
+    RADISH 1 ANSWER number       The host calls once more for this friend. OK.
+
+After OK the friend's line and the host's answer are one, and only bytes are passed on. The phones have scrambled them:
+nobody can read them here, and there is no need to trust whoever runs this. It keeps nothing and writes nothing down.
+
+See docs/design/playing-together.md.
+"""
+import asyncio
+import collections
+import ipaddress
+import re
+import secrets
+import socket
+import sys
+import time
+
+PORT = 47626
+ROOMS = 400
+TOKEN = re.compile("[0-9a-f]{32}")
+CHUNK = 16 * 1024
+FIRST_LINE = 100
+# Little, so that a phone soon notices when the other one cannot keep up.
+SOCKET_BUFFER = 64 * 1024
+# How long the last words may take when one side has hung up.
+LAST_WORDS = 5
+
+
+def household(address):
+    """Who somebody is, as far as the limits go: one address, or all that one home gets of the new long ones."""
+    address = ipaddress.ip_address(address.split("%")[0])
+    if address.version == 4:
+        return address
+    return address.ipv4_mapped or ipaddress.ip_network((address, 64), strict=False)
+
+
+class Room:
+    def __init__(self, who, token):
+        self.who, self.token = who, token
+        # The host's line, or None when it has broken.
+        self.line, self.left = None, 0
+
+
+class Relay:
+    def __init__(self, first=5, answer=10, silence=60, keep=90, lines=2000, lines_each=32, rooms_each=4, knocks=20, knock_every=6, speed=300_000, burst=3_000_000):
+        """Seconds: for the first line of a call, for a host to come to the door, without a word, and that a room is kept.
+        Then how many lines and rooms there may be, how many knocks at once and how long until the next one, and how many
+        bytes a second. A garden takes up to 160,000."""
+        self.first, self.answer, self.silence, self.keep = first, answer, silence, keep
+        self.most_lines, self.lines_each, self.rooms_each = lines, lines_each, rooms_each
+        self.knocks, self.knock_every, self.speed, self.burst = knocks, knock_every, speed, burst
+        self.rooms = {}
+        self.waiting = {}
+        self.lines = collections.Counter()
+        self.knocked = {}
+        self.calls = set()
+        self.loop = asyncio.get_running_loop()
+
+    async def listen(self, port, address=""):
+        """Returns the port, which matters when it was asked for 0. Without an address it listens on all of them."""
+        if not address and socket.has_dualstack_ipv6():
+            self.door = socket.create_server(("", port), family=socket.AF_INET6, dualstack_ipv6=True, backlog=100)
+        else:
+            self.door = socket.create_server((address, port), family=socket.AF_INET6 if ":" in address else socket.AF_INET, backlog=100)
+        self.door.setblocking(False)
+        for size in (socket.SO_RCVBUF, socket.SO_SNDBUF):
+            self.door.setsockopt(socket.SOL_SOCKET, size, SOCKET_BUFFER)
+        self.calls.add(asyncio.ensure_future(self.stand_at_the_door()))
+        return self.door.getsockname()[1]
+
+    async def close(self):
+        for call in self.calls:
+            call.cancel()
+        await asyncio.wait(self.calls)
+        self.door.close()
+
+    async def stand_at_the_door(self):
+        while True:
+            try:
+                line, address = await self.loop.sock_accept(self.door)
+            except OSError:
+                # Too many lines for this computer, or somebody who has hung up already.
+                await asyncio.sleep(0.1)
+                continue
+            call = asyncio.ensure_future(self.call(line, address[0]))
+            self.calls.add(call)
+            call.add_done_callback(self.calls.discard)
+
+    async def call(self, line, address):
+        who = household(address)
+        if self.lines[who] >= self.lines_each or sum(self.lines.values()) >= self.most_lines:
+            line.close()
+            return
+        self.lines[who] += 1
+        try:
+            line.setblocking(False)
+            line.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            await self.hear(who, line)
+        except (OSError, ValueError, asyncio.TimeoutError):
+            # Somebody hung up, said nothing, or does not play this game.
+            pass
+        finally:
+            line.close()
+            self.lines[who] -= 1
+            if not self.lines[who]:
+                del self.lines[who]
+
+    async def say(self, line, words):
+        await asyncio.wait_for(self.loop.sock_sendall(line, words + b"\n"), self.first)
+
+    async def first_line(self, line):
+        said = b""
+        while not said.endswith(b"\n"):
+            some = await self.loop.sock_recv(line, FIRST_LINE)
+            said += some
+            if not some or len(said) > FIRST_LINE:
+                raise ValueError
+        return said.decode("ascii").split()
+
+    async def hear(self, who, line):
+        words = await asyncio.wait_for(self.first_line(line), self.first)
+        if words[:2] != ["RADISH", "1"]:
+            return
+        if words[2:3] == ["OPEN"] and len(words) == 5 and TOKEN.fullmatch(words[4]):
+            await self.open(who, number(words[3]), words[4], line)
+        elif words[2:3] == ["JOIN"] and len(words) == 4:
+            await self.join(who, number(words[3]), line)
+        elif words[2:3] == ["ANSWER"] and len(words) == 4 and words[3] in self.waiting:
+            hung_up, answered = asyncio.Event(), self.waiting.pop(words[3])
+            if not answered.done():
+                answered.set_result((line, hung_up))
+                await hung_up.wait()
+
+    async def open(self, who, number, token, line):
+        now = time.monotonic()
+        self.rooms = {n: room for n, room in self.rooms.items() if room.line or now - room.left < self.keep}
+        room = self.rooms.get(number)
+        if room is None and sum(room.who == who for room in self.rooms.values()) < self.rooms_each:
+            room = self.rooms[number] = Room(who, token)
+        if room is None or not secrets.compare_digest(room.token, token):
+            await self.say(line, b"TAKEN")
+            return
+        if room.line:
+            # Whoever listens there hears that nothing more comes, and closes it.
+            hang_up(room.line)
+        room.line = line
+        try:
+            await self.say(line, b"OK")
+            while await asyncio.wait_for(self.loop.sock_recv(line, CHUNK), self.silence):
+                await self.say(line, b"")
+        finally:
+            if room.line is line:
+                room.line, room.left = None, time.monotonic()
+
+    async def join(self, who, number, line):
+        room = self.rooms.get(number)
+        if room is None or room.line is None or not self.may_knock(who):
+            await self.say(line, b"NOBODY")
+            return
+        knock, answered = secrets.token_hex(16), self.loop.create_future()
+        self.waiting[knock] = answered
+        try:
+            await self.say(room.line, b"KNOCK " + knock.encode())
+            host, hung_up = await asyncio.wait_for(answered, self.answer)
+        except (OSError, asyncio.TimeoutError):
+            await self.say(line, b"NOBODY")
+            return
+        finally:
+            self.waiting.pop(knock, None)
+        both = []
+        try:
+            for side in (line, host):
+                await self.say(side, b"OK")
+            both = [asyncio.ensure_future(self.pass_on(*way)) for way in ((line, host), (host, line))]
+            await asyncio.wait(both, return_when=asyncio.FIRST_COMPLETED)
+            await asyncio.wait(both, timeout=LAST_WORDS)
+        finally:
+            for way in both:
+                way.cancel()
+            if both:
+                # Neither line may be closed while somebody still listens on it.
+                await asyncio.wait(both)
+            hung_up.set()
+
+    def may_knock(self, who):
+        """Every knock costs a host's phone some work, and a wrong one uses up its patience."""
+        now = time.monotonic()
+        full = self.knocks * self.knock_every
+        # When each of them will have all of its knocks again.
+        self.knocked = {someone: free for someone, free in self.knocked.items() if free > now}
+        free = max(self.knocked.get(who, now), now) + self.knock_every
+        if free > now + full:
+            return False
+        self.knocked[who] = free
+        return True
+
+    async def pass_on(self, line, other):
+        began, passed = time.monotonic(), 0
+        try:
+            while True:
+                some = await asyncio.wait_for(self.loop.sock_recv(line, CHUNK), self.silence)
+                if not some:
+                    break
+                # Nothing more is taken from one side until the other has room for it.
+                await asyncio.wait_for(self.loop.sock_sendall(other, some), self.silence)
+                passed += len(some)
+                early = (passed - self.burst) / self.speed - (time.monotonic() - began)
+                if early > 0:
+                    await asyncio.sleep(early)
+        except (OSError, asyncio.TimeoutError):
+            pass
+        hang_up(other)
+
+
+def hang_up(line):
+    """What has been said still arrives."""
+    try:
+        line.shutdown(socket.SHUT_WR)
+    except OSError:
+        pass
+
+
+def number(word):
+    room = int(word)
+    if not 0 <= room < ROOMS:
+        raise ValueError(word)
+    return room
+
+
+async def main():
+    relay = Relay()
+    port, address = (sys.argv[1:] + [PORT, ""][len(sys.argv) - 1:])[:2]
+    print("Listening on port", await relay.listen(int(port), address), flush=True)
+    await asyncio.Event().wait()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

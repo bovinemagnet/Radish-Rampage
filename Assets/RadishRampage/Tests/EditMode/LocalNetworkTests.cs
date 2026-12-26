@@ -19,22 +19,13 @@ namespace RadishRampage.Tests
 
         private static (ILink near, ILink far) Connect(LocalDoor door)
         {
-            using var call = new LocalCall(Here, 5f, door.Port);
+            using var call = LocalNetwork.Call(Here, 5f, door.Port);
             ILink near = null, far = null;
             Assert.IsTrue(Soon(() => (near ??= door.Open()) != null && (far != null || call.TryTake(out far))));
             return (near, far);
         }
 
-        private static bool Soon(Func<bool> happens, float seconds = 5f)
-        {
-            var clock = Stopwatch.StartNew();
-            while (clock.Elapsed.TotalSeconds < seconds)
-            {
-                if (happens()) return true;
-                Thread.Sleep(2);
-            }
-            return false;
-        }
+        private static bool Soon(Func<bool> happens, float seconds = 5f) => RealPlay.Soon(happens, seconds);
 
         [Test]
         public void OnlyHomeAddressesCount()
@@ -67,7 +58,7 @@ namespace RadishRampage.Tests
             using var door = new LocalDoor(0);
             // Nobody lives at the first three, and on a Mac they do not say so. None of them is outside this machine.
             IPAddress[] hosts = Enumerable.Range(2, 3).Select(i => IPAddress.Parse($"127.0.0.{i}")).Append(IPAddress.Loopback).ToArray();
-            using var call = new LocalCall(hosts, 5f, door.Port);
+            using var call = LocalNetwork.Call(hosts, 5f, door.Port);
             ILink link = null;
             Assert.IsTrue(Soon(() => call.TryTake(out link), 1.5f));
             link.Dispose();
@@ -165,7 +156,7 @@ namespace RadishRampage.Tests
         {
             int port;
             using (var door = new LocalDoor(0)) port = door.Port;
-            using var call = new LocalCall(Here, 0.5f, port);
+            using var call = LocalNetwork.Call(Here, 0.5f, port);
             Assert.IsTrue(Soon(() => call.HasFailed));
             Assert.IsFalse(call.TryTake(out _));
         }
@@ -176,38 +167,18 @@ namespace RadishRampage.Tests
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
             var door = new LocalDoor(0);
             using var host = new HostParty(content, "1", new Friend { Hat = Friend.NoHat }, door, 1);
-            using var call = new LocalCall(Here, 5f, door.Port);
+            using var call = LocalNetwork.Call(Here, 5f, door.Port);
             ILink link = null;
             Assert.IsTrue(Soon(() => call.TryTake(out link)));
-            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link, 1, () => new LocalCall(Here, 5f, door.Port));
-            Assert.IsTrue(Soon(() =>
-            {
-                host.Update(0.002f);
-                guest.Update(0.002f);
-                return guest.IsIn;
-            }));
+            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link, 1, () => LocalNetwork.Call(Here, 5f, door.Port));
+            Assert.IsTrue(RealPlay.Listen(host, guest, () => guest.IsIn));
 
             host.Start(9, Run.FullLength, content.Map, Burrow.FreeItems(content));
-            Assert.IsTrue(Soon(() =>
-            {
-                host.Update(0.002f);
-                guest.Update(0.002f);
-                return guest.Run != null && host.IsMoving;
-            }));
+            Assert.IsTrue(RealPlay.Listen(host, guest, () => guest.Run != null && host.IsMoving));
             using Run real = host.Run, copy = guest.Run;
             using var hostBot = new RunBot(real);
             using var guestBot = new RunBot(copy);
-            for (int i = 0; i < 40f / RunBot.Dt; i++)
-            {
-                foreach ((Party party, RunBot bot) in new[] { ((Party)host, hostBot), (guest, guestBot) })
-                {
-                    party.Update(RunBot.Dt);
-                    if (party.IsMoving) party.Begin(bot.Think(), RunBot.Dt);
-                    else if (party.Run.Me.IsChoosing) party.Choose(bot.PickCard());
-                    party.Finish();
-                }
-                Thread.Sleep(1);
-            }
+            RealPlay.Play(host, guest, hostBot, guestBot, 40f);
             Assert.AreEqual((PartyEnd.None, PartyEnd.None), (host.End, guest.End));
             Assert.Greater(real.Clock, 20f);
             Assert.AreEqual(real.Clock, copy.Clock, 1f);

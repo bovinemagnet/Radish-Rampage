@@ -82,7 +82,7 @@ namespace RadishRampage.Tests
             }
         }
 
-        private static ICall CallHere() => new LocalCall(new[] { IPAddress.Loopback }, 60f);
+        private static ICall CallHere() => LocalNetwork.Call(new[] { IPAddress.Loopback }, 60f);
 
         private static void NeedsANetwork()
         {
@@ -94,7 +94,7 @@ namespace RadishRampage.Tests
         {
             VisualElement words = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q("lobby-key");
             ulong key = FamilySeed.From(words.Query<Label>().ToList().Select(label => Array.IndexOf(FamilySeed.Words, label.text)).ToArray());
-            using var call = new LocalCall(new[] { IPAddress.Loopback }, 5f);
+            using var call = LocalNetwork.Call(new[] { IPAddress.Loopback }, 5f);
             ILink link = null;
             Assert.IsTrue(System.Threading.SpinWait.SpinUntil(() => call.TryTake(out link), 5000));
             return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link, key, CallHere));
@@ -300,7 +300,7 @@ namespace RadishRampage.Tests
             const ulong key = 12;
             var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor(), key);
             OtherPhone other = OtherPhone.With(host);
-            using (var call = new LocalCall(new[] { IPAddress.Loopback }, 5f))
+            using (var call = LocalNetwork.Call(new[] { IPAddress.Loopback }, 5f))
             {
                 ILink link = null;
                 yield return Until(() => call.TryTake(out link), "the door opens");

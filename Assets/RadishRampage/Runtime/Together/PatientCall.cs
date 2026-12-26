@@ -8,10 +8,10 @@ using System.Threading;
 namespace RadishRampage
 {
     /// <summary>
-    /// Tries to reach a host on the same network. It keeps trying for a while, because an iPhone refuses the first
-    /// time and only then asks its owner whether the game may look for other phones.
+    /// Tries to reach a host, and keeps trying for a while. An iPhone refuses the first time, and only then asks its
+    /// owner whether the game may look for other phones. A host's phone may also be busy with something else.
     /// </summary>
-    public sealed class LocalCall : ICall
+    public sealed class PatientCall : ICall
     {
         private const int OneTry = 2000;
         private const int BetweenTries = 400;
@@ -23,10 +23,10 @@ namespace RadishRampage
         private bool _failed;
         private bool _over;
 
-        /// <param name="hosts">Everywhere that the host could be.</param>
+        /// <param name="reach">One try, on another thread. It gives back a line to the host, or null.</param>
         /// <param name="seconds">How long to keep trying.</param>
-        public LocalCall(IReadOnlyList<IPAddress> hosts, float seconds, int port = LocalNetwork.Port) =>
-            new Thread(() => Try(hosts, seconds, port)) { IsBackground = true, Name = "Calling a friend" }.Start();
+        public PatientCall(Func<Socket> reach, float seconds) =>
+            new Thread(() => Try(reach, seconds)) { IsBackground = true, Name = "Calling a friend" }.Start();
 
         /// <summary>True once it has given up.</summary>
         public bool HasFailed
@@ -59,12 +59,12 @@ namespace RadishRampage
             _hungUp.Set();
         }
 
-        private void Try(IReadOnlyList<IPAddress> hosts, float seconds, int port)
+        private void Try(Func<Socket> reach, float seconds)
         {
             var clock = Stopwatch.StartNew();
             do
             {
-                Socket socket = Reach(hosts, port);
+                Socket socket = reach();
                 if (socket == null) continue;
                 lock (_lock)
                 {
@@ -78,12 +78,13 @@ namespace RadishRampage
         }
 
         /// <summary>Tries them all at once, because an address where nobody lives usually does not say so.</summary>
-        private static Socket Reach(IReadOnlyList<IPAddress> hosts, int port)
+        /// <returns>Whoever answers first, or null.</returns>
+        public static Socket ReachAny(IReadOnlyList<IPAddress> hosts, int port)
         {
             var tries = new List<(Socket socket, IAsyncResult result)>();
             foreach (IPAddress host in hosts)
             {
-                var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                var socket = new Socket(host.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
                 try
                 {
                     tries.Add((socket, socket.BeginConnect(host, port, null, null)));

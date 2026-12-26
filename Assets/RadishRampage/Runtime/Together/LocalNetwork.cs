@@ -95,6 +95,10 @@ namespace RadishRampage
             }
         }
 
+        /// <param name="hosts">Everywhere that the host could be.</param>
+        /// <param name="seconds">How long to keep trying.</param>
+        public static PatientCall Call(IReadOnlyList<IPAddress> hosts, float seconds, int port = Port) => new PatientCall(() => PatientCall.ReachAny(hosts, port), seconds);
+
         /// <summary>Everywhere that a host whose address ends like this could be, seen from this phone.</summary>
         public static List<IPAddress> WhereIs(byte ending, IEnumerable<LocalHome> mine) => mine.SelectMany(home =>
         {

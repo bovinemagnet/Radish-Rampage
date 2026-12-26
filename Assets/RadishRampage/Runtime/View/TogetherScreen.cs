@@ -24,7 +24,7 @@ namespace RadishRampage
         private readonly Label _startHint, _joinHint, _lobbyHint, _waitingTitle, _waitingLine, _pausedLine;
         private readonly Button _set, _quick, _map, _goOn;
         private readonly bool[] _wasDown = new bool[Run.MostPlayers];
-        private LocalCall _call;
+        private PatientCall _call;
         private ulong _key;
         private IReadOnlyList<IPAddress> _hosts;
         private string _shownLobby;
@@ -158,7 +158,7 @@ namespace RadishRampage
                 _words.SetEnabled(false);
                 _key = key;
                 _hosts = LocalNetwork.WhereIs(GameKey.HostOf(key), mine);
-                _call = new LocalCall(_hosts, CallSeconds);
+                _call = LocalNetwork.Call(_hosts, CallSeconds);
             }
         }
 
@@ -168,7 +168,7 @@ namespace RadishRampage
             {
                 HangUp();
                 IReadOnlyList<IPAddress> hosts = _hosts;
-                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key, () => new LocalCall(hosts, Party.Lost)));
+                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key, () => LocalNetwork.Call(hosts, Party.Lost)));
                 _open(null);
             }
             else if (_call.HasFailed)
