@@ -14,6 +14,9 @@ namespace RadishRampage
         private const float TellEveryAtRest = 0.2f;
         // More than this on the way means that the other phone cannot keep up, and more would only make it later.
         private const int MostWaiting = 2;
+        // Words also pile up further on, where this phone cannot see them. These are 0.4 seconds of them, which is longer
+        // than they take to the other side of the world and back.
+        private const int MostUnheard = 8;
         private const int MostStrangers = 8;
         // Every knock costs this phone a sum, and strangers may keep knocking.
         private const float KnocksInASecond = 2f;
@@ -34,6 +37,8 @@ namespace RadishRampage
             public RunNews News;
             public float Silence;
             public float SinceTold;
+            /// <summary>How many words about the garden she has not said yet that she has heard.</summary>
+            public int Unheard;
             /// <summary>How many seconds of steps she may still ask for. It fills up while the run moves, so nobody lives faster than the clock.</summary>
             public float Time;
             public bool IsPaused;
@@ -112,7 +117,7 @@ namespace RadishRampage
             // How it ended decides what everybody is paid.
             _changed = true;
             foreach (Guest guest in _guests)
-                if (guest.Player > 0) TellGarden(guest);
+                if (guest.Player > 0) TellGarden(guest, true);
             for (int player = Everybody.Count - 1; player > 0; player--)
                 if (Run.Players[player].HasLeft) Forget(player);
             Run = null;
@@ -204,6 +209,9 @@ namespace RadishRampage
                 case Say.Here:
                     guest.IsPaused = from.ReadBoolean();
                     break;
+                case Say.Heard:
+                    guest.Unheard = math.max(guest.Unheard - 1, 0);
+                    break;
                 case Say.GoodBye:
                     Remove(guest);
                     break;
@@ -271,6 +279,7 @@ namespace RadishRampage
             guest.Link.Dispose();
             guest.Link = caller.Link;
             guest.Silence = 0f;
+            guest.Unheard = 0;
             _guests.Remove(caller);
             _changed = true;
             if (Run == null) return;
@@ -330,10 +339,11 @@ namespace RadishRampage
             foreach (Friend friend in Everybody) Write(to, friend);
         }
 
-        private void TellGarden(Guest guest)
+        private void TellGarden(Guest guest, bool isLast = false)
         {
-            if (!_changed && guest.SinceTold < (IsMoving ? TellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting) return;
+            if (!isLast && (!_changed && guest.SinceTold < (IsMoving ? TellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting || guest.Unheard >= MostUnheard)) return;
             guest.SinceTold = 0f;
+            guest.Unheard++;
             guest.Link.Send(Message(Say.Garden, to =>
             {
                 to.Write((byte)Held);

@@ -140,6 +140,7 @@ namespace RadishRampage
                 case Say.Garden:
                     Held = from.ReadByte();
                     if (Run == null || !Run.Hear(from, _sinceStart + Ahead)) throw new InvalidDataException();
+                    _link.Send(Message(Say.Heard));
                     break;
                 default:
                     throw new InvalidDataException();

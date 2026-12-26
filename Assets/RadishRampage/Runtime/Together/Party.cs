@@ -70,7 +70,10 @@ namespace RadishRampage
             Lobby,
             Start,
             Garden,
-            GoodBye
+            // From either of them.
+            GoodBye,
+            /// <summary>From a friend, for every <see cref="Garden"/>.</summary>
+            Heard
         }
 
         private protected Party(RunContent content, string version)
