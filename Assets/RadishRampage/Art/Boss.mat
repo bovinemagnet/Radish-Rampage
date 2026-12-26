@@ -65,7 +65,7 @@ Material:
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
     - _Cull: 2
-    - _Cutoff: 0.5
+    - _Cutoff: 0
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _GlossinessSource: 0

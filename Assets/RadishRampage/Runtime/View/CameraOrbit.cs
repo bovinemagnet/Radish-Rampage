@@ -79,12 +79,15 @@ namespace RadishRampage
             return false;
         }
 
-        /// <summary>Whether the camera is inside a big thing, or so near that it soon will be. The thing is taken to be as round as its box allows.</summary>
-        public static bool IsInside(in Bounds shape, in Matrix4x4 place, float3 eye)
+        /// <summary>
+        /// 1 while the camera is inside a big thing, or so near that it soon will be, and less further off, down to 0. The
+        /// thing is taken to be as round as its box allows.
+        /// </summary>
+        public static float Inside(in Bounds shape, in Matrix4x4 place, float3 eye)
         {
-            const float soon = 1.1f;
+            const float near = 1.6f, soon = 1.1f;
             float3 from = place.inverse.MultiplyPoint3x4(eye) - shape.center;
-            return math.lengthsq(from / shape.extents) < soon * soon;
+            return math.saturate(math.unlerp(near, soon, math.length(from / shape.extents)));
         }
 
         /// <summary>

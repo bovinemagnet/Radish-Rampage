@@ -9,7 +9,7 @@ Shader "Radish Rampage/Boss"
         // Unity's own code below asks for these.
         [HideInInspector] _SpecColor("Shine", Color) = (0, 0, 0, 1)
         [HideInInspector] _EmissionColor("Glow", Color) = (0, 0, 0, 1)
-        [HideInInspector] _Cutoff("Cut-off", Float) = 0.5
+        [HideInInspector] _Cutoff("How much of him has gone. See FollowCamera.Fade", Float) = 0
         [HideInInspector] _Blend("Blend", Float) = 0
         [HideInInspector] _Cull("Which sides are left out", Float) = 2
     }
@@ -43,7 +43,7 @@ Shader "Radish Rampage/Boss"
             {
                 // Right through him when she is nearly inside him, or the far side of his dark edge would show behind her.
                 float4x4 him = GetObjectToWorldMatrix();
-                CutHole(input.positionCS.xy, input.positionWS, him._m03_m13_m23, 0.8 * length(him._m02_m12_m22));
+                CutHole(input.positionCS.xy, input.positionWS, him._m03_m13_m23, 0.8 * length(him._m02_m12_m22), _Cutoff);
                 half4 colour;
                 LitPassFragmentSimple(input, colour);
                 return colour;

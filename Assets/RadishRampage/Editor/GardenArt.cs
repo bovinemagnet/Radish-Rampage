@@ -1432,6 +1432,8 @@ namespace RadishRampage.EditorTools
             {
                 m.shader = Shader.Find("Radish Rampage/Boss");
                 m.SetTexture("_BaseMap", palette);
+                // All of him is there.
+                m.SetFloat("_Cutoff", 0f);
             });
         }
 

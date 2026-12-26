@@ -163,7 +163,7 @@ How it fades:
 - It only opens when something covers some of her. Otherwise it would nibble at the hillside she runs along.
 - What counts is the cliff that is drawn, whose rocks and turf stick out up to half a metre further than the ground that everybody walks on. `LandMesh.Top` knows how far. Before it did, something of her was hidden behind solid rock for 0.51% of play, and now it is 0.07%. The bot played 6 Quick Hops for that, in two gardens of each map.
 - A boss who stands around her has a hole right through him. With one in his front only, she would stand before the inside of his dark edge, which is black.
-- While the camera is inside the marrow, only his shadow is drawn: from in there he is a black wall. The other bosses have legs or wheels, and fill only 13 to 46% of the space that this goes by, so they would blink out in plain sight. They are always drawn.
+- As the marrow rolls over the camera he goes in fine dots, and while it is inside him only his shadow is drawn: from in there he is a black wall. The other bosses have legs or wheels, and fill only 13 to 46% of the space that this goes by, so they would blink out in plain sight. They are always drawn.
 - Before bosses had a hole, one covered most of her for a twentieth of every boss fight, for up to 0.8 seconds at a time.
 - While she digs, it shows the mound of earth above her. She is never below the ground's surface, so it never opens onto the sky.
 - **It opens when it should.** The bot played 12 gardens of each map for up to 5 minutes, digging 130 tunnels. The hole opened one to four times a minute. Even zoomed right out, all of her was hidden with the hole less than half open for under 0.1% of play.

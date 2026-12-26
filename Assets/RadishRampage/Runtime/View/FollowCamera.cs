@@ -43,6 +43,7 @@ namespace RadishRampage
         public const string SeeThroughKeyword = "_SEE_THROUGH";
 
         private static readonly int RadishId = Shader.PropertyToID("_Radish");
+        private static readonly int GoneId = Shader.PropertyToID("_Cutoff");
 
         public CameraOrbit Orbit => _orbit;
 
@@ -57,6 +58,14 @@ namespace RadishRampage
             Shader.SetGlobalVector(RadishId, new Vector4(feet.x, feet.y, feet.z, radius));
             if (radius > 0f) Shader.EnableKeyword(SeeThroughKeyword);
             else Shader.DisableKeyword(SeeThroughKeyword);
+        }
+
+        /// <summary>Takes a part of a boss away in fine dots, from 0 for none of him to 1 for all.</summary>
+        public static void Fade(Material paint, float gone)
+        {
+            paint.SetFloat(GoneId, gone);
+            if (gone > 0f) paint.EnableKeyword(SeeThroughKeyword);
+            else paint.DisableKeyword(SeeThroughKeyword);
         }
 
         /// <summary>A thing big enough to hide Radish, and where it is in this frame.</summary>

@@ -28,10 +28,11 @@ half Gone(float3 place, float3 centre, float around)
 }
 
 // Made of fine dots, because a thing that was really see-through would have to be drawn after everything else.
-void CutHole(float2 pixel, float3 place, float3 centre = 0, float around = 0)
+// Everywhere: how much of the thing has gone outside the hole too.
+void CutHole(float2 pixel, float3 place, float3 centre = 0, float around = 0, half everywhere = 0)
 {
 #ifdef _SEE_THROUGH
-    clip(InterleavedGradientNoise(pixel, 0) - Gone(place, centre, around));
+    clip(InterleavedGradientNoise(pixel, 0) - max(everywhere, Gone(place, centre, around)));
 #endif
 }
 

@@ -67,6 +67,7 @@ namespace RadishRampage
         private float _nextBossEarth;
         private MeshFilter _bossShape;
         private MeshRenderer _bossSkin;
+        private Material _seeThrough;
         // On the title a speck of him is drawn with and without a hole, so that neither is new to the phone in the middle of
         // a run. The camera begins with the hole. See FollowCamera.
         private int _framesToPractise = 6;
@@ -105,6 +106,7 @@ namespace RadishRampage
             _eye = _camera.GetComponent<Camera>();
             _bossShape = _boss.GetComponent<MeshFilter>();
             _bossSkin = _boss.GetComponent<MeshRenderer>();
+            _seeThrough = _bossSkin.sharedMaterial;
         }
 
         private void OnDestroy() => _driver.RunStarted -= Restart;
@@ -163,7 +165,7 @@ namespace RadishRampage
             }
             // As big as she is, so these have the hole that a boss has.
             RenderParams seeThrough = draw;
-            seeThrough.material = _bossSkin.sharedMaterial;
+            seeThrough.material = _seeThrough;
             DrawChests(run, seeThrough);
             DrawShrines(run, seeThrough);
             ShowGate(run);
@@ -536,8 +538,10 @@ namespace RadishRampage
 
             _camera.LookPast(pose, _boss.localToWorldMatrix);
             // From inside the marrow, all there is to see is the inside of his dark edge. The others do not fill their boxes.
-            bool inside = rolls && CameraOrbit.IsInside(pose.bounds, _boss.localToWorldMatrix, _eye.transform.position);
-            _bossSkin.shadowCastingMode = inside ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+            float inside = rolls ? CameraOrbit.Inside(pose.bounds, _boss.localToWorldMatrix, _eye.transform.position) : 0f;
+            // A copy of the paint, so that the crates do not fade with him.
+            FollowCamera.Fade(_bossSkin.material, inside);
+            _bossSkin.shadowCastingMode = inside == 1f ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
 
             if (boss.Mood == BossMood.Defeated) Snore(_boss.TransformPoint(new Vector3(0f, 1.3f, 0.9f)), boss.Radius);
 

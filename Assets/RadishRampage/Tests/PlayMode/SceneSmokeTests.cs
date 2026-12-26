@@ -275,14 +275,14 @@ namespace RadishRampage.Tests
             driver.PlayFamily(FamilySeed.From(8, 1, 4, 1));
             yield return WakeTheBoss(driver);
             var skin = GameObject.Find("Boss").GetComponent<MeshRenderer>();
-            Assert.AreEqual(ShadowCastingMode.On, skin.shadowCastingMode, "from further away");
+            Assert.AreEqual((ShadowCastingMode.On, 0f), (skin.shadowCastingMode, skin.sharedMaterial.GetFloat("_Cutoff")), "from further away");
 
             for (int i = 0; i < 5; i++) yield return PutTheCameraIn(driver);
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, skin.shadowCastingMode, "from inside him");
 
             Put(driver, driver.Run.Radish.Position.xz * 0.5f);
             for (int i = 0; i < 5; i++) yield return null;
-            Assert.AreEqual(ShadowCastingMode.On, skin.shadowCastingMode, "from further away again");
+            Assert.AreEqual((ShadowCastingMode.On, 0f), (skin.shadowCastingMode, skin.sharedMaterial.GetFloat("_Cutoff")), "from further away again");
         }
 
         /// <summary>There is mostly air between a cat's legs, so he would blink out in plain sight.</summary>
@@ -306,8 +306,9 @@ namespace RadishRampage.Tests
                 for (int i = 0; i < 60; i++)
                 {
                     yield return PutTheCameraIn(driver);
-                    if (CameraOrbit.IsInside(shape, boss.transform.localToWorldMatrix, Camera.main.transform.position)) near++;
+                    if (CameraOrbit.Inside(shape, boss.transform.localToWorldMatrix, Camera.main.transform.position) == 1f) near++;
                     Assert.AreEqual(ShadowCastingMode.On, boss.shadowCastingMode);
+                    Assert.AreEqual(0f, boss.sharedMaterial.GetFloat("_Cutoff"));
                 }
                 InputSystem.QueueStateEvent(_pad, new GamepadState());
             }

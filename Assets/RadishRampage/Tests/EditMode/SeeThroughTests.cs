@@ -63,6 +63,7 @@ namespace RadishRampage.Tests
         {
             Assert.AreEqual(0, Clear(Draw(land, 9f, FollowCamera.HoleRadius)), "a wall behind her");
             Assert.AreEqual(0, Clear(Draw(land, 4f, 0f)), "no hole at all");
+            Assert.IsFalse(ShowsBehind(Draw(land, 4f, 0.01f), 2.5f, 0.7f), "the rest is whole while there is one");
         }
 
         /// <summary>His dark edge is a shell that is turned inside out, so through a hole in his front only, she would stand before a black wall.</summary>
@@ -79,6 +80,27 @@ namespace RadishRampage.Tests
 
                 foreach (float across in new[] { -0.4f, 0f, 0.4f })
                     Assert.IsTrue(ShowsBehind(picture, across, 0.9f), $"{boss.name}, {across} across");
+            }
+        }
+
+        [Test]
+        public void ABossGoesInFineDotsUntilNothingOfHimIsLeft()
+        {
+            const int all = Size * Size;
+            // For practice: right after a shader has changed, the editor draws the first one without any dots.
+            DrawFaded(0.5f);
+            Assert.AreEqual(0, Clear(DrawFaded(0f)));
+            Assert.AreEqual(all / 2, Clear(DrawFaded(0.5f)), all * 0.1f);
+            Assert.AreEqual(all, Clear(DrawFaded(1f)));
+            Assert.IsFalse(FadedBy(0f).IsKeywordEnabled(FollowCamera.SeeThroughKeyword), "a whole one is quick to draw");
+
+            Texture2D DrawFaded(float gone) => Draw(FadedBy(gone), 4f, 0f);
+
+            static Material FadedBy(float gone)
+            {
+                var paint = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/RadishRampage/Art/Boss.mat"));
+                FollowCamera.Fade(paint, gone);
+                return paint;
             }
         }
 

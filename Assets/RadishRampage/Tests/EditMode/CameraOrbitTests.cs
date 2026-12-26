@@ -164,15 +164,24 @@ namespace RadishRampage.Tests
         [Test]
         public void TheCameraKnowsWhenItIsInsideABoss()
         {
-            Assert.IsTrue(Inside(new float3(5f, 1.5f, 0f)), "in his middle");
-            Assert.IsTrue(Inside(new float3(5f, 1.5f, 2.8f)), "just under his nose");
-            Assert.IsFalse(Inside(new float3(5f, 1.5f, 3.6f)), "in front of it");
-            Assert.IsFalse(Inside(new float3(6.8f, 1.5f, 0f)), "beside him");
-            Assert.IsFalse(Inside(new float3(6f, 2.9f, 2.5f)), "in a corner of the box round him, which he does not fill");
-            Assert.IsFalse(Inside(float3.zero), "far away");
+            Assert.AreEqual(1f, Inside(new float3(5f, 1.5f, 0f)), "in his middle");
+            Assert.AreEqual(1f, Inside(new float3(5f, 1.5f, 2.8f)), "just under his nose");
+            Assert.Less(Inside(new float3(5f, 1.5f, 3.6f)), 1f, "in front of it");
+            Assert.Less(Inside(new float3(6.8f, 1.5f, 0f)), 1f, "beside him");
+            Assert.Less(Inside(new float3(6f, 2.9f, 2.5f)), 1f, "in a corner of the box round him, which he does not fill");
+            Assert.AreEqual(0f, Inside(float3.zero), "far away");
+
+            // Nobody sees him go all at once.
+            float last = 0f;
+            for (float z = 6f; z > 2f; z -= 0.1f)
+            {
+                float now = Inside(new float3(5f, 1.5f, z));
+                Assert.That(now, Is.InRange(last, last + 0.15f));
+                last = now;
+            }
 
             // Half as wide as he is long, and twice as big as he was made.
-            static bool Inside(float3 eye) => CameraOrbit.IsInside(new Bounds(new Vector3(0f, 0.75f, 0f), new Vector3(1.5f, 1.5f, 3f)),
+            static float Inside(float3 eye) => CameraOrbit.Inside(new Bounds(new Vector3(0f, 0.75f, 0f), new Vector3(1.5f, 1.5f, 3f)),
                 Matrix4x4.TRS(new Vector3(5f, 0f, 0f), Quaternion.identity, Vector3.one * 2f), eye);
         }
 
