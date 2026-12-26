@@ -12,12 +12,15 @@ namespace RadishRampage
         private Friend _friend;
         private SmoothFollow _follow;
         private RabbitState _shown;
+        private RabbitSource[] _others;
 
-        public static FriendRabbit Stand(RunDriver driver, RunPlayer player)
+        /// <param name="others">The bunnies who stand there already. She keeps out of them.</param>
+        public static FriendRabbit Stand(RunDriver driver, RunPlayer player, RabbitSource[] others)
         {
             var rabbit = new GameObject($"Friend {player.Index}").AddComponent<FriendRabbit>();
             rabbit._driver = driver;
             rabbit._player = player;
+            rabbit._others = others;
             rabbit._friend = driver.Party.Friends[player.Index];
             rabbit._shown = player.Radish;
             rabbit._follow = new SmoothFollow(player.Radish);
@@ -46,7 +49,13 @@ namespace RadishRampage
                 gameObject.SetActive(false);
                 return;
             }
-            if (DeltaTime > 0f) _follow.Step(_player.Radish, _driver.Run.Map.Ground, DeltaTime);
+            if (DeltaTime > 0f)
+            {
+                _follow.Step(_player.Radish, _driver.Run.Map.Ground, DeltaTime);
+                // Whoever has flopped stays where she lies.
+                foreach (RabbitSource other in _others)
+                    if (other.gameObject.activeSelf && other.DigDepth == 0f && DigDepth == 0f && !IsFlopped) _follow.KeepOff(_player.Radish, other.State, _driver.Run.Map.Ground, DeltaTime);
+            }
             _shown = _player.Radish;
             _shown.Position = _follow.Position;
             _shown.Velocity = _follow.Velocity;

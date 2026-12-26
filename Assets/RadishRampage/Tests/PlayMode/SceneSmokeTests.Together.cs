@@ -154,6 +154,14 @@ namespace RadishRampage.Tests
             Assert.Less(math.distance(friend.State.Position, driver.Run.Players[1].Radish.Position), 1.5f);
             Assert.AreEqual(1, root.Q("friends").childCount);
 
+            // Two bunnies in one place are seen side by side.
+            for (int i = 0; i < 20; i++)
+            {
+                Put(driver, driver.Run.Players[1].Radish.Position.xz);
+                yield return null;
+            }
+            Assert.GreaterOrEqual(math.distance(friend.State.Position.xz, driver.State.Position.xz), SmoothFollow.Elbows - 0.02f);
+
             // A pause over there is a wait over here.
             other.Party.Pause(true);
             yield return Until(() => IsShown(root.Q("waiting")), "the wait is shown");
@@ -337,6 +345,17 @@ namespace RadishRampage.Tests
             Flop(driver.Run.Players[1]);
             yield return Until(() => banner.text == $"{driver.Content.Bunnies[1].Title} flopped! Stand close to help", "everybody is told");
             yield return Until(() => others[1].Party.Run.Players[1].IsDown, "on the other phones too");
+
+            // Whoever comes to help does not push her along the ground.
+            FriendRabbit lying = Object.FindObjectsByType<FriendRabbit>(FindObjectsInactive.Exclude).Single(friend => friend.Bunny == 1);
+            for (int i = 0; i < 20; i++)
+            {
+                Put(driver, driver.Run.Players[1].Radish.Position.xz);
+                yield return null;
+            }
+            Assert.IsTrue(driver.Run.Players[1].IsDown);
+            Assert.Less(math.distance(lying.State.Position.xz, driver.Run.Players[1].Radish.Position.xz), 0.1f);
+
             Flop(driver.Run.Me);
             yield return Until(() => driver.IsFlopped, "now her own bunny too");
             yield return Until(() => banner.text.StartsWith("You flopped!"), "she is told what to do");

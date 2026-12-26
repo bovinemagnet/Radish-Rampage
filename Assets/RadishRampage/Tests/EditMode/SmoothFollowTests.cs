@@ -82,6 +82,83 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void AFriendWhoRunsStraightThroughYouIsSeenGoingRoundYou()
+        {
+            var you = new RabbitState { Grounded = true, Position = new float3(0f, _hill.Height(float2.zero), 0f) };
+            RabbitState friend = Running(-5f);
+            var follow = new SmoothFollow(friend);
+            float nearest = float.MaxValue, fastest = 0f, slowest = float.MaxValue;
+            float3 last = follow.Position;
+            for (int step = 1; step <= 120; step++)
+            {
+                friend = Running(-5f + 7f * step * Dt);
+                follow.Step(friend, _hill, Dt);
+                follow.KeepOff(friend, you, _hill, Dt);
+                nearest = math.min(nearest, math.distance(follow.Position.xz, you.Position.xz));
+                float speed = math.distance(follow.Position.xz, last.xz) / Dt;
+                (fastest, slowest) = (math.max(fastest, speed), math.min(slowest, speed));
+                Assert.AreEqual(_hill.Height(follow.Position.xz), follow.Position.y, 1e-3f, "her feet stay on the hill");
+                last = follow.Position;
+            }
+            TestContext.WriteLine($"nearest {nearest:0.00} m, {slowest:0.0} to {fastest:0.0} m/s");
+            Assert.AreEqual(SmoothFollow.Elbows, nearest, 1e-3f);
+            Assert.Greater(slowest, 6f, "she does not wait there");
+            Assert.Less(fastest, 11f, "and does not have to catch up in a rush");
+            Assert.Less(math.distance(follow.Position.xz, friend.Position.xz), 0.1f, "and then she is where she really is");
+
+            // Very nearly at the middle of the other bunny, as nobody ever aims exactly.
+            RabbitState Running(float x) => new RabbitState { Grounded = true, Velocity = new float3(7f, 0f, 0f), Position = new float3(x, _hill.Height(new float2(x, 0.03f)), 0.03f) };
+        }
+
+        [Test]
+        public void AFriendWhoIsRunIntoHopsAsideAndComesBack()
+        {
+            var friend = new RabbitState { Grounded = true, Position = new float3(0f, _hill.Height(float2.zero), 0f) };
+            var follow = new SmoothFollow(friend);
+            float quickest = 0f;
+            for (int step = 0; step <= 120; step++)
+            {
+                float x = -5f + 7f * step * Dt;
+                var you = new RabbitState { Grounded = true, Velocity = new float3(7f, 0f, 0f), Position = new float3(x, _hill.Height(new float2(x, 0.03f)), 0.03f) };
+                follow.Step(friend, _hill, Dt);
+                follow.KeepOff(friend, you, _hill, Dt);
+                Assert.GreaterOrEqual(math.distance(follow.Position.xz, you.Position.xz), SmoothFollow.Elbows - 1e-3f);
+                quickest = math.max(quickest, math.length(follow.Velocity.xz));
+            }
+            Assert.Greater(quickest, 2f, "she moves her legs");
+            Assert.Less(math.distance(follow.Position.xz, friend.Position.xz), 0.1f);
+        }
+
+        [Test]
+        public void AFriendWhoComesUpWhereYouStandGlidesOutAndThenStands()
+        {
+            var both = new RabbitState { Grounded = true, Position = new float3(0f, _hill.Height(float2.zero), 0f) };
+            var follow = new SmoothFollow(both);
+            for (int step = 0; step < 60; step++)
+            {
+                float3 last = follow.Position;
+                follow.Step(both, _hill, Dt);
+                follow.KeepOff(both, both, _hill, Dt);
+                Assert.Less(math.distance(follow.Position.xz, last.xz) / Dt, 8f);
+            }
+            Assert.AreEqual(SmoothFollow.Elbows, math.distance(follow.Position.xz, both.Position.xz), 1e-3f);
+            Assert.Less(math.length(follow.Velocity.xz), 0.1f);
+        }
+
+        [Test]
+        public void AFriendWhoIsOverYourHeadIsNotPushedAside()
+        {
+            var you = new RabbitState { Grounded = true, Position = new float3(0f, _hill.Height(float2.zero), 0f) };
+            RabbitState friend = you;
+            friend.Grounded = false;
+            friend.Position.y += 3f;
+            var follow = new SmoothFollow(friend);
+            for (int step = 0; step < 30; step++) follow.Step(friend, _hill, Dt);
+            follow.KeepOff(friend, you, _hill, Dt);
+            Assert.Less(math.distance(follow.Position.xz, you.Position.xz), 1e-3f);
+        }
+
+        [Test]
         public void WhoeverPopsUpElsewhereDoesNotSlideThere()
         {
             var follow = new SmoothFollow(At(0));

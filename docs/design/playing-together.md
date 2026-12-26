@@ -31,6 +31,8 @@ Between two of those words a friend's phone plays on by itself. Words on a home 
 - A vegetable that turns out to be somewhere else is still drawn where it was, and slips over in about a fifth of a second.
 - The other bunnies are pulled along behind what they really did, as if by a soft spring.
 
+Bunnies can run through each other, as pushing would let one shove another into the crowd. It is not seen: on each phone a friend who comes nearer than a metre is drawn going round, at the speed at which the two pass, and whoever comes up out of a tunnel in the same place glides aside. A bunny who has flopped stays where she lies. The rules never hear of it, so each phone may show her on another side.
+
 | | Good | Bad |
 | --- | --- | --- |
 | **One phone decides** (chosen) | One set of rules, and the phones can never disagree | Everybody's bunny would move a moment late, so each phone also moves its own at once and is put right when the host answers |

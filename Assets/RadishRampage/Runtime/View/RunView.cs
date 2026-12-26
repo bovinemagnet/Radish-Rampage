@@ -122,9 +122,14 @@ namespace RadishRampage
                     Destroy(gone.Ring.gameObject);
                 }
             _shownRun = _driver.Run;
-            _bunnies = _shownRun.Players.Select(player => player == _shownRun.Me
-                ? new Bunny { Player = player, Ring = _moveRing }
-                : new Bunny { Player = player, Ring = Instantiate(_moveRing), Friend = FriendRabbit.Stand(_driver, player) }).ToArray();
+            var here = new List<RabbitSource> { _driver };
+            _bunnies = _shownRun.Players.Select(player =>
+            {
+                if (player == _shownRun.Me) return new Bunny { Player = player, Ring = _moveRing };
+                FriendRabbit friend = FriendRabbit.Stand(_driver, player, here.ToArray());
+                here.Add(friend);
+                return new Bunny { Player = player, Ring = Instantiate(_moveRing), Friend = friend };
+            }).ToArray();
             foreach (Bunny bunny in _bunnies) bunny.Body = (bunny.IsMine ? _driver : (RabbitSource)bunny.Friend).GetComponent<RabbitView>();
         }
 
