@@ -128,7 +128,11 @@ namespace RadishRampage.EditorTools
                     (index, cover) => paint[index] = Color.Lerp(paint[index], scrap, cover * 0.6f));
             }
             Texture2D compost = GardenArt.Draw("Compost", size, size, (x, y) => paint[y * size + x], false, TextureWrapMode.Repeat);
-            return Land("Compost", m => Ground(m, compost, 0.22f, Hex(0x96705E), new Color(0.56f, 0.50f, 0.68f)));
+            return Land("Compost", m =>
+            {
+                Ground(m, compost, 0.22f, Hex(0x96705E), new Color(0.56f, 0.50f, 0.68f));
+                m.SetColor("_Cap", Dry(0xAFA3AC, 0.45f));
+            });
         }
 
         private static void Ground(Material m, Texture2D picture, float detail, Color worn, Color deep)
@@ -268,7 +272,19 @@ namespace RadishRampage.EditorTools
                 m.SetFloat("_DetailStrength", 0.2f);
                 m.SetColor("_Worn", Hex(0xC79A62));
                 m.SetColor("_Deep", new Color(0.50f, 0.58f, 0.66f));
+                m.SetColor("_Cap", Dry(0xD2C884, 0.5f));
             });
+        }
+
+        /// <summary>
+        /// What grows on top of a rock has dried in the sun. In the colour of the ground, seen from above, the top and
+        /// the ground at its foot would be one flat field.
+        /// </summary>
+        private static Color Dry(int colour, float strength)
+        {
+            Color dry = Hex(colour);
+            dry.a = strength;
+            return dry;
         }
 
         /// <summary>Short strokes every way, light and dark, which only show close up. Mid grey changes nothing.</summary>

@@ -36,6 +36,7 @@ These are the Allotment's. Every map has its own, under *Look* in its file. `Lan
 ## The land
 
 - **Cliffs are cut in faces**, by `LandMesh`, with grass hanging over the top edge. Only what is drawn changed: Radish and the vegetables still walk on the same heights, so a seed gives the same garden as before.
+- **What grows on top of a rock has dried in the sun.** Seen from above in the colour of the lawn, the top and the ground at its foot were one flat field. The Greenhouse has coping stones there, in a colour of their own.
 - **Nothing meets in a straight line.** The ground creeps up the foot of a cliff with a ragged edge, and a bank that runs out on the side of a hill fades into it. In the Greenhouse, soil lies in heaps on the paving, and the walls have a stone cap.
 - **Things stand on the ground, not over it.** The land is a little darker round every rock, flower and chest.
 - **A bank is only drawn as a cliff if she cannot walk up it.** So a wall never looks like a slope, nor a slope like a wall.
