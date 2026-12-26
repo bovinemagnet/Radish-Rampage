@@ -656,16 +656,19 @@
 
 .hud-left {
     width: 360px;
+    flex-shrink: 0;
     align-items: flex-start;
 }
 
 .hud-middle {
     flex-grow: 1;
+    flex-basis: 0;
     align-items: center;
 }
 
 .hud-right {
     width: 360px;
+    flex-shrink: 0;
     align-items: flex-end;
 }
 
@@ -813,6 +816,9 @@
     -unity-text-outline-width: 3px;
     -unity-text-outline-color: rgb(60, 40, 30);
     margin-top: 26px;
+    align-self: stretch;
+    white-space: normal;
+    -unity-text-align: upper-center;
     opacity: 0;
     transition-property: opacity;
     transition-duration: 0.3s;

@@ -825,6 +825,47 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheLongestTipIsInTheMiddleOfEveryPhoneAndOnTopOfNothing()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var document = Object.FindAnyObjectByType<UIDocument>();
+            VisualElement root = document.rootVisualElement;
+            var banner = root.Q<Label>("banner");
+            driver.Play(Run.FullLength);
+            yield return null;
+            // As many things as she can carry.
+            for (int i = 0; i < 2 * Loadout.SlotsPerKind; i++)
+            {
+                var icon = new VisualElement();
+                icon.AddToClassList("item");
+                root.Q("items").Add(icon);
+            }
+            string tip = driver.Content.Maps.SelectMany(map => map.Bosses).Select(boss => boss.Hello).OrderByDescending(words => words.Length).First();
+            // With time standing still the game has no tips of its own.
+            Time.timeScale = 0f;
+            yield return null;
+            banner.text = tip;
+            var wrong = new List<string>();
+            foreach (Vector2Int phone in Phones)
+            {
+                var screen = new RenderTexture(phone.x, phone.y, 0);
+                document.panelSettings.targetTexture = screen;
+                for (int frame = 0; frame < 3; frame++) yield return null;
+                Rect words = banner.worldBound, all = root.worldBound;
+                if (Mathf.Abs(words.center.x - all.center.x) > 2f) wrong.Add($"{phone}: {words.center.x - all.center.x:0} to the side");
+                Vector2 needs = banner.MeasureTextSize(tip, words.width + 3f, VisualElement.MeasureMode.AtMost, 0f, VisualElement.MeasureMode.Undefined);
+                if (needs.x > words.width + 1f || needs.y > words.height + 1f) wrong.Add($"{phone}: needs {needs} and has {words.size}");
+                foreach (string side in new[] { "hud-left", "hud-right" })
+                    if (root.Q(className: side).worldBound is var column && column.xMin < words.xMax - 1f && words.xMin < column.xMax - 1f) wrong.Add($"{phone}: runs into {side}");
+                document.panelSettings.targetTexture = null;
+                Object.Destroy(screen);
+            }
+            Time.timeScale = 1f;
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        [UnityTest]
         public IEnumerator EveryCardHasRoomForItsWords()
         {
             yield return Load("Run");
