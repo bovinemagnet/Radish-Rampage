@@ -375,6 +375,31 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void TwoWordsAtNearlyTheSameTimeDoNotFlingTheBossAway()
+        {
+            using var pair = new Pair(_content, 3, 0, 1, Run.QuickHopLength);
+            Autopilot.FillLoadout(pair.Host.Loadout, _content, "Bee Escort", "Runaway Mower", "Garden Gnome");
+            for (int i = 0; i < 400f / RunBot.Dt && pair.Friend.Boss == null; i++) pair.Step();
+            for (int i = 0; i < 20 || pair.Host.Phase == RunPhase.Choosing; i++) pair.Step();
+            Assert.IsNotNull(pair.Friend.Boss);
+            byte[] first = Pair.Tell(pair.Host, new RunNews(2));
+            float2 stood = pair.Host.Boss.Position;
+            for (int i = 0; i < 60 && math.distance(stood, pair.Host.Boss.Position) < 0.3f; i++) pair.Host.Step(default, RunBot.Dt);
+            Assert.Greater(math.distance(stood, pair.Host.Boss.Position), 0.2f, "it has walked");
+            byte[] second = Pair.Tell(pair.Host, new RunNews(2));
+            // A message begins with the clock.
+            BitConverter.GetBytes(BitConverter.ToSingle(first, 0) + 1e-4f).CopyTo(second, 0);
+
+            foreach (byte[] word in new[] { first, second })
+            {
+                using var from = new BinaryReader(new MemoryStream(word));
+                Assert.IsTrue(pair.Friend.Hear(from));
+            }
+            pair.Friend.Step(default, RunBot.Dt);
+            Assert.Less(math.distance(pair.Friend.Boss.Position, pair.Host.Boss.Position), 3f);
+        }
+
+        [Test]
         public void AWholeRunTogetherOverASlowNetwork([Values(1, 2)] int seed)
         {
             // A fifth of a second there and back, and 15 messages a second.

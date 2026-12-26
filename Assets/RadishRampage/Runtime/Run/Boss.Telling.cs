@@ -8,6 +8,8 @@ namespace RadishRampage
     {
         // A boss that is further off than this has not walked there.
         private const float Nudged = 4f;
+        // Words come further apart than this. A message that says otherwise would make a boss walk faster than sound.
+        private const float ShortestGap = 1f / 30f;
 
         private float2 _heardAt;
         private float2 _drift;
@@ -34,7 +36,7 @@ namespace RadishRampage
             float2 place = from.ReadPair();
             Wire.MustBeIn(place, halfSize);
             bool walked = math.distance(place, _heardAt) < Nudged;
-            _drift = walked && clock > _heardOf ? (place - _heardAt) / (clock - _heardOf) : float2.zero;
+            _drift = walked ? (place - _heardAt) / math.max(clock - _heardOf, ShortestGap) : float2.zero;
             _heardAt = place;
             _heardOf = clock;
             Position = math.distance(place, Position) < Nudged ? math.lerp(Position, place, 0.5f) : place;
