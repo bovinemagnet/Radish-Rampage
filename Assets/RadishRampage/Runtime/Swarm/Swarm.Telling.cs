@@ -24,6 +24,7 @@ namespace RadishRampage
             public byte Kind;
             public float2 Place;
             public float Turned;
+            public float Heading;
         }
 
         internal void Tell(BinaryWriter to, float halfSize)
@@ -51,7 +52,7 @@ namespace RadishRampage
         {
             _shown ??= new Shown[Capacity];
             Array.Clear(_shown, 0, Capacity);
-            for (int i = 0; i < Count; i++) _shown[_names[i]] = new Shown { IsThere = true, Kind = _kinds[i], Place = _positions[i] + _slips[i], Turned = _moodLeft[i] };
+            for (int i = 0; i < Count; i++) _shown[_names[i]] = new Shown { IsThere = true, Kind = _kinds[i], Place = _positions[i] + _slips[i], Turned = _moodLeft[i], Heading = _headings[i] };
 
             int count = from.ReadUInt16();
             // Arrays like these are not checked in a real game, so this is.
@@ -68,6 +69,7 @@ namespace RadishRampage
                 bool same = shown.IsThere && shown.Kind == kind && math.distance(shown.Place, place) < Nudged;
                 _positions[i] = place;
                 _slips[i] = same ? shown.Place - place : float2.zero;
+                _headings[i] = same ? shown.Heading : float.NaN;
                 _names[i] = name;
                 _kinds[i] = (byte)kind;
                 _moods[i] = (EnemyMood)(about >> MoodShift);

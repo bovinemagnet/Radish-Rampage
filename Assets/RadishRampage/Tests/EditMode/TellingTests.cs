@@ -218,6 +218,39 @@ namespace RadishRampage.Tests
             ground.Dispose();
         }
 
+        /// <summary>The host's crowd comes in another order whenever one is splatted, and each keeps the way it was looking.</summary>
+        [Test]
+        public void AVegetableDoesNotLookTheOtherWayOnAFriendsPhoneWhenAnotherIsSplatted()
+        {
+            using var pair = new Pair(_content, 3, 1, 2, wobble: 2);
+            var last = new Dictionary<int, (float2 place, float2 left)>();
+            int looked = 0, flipped = 0;
+            for (int i = 0; i < 60f / RunBot.Dt; i++)
+            {
+                pair.Step();
+                if (!pair.FriendStepped) continue;
+                Swarm swarm = pair.Friend.Swarm;
+                var now = new Dictionary<int, (float2, float2)>();
+                for (int v = 0; v < swarm.Count; v++)
+                {
+                    // Its left stays its left when it rolls head over heels.
+                    float2 place = ((float3)swarm.Poses[v].GetPosition()).xz, left = math.normalizesafe(((float4x4)swarm.Poses[v]).c0.xz);
+                    int name = swarm.Names[v];
+                    if (last.TryGetValue(name, out (float2 place, float2 left) before) && math.distance(before.place, place) < 1f)
+                    {
+                        looked++;
+                        // Nobody turns further than this in one step.
+                        if (math.dot(before.left, left) < math.cos(0.8f)) flipped++;
+                    }
+                    now[name] = (place, left);
+                }
+                last = now;
+            }
+            TestContext.WriteLine($"{flipped} of {looked}");
+            Assert.Greater(looked, 10000);
+            Assert.AreEqual(0, flipped);
+        }
+
         [Test]
         public void WhatTheHostThrowsFliesEvenlyOnAFriendsPhone()
         {
