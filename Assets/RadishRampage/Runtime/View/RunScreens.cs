@@ -136,7 +136,7 @@ namespace RadishRampage
             OnClick("offer-done", () => _opened = null);
             OnClick("title-family", () => _opened = _family);
             OnClick("seed-back", () => _opened = null);
-            new FamilySeedScreen(_family, _driver.PlayFamily);
+            new FamilySeedScreen(_family, words => _driver.PlayFamily(FamilySeed.From(words)));
             _together = new TogetherScreen(_root, _driver, _heart, page => _opened = page);
         }
 
@@ -145,6 +145,7 @@ namespace RadishRampage
         {
             bool open = _opened != null;
             _opened = null;
+            _together.HangUp();
             return open;
         }
 

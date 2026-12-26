@@ -93,11 +93,12 @@ namespace RadishRampage.Tests
         private static OtherPhone Knock(RunDriver driver, Friend me)
         {
             VisualElement words = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q("lobby-key");
-            ulong key = FamilySeed.From(words.Query<Label>().ToList().Select(label => Array.IndexOf(FamilySeed.Words, label.text)).ToArray());
-            using var call = LocalNetwork.Call(new[] { IPAddress.Loopback }, 5f);
+            ulong key = GameKey.From(words.Query<Label>().ToList().Select(label => Array.IndexOf(FamilySeed.Words, label.text)).ToArray());
+            Func<ICall> callAgain = GameKey.IsFar(key) ? () => OurRelay.Address.Call(GameKey.RoomOf(key), 60f) : CallHere;
+            using ICall call = callAgain();
             ILink link = null;
             Assert.IsTrue(System.Threading.SpinWait.SpinUntil(() => call.TryTake(out link), 5000));
-            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link, key, CallHere));
+            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link, key, callAgain));
         }
 
         [UnityTest]
@@ -397,6 +398,199 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator WithoutARelayTheInternetIsNotMentioned()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            // Somebody may have had another version before.
+            driver.Settings.FarFriends = true;
+            yield return Submit("title-grown-ups");
+            yield return DoTheSum(root);
+            Assert.IsTrue(IsShown(root.Q("offer")));
+            Assert.IsFalse(IsShown(root.Q("grown-ups-far")) || IsShown(root.Q("far")));
+            yield return Submit("offer-done");
+            yield return Submit("title-together");
+            Assert.IsFalse(IsShown(root.Q("together-far")));
+            StringAssert.DoesNotContain("internet", root.Q<Label>("together-hint").text);
+            yield return Submit("together-join");
+            StringAssert.DoesNotContain("six", root.Q<Label>("join-hint").text);
+            for (int i = 0; i < 6; i++) yield return Tap(root.Q("join"), FamilySeed.Words[i]);
+            Assert.AreEqual(4, root.Q("join").Q("seed-slots").Query<Label>().ToList().Count(IsShown));
+            Assert.IsTrue(root.Q("join").Q<Button>("seed-play").enabledSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator AGrownUpDecidesAboutTheInternet()
+        {
+            OurRelay.Address = new Relay("127.0.0.1", 1);
+            yield return Load("Run");
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var far = root.Q<Button>("far-friends");
+
+            // A friend with six words is told what to do.
+            yield return Submit("title-together");
+            Assert.IsFalse(IsShown(root.Q("together-far")));
+            StringAssert.Contains("grown-up", root.Q<Label>("together-hint").text);
+            yield return Submit("together-join");
+            yield return Tap(root.Q("join"), "Join");
+            Assert.IsNull(CallOf(), "not without any words");
+            for (int i = 0; i < 6; i++)
+            {
+                Assert.AreEqual(i > 4 ? 6 : 4, root.Q("join").Q("seed-slots").Query<Label>().ToList().Count(IsShown), "only those who need six see six");
+                Assert.AreEqual(i == 4, root.Q("join").Q<Button>("seed-play").enabledSelf, $"{i} words");
+                yield return Tap(root.Q("join"), FamilySeed.Words[i]);
+            }
+            yield return Tap(root.Q("join"), "Join");
+            StringAssert.Contains("grown-up", root.Q<Label>("join-hint").text);
+            Assert.IsNull(CallOf(), "nobody is called");
+            yield return Tap(root.Q("join"), "Back");
+            yield return Submit("together-back");
+
+            yield return Submit("title-grown-ups");
+            Assert.IsFalse(IsShown(far) || IsShown(root.Q("grown-ups-far")), "only behind the sum");
+            yield return DoTheSum(root);
+            yield return Submit("grown-ups-far");
+            Assert.IsTrue(IsShown(far));
+            StringAssert.EndsWith("Off", far.text);
+            StringAssert.Contains("127.0.0.1", root.Q<Label>("far-line").text, "it says who is in between");
+            yield return Submit("far-friends");
+            StringAssert.EndsWith("On", far.text);
+            Assert.IsTrue(Settings.Load().FarFriends);
+            yield return Submit("far-back");
+            yield return Submit("offer-done");
+            yield return Submit("title-together");
+            Assert.IsTrue(IsShown(root.Q("together-far")));
+            StringAssert.Contains("internet", root.Q<Label>("together-hint").text);
+
+            // There is nothing at this address.
+            yield return Submit("together-far");
+            yield return Until(() => root.Q<Label>("together-hint").text.Contains("online"), "the host is told");
+            Assert.IsTrue(IsShown(root.Q("together")));
+            yield return Submit("together-join");
+            yield return Tap(root.Q("join"), "Join");
+            Assert.IsNotNull(CallOf());
+            yield return Until(() => root.Q<Label>("join-hint").text.StartsWith("Nobody answered"), "and so is the friend", 20f);
+            StringAssert.DoesNotContain("Wi-Fi", root.Q<Label>("join-hint").text);
+
+            object CallOf()
+            {
+                const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+                object screen = typeof(RunScreens).GetField("_together", hidden).GetValue(Object.FindAnyObjectByType<RunScreens>());
+                return screen.GetType().GetField("_call", hidden).GetValue(screen);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheBackButtonHangsUp()
+        {
+            // A relay that is slow to answer.
+            var relay = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+            relay.Start();
+            OurRelay.Address = new Relay("127.0.0.1", ((IPEndPoint)relay.LocalEndpoint).Port);
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Settings.FarFriends = true;
+
+            yield return Submit("title-together");
+            yield return Submit("together-far");
+            yield return Until(() => relay.Pending(), "the relay is asked for a room");
+            yield return Press(GamepadButton.Start);
+            Assert.IsTrue(IsShown(root.Q("title")));
+            yield return Answer();
+            Assert.IsFalse(driver.InLobby, "no garden opens behind her back");
+            Assert.IsTrue(IsShown(root.Q("title")));
+
+            yield return Submit("title-together");
+            yield return Submit("together-join");
+            for (int i = 0; i < 6; i++) yield return Tap(root.Q("join"), FamilySeed.Words[i]);
+            yield return Tap(root.Q("join"), "Join");
+            yield return Until(() => relay.Pending(), "the relay is asked for a friend");
+            yield return Press(GamepadButton.Start);
+            yield return Answer();
+            Assert.IsNull(driver.Party, "nor is she taken to one");
+            Assert.IsTrue(IsShown(root.Q("title")));
+            relay.Stop();
+
+            IEnumerator Answer()
+            {
+                using System.Net.Sockets.Socket line = relay.AcceptSocket();
+                line.Send(System.Text.Encoding.ASCII.GetBytes("OK\n"));
+                yield return new WaitForSeconds(1f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AGardenIsOpenToAFriendFarAway()
+        {
+            using var relay = new RealRelay();
+            OurRelay.Address = relay.Address;
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Settings.FarFriends = true;
+            yield return Submit("title-together");
+            yield return Submit("together-far");
+            yield return Until(() => driver.InLobby, "the relay has a room");
+            yield return null;
+            Assert.IsTrue(IsShown(root.Q("lobby")));
+            Assert.AreEqual(6, root.Q("lobby-key").childCount);
+            StringAssert.Contains("six words", root.Q<Label>("lobby-hint").text);
+
+            OtherPhone other = Knock(driver, new Friend { Bunny = 2, Hat = Friend.NoHat });
+            yield return Until(() => driver.Party.Friends.Count == 2, "the friend comes in");
+            new GameObject("Thumb").AddComponent<QuickThumb>().Driver = driver;
+            yield return null;
+            yield return Submit("lobby-start");
+            yield return Until(() => driver.Moving && other.Party.IsMoving, "both are off");
+            yield return new WaitForSeconds(3f);
+            Assert.Less(math.distance(Object.FindAnyObjectByType<FriendRabbit>().State.Position, driver.Run.Players[1].Radish.Position), 1.5f);
+
+            // Every line breaks at once.
+            relay.Restart();
+            yield return Until(() => IsShown(root.Q("waiting")), "the wait is shown");
+            StringAssert.Contains("internet", root.Q<Label>("waiting-line").text);
+            yield return Until(() => driver.Moving && other.Party.IsMoving, "they have found each other again", 15f);
+            Assert.IsFalse(driver.Run.Players[1].HasLeft);
+            Object.Destroy(other.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator SixWordsLeadToAGardenFarAway()
+        {
+            using var relay = new RealRelay();
+            OurRelay.Address = relay.Address;
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Settings.FarFriends = true;
+            var door = new RelayDoor(relay.Address, () => 321);
+            yield return Until(() => door.HasRoom, "the relay has a room");
+            ulong key = GameKey.ForRoom(door.Room, 4567);
+            var host = new HostParty(driver.Content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, door, key);
+            OtherPhone other = OtherPhone.With(host);
+
+            yield return Submit("title-together");
+            yield return Submit("together-join");
+            foreach (string word in GameKey.Say(key).Split(' ')) yield return Tap(root.Q("join"), word);
+            yield return Tap(root.Q("join"), "Join");
+            yield return Until(() => driver.Party is GuestParty && driver.Party.Friends.Count == 2, "she is in");
+            host.Start(5, Run.QuickHopLength, driver.Content.Map, Burrow.FreeItems(driver.Content));
+            yield return Until(() => driver.Moving, "off they go");
+
+            // The host's phone is gone for good, and nobody has said goodbye.
+            other.IsStuck = true;
+            relay.Dispose();
+            yield return Until(() => IsShown(root.Q("waiting")), "the wait is shown");
+            StringAssert.Contains("internet", root.Q<Label>("waiting-line").text);
+            typeof(Party).GetProperty(nameof(Party.End)).SetValue(driver.Party, PartyEnd.LostTouch);
+            yield return Until(() => IsShown(root.Q("parted")), "she is on her own");
+            StringAssert.DoesNotContain("Wi-Fi", root.Q<Label>("parted-line").text);
+            Object.Destroy(other.gameObject);
+        }
+
+        [UnityTest]
         public IEnumerator EveryPageForFriendsFitsEveryPhone()
         {
             NeedsANetwork();
@@ -426,6 +620,28 @@ namespace RadishRampage.Tests
             yield return null;
             yield return OnEveryPhone("parted", "parted-done", wrong);
             foreach (OtherPhone other in others) Object.Destroy(other.gameObject);
+
+            // Over the internet there are more buttons and more words.
+            using var relay = new RealRelay();
+            OurRelay.Address = relay.Address;
+            yield return Submit("parted-done");
+            yield return Submit("title-together");
+            yield return OnEveryPhone("together", "together-hint", wrong);
+            driver.Settings.FarFriends = true;
+            yield return Submit("together-back");
+            yield return Submit("title-together");
+            yield return OnEveryPhone("together", "together-far", wrong);
+            yield return Submit("together-join");
+            string longest = FamilySeed.Words.OrderByDescending(word => word.Length).First();
+            for (int i = 0; i < 6; i++) yield return Tap(root.Q("join"), longest);
+            yield return OnEveryPhone("join", "seed-play", wrong);
+            yield return Tap(root.Q("join"), "Back");
+            yield return Submit("together-far");
+            yield return Until(() => driver.InLobby, "the relay has a room");
+            foreach (Label word in root.Q("lobby-key").Query<Label>().ToList()) word.text = longest;
+            yield return OnEveryPhone("lobby", "lobby-map", wrong);
+            driver.GoToTitle();
+            yield return null;
             Assert.IsEmpty(wrong, string.Join("\n", wrong));
         }
 

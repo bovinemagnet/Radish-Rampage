@@ -5,6 +5,7 @@
         "RadishRampage.Rules",
         "RadishRampage.Runtime",
         "RadishRampage.Editor",
+        "RadishRampage.Tests.PlayMode",
         "Unity.Collections",
         "Unity.Mathematics",
         "Unity.InputSystem",

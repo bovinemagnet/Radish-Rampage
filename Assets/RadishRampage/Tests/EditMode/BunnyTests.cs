@@ -112,6 +112,9 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(11.3f, Settings.Load().CameraDistance, 1e-3f);
                 new Settings { MusicPercent = 35 }.Save();
                 Assert.AreEqual((100, 35), (Settings.Load().VolumePercent, Settings.Load().MusicPercent));
+                Assert.IsFalse(Settings.Load().FarFriends, "a grown-up has to switch it on");
+                new Settings { FarFriends = true }.Save();
+                Assert.IsTrue(Settings.Load().FarFriends);
 
                 // From before there were bunnies to choose from.
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, (byte)Assists.ExtraHearts });
@@ -120,7 +123,7 @@ namespace RadishRampage.Tests
                 // And from before there were any other settings.
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, 0, 1 });
                 Assert.AreEqual((1, 100, 100), (Settings.Load().Bunny, Settings.Load().ButtonPercent, Settings.Load().VolumePercent));
-                Assert.AreEqual((CameraOrbit.Usual, 100), (Settings.Load().CameraDistance, Settings.Load().MusicPercent));
+                Assert.AreEqual((CameraOrbit.Usual, 100, false), (Settings.Load().CameraDistance, Settings.Load().MusicPercent, Settings.Load().FarFriends));
             }
             finally
             {

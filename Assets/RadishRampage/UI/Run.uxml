@@ -154,8 +154,9 @@
     <ui:VisualElement name="together" class="layer overlay hidden">
         <ui:Label class="heading" text="Play together" />
         <ui:Label name="together-hint" class="hint" />
-        <ui:VisualElement class="button-row">
+        <ui:VisualElement class="button-row two-rows">
             <ui:Button name="together-host" class="big-button" text="Open my garden" />
+            <ui:Button name="together-far" class="big-button" text="Open it far and wide" />
             <ui:Button name="together-join" class="big-button" text="Join a friend" />
             <ui:Button name="together-back" class="big-button quiet-button short-button" text="Back" />
         </ui:VisualElement>
@@ -228,6 +229,17 @@
                 <ui:Button name="offer-done" class="big-button quiet-button short-button" text="Done" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="far" class="page">
+            <ui:Label class="heading" text="Friends far away" />
+            <ui:Label class="hint offer-terms" text="With this on, a friend in another home can join a garden on this phone, and this phone can join theirs. Whoever joins needs the six words on the other screen, and those are new every time." />
+            <ui:Label name="far-line" class="hint offer-terms" />
+            <ui:Label class="hint offer-terms" text="Nobody can talk or write to anybody. They only see each other's bunnies." />
+            <ui:VisualElement class="button-row">
+                <ui:Button name="far-friends" class="big-button" />
+                <ui:Button name="far-back" class="big-button quiet-button short-button" text="Back" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Button name="grown-ups-far" class="big-button quiet-button corner-button" text="Friends far away" />
     </ui:VisualElement>
 
     <ui:VisualElement name="won" class="layer overlay hidden">

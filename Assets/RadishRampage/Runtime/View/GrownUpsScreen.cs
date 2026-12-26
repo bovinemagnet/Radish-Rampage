@@ -6,15 +6,15 @@ using UnityEngine.UIElements;
 namespace RadishRampage
 {
     /// <summary>
-    /// The one place where anything is sold. A sum comes first, every time. No other screen may mention the
-    /// full game, and there is no way here from a run or its end.
+    /// The one place where anything is sold, and where friends are let in over the internet. A sum comes first, every
+    /// time. No other screen may mention the full game, and there is no way here from a run or its end.
     /// </summary>
     internal sealed class GrownUpsScreen
     {
         private readonly RunDriver _driver;
-        private readonly VisualElement _gate, _offer;
-        private readonly Label _question, _typed, _gateHint, _offerTitle, _answer;
-        private readonly Button _buy, _restore;
+        private readonly VisualElement _gate, _offer, _farPage;
+        private readonly Label _question, _typed, _gateHint, _offerTitle, _answer, _farLine;
+        private readonly Button _buy, _restore, _far, _toFar;
         private GrownUpCheck _check;
 
         public GrownUpsScreen(VisualElement root, RunDriver driver)
@@ -55,6 +55,18 @@ namespace RadishRampage
                 icons.Add(picture);
             }
 
+            _farPage = root.Q("far");
+            _farLine = root.Q<Label>("far-line");
+            _toFar = root.Q<Button>("grown-ups-far");
+            _toFar.clicked += () => Turn(_farPage);
+            root.Q<Button>("far-back").clicked += () => Turn(_offer);
+            _far = root.Q<Button>("far-friends");
+            _far.clicked += () =>
+            {
+                _driver.Settings.FarFriends = !_driver.Settings.FarFriends;
+                _driver.KeepSettings();
+                ShowFar();
+            };
             _buy.clicked += () => Ask(_driver.Shop.Buy, "Nothing was bought");
             _restore.clicked += () => Ask(_driver.Shop.Restore, "The shop has no record of it for this account");
         }
@@ -66,9 +78,16 @@ namespace RadishRampage
         {
             _check = new GrownUpCheck((ulong)DateTime.UtcNow.Ticks);
             _gateHint.text = "This page is for grown-ups. Do the sum to go in";
-            _gate.style.display = DisplayStyle.Flex;
-            _offer.style.display = DisplayStyle.None;
+            Turn(_gate);
             ShowSum();
+        }
+
+        private void Turn(VisualElement page)
+        {
+            foreach (VisualElement one in new[] { _gate, _offer, _farPage }) one.style.display = one == page ? DisplayStyle.Flex : DisplayStyle.None;
+            // A build that knows of no relay does not mention it.
+            _toFar.style.display = page == _offer && OurRelay.Address != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (page == _farPage) ShowFar();
         }
 
         private void Type(Action change)
@@ -91,11 +110,17 @@ namespace RadishRampage
                 ShowSum();
                 return;
             }
-            _gate.style.display = DisplayStyle.None;
-            _offer.style.display = DisplayStyle.Flex;
+            Turn(_offer);
             _answer.text = "";
             ShowOffer(false);
             (_driver.Burrow.HasFullGame ? _offer.Q<Button>("offer-done") : _buy).Focus();
+        }
+
+        private void ShowFar()
+        {
+            _farLine.text = $"The game then goes over the internet, through {OurRelay.Address.Host}. That sees the internet address of each home and when they play, but not what is in the game.";
+            _far.text = $"Friends over the internet:  {(_driver.Settings.FarFriends ? "On" : "Off")}";
+            _far.EnableInClassList("quiet-button", !_driver.Settings.FarFriends);
         }
 
         private void Ask(Action<Action<ShopAnswer>> question, string no)

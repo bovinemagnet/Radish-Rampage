@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -73,14 +74,24 @@ namespace RadishRampage.EditorTools
         {
             NoDiagnostics.Refuse();
             GardenMusic.BringIn();
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            if (Array.IndexOf(defines, "RADISH_TOGETHER") >= 0) OurRelayFile.BringIn();
+            else OurRelayFile.TakeOut();
+            BuildReport report;
+            try
             {
-                scenes = new[] { scene },
-                locationPathName = output,
-                target = target,
-                targetGroup = group,
-                extraScriptingDefines = defines
-            });
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { scene },
+                    locationPathName = output,
+                    target = target,
+                    targetGroup = group,
+                    extraScriptingDefines = defines
+                });
+            }
+            finally
+            {
+                OurRelayFile.TakeOut();
+            }
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"{target} build {report.summary.result}: {report.summary.totalErrors} errors");
         }

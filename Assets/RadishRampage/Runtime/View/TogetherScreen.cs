@@ -22,11 +22,14 @@ namespace RadishRampage
         private readonly Action<VisualElement> _open;
         private readonly VisualElement _start, _join, _lobby, _waiting, _parted, _keySlots, _places, _friends, _words;
         private readonly Label _startHint, _joinHint, _lobbyHint, _waitingTitle, _waitingLine, _pausedLine;
-        private readonly Button _set, _quick, _map, _goOn;
+        private readonly Button _far, _set, _quick, _map, _goOn;
         private readonly bool[] _wasDown = new bool[Run.MostPlayers];
         private PatientCall _call;
+        // Until the relay has a room for it.
+        private RelayDoor _door;
         private ulong _key;
-        private IReadOnlyList<IPAddress> _hosts;
+        // How to call the host, for so many seconds.
+        private Func<float, PatientCall> _host;
         private string _shownLobby;
         private string _shownFriends;
         private float _waitingSince = -1f;
@@ -57,9 +60,11 @@ namespace RadishRampage
             title.style.display = TogetherBuild.Is ? DisplayStyle.Flex : DisplayStyle.None;
             title.clicked += () => Open(_start);
             root.Q<Button>("together-host").clicked += Host;
+            _far = root.Q<Button>("together-far");
+            _far.clicked += HostFar;
             root.Q<Button>("together-join").clicked += () => Open(_join);
             root.Q<Button>("together-back").clicked += () => Open(null);
-            new FamilySeedScreen(_join, Call);
+            new FamilySeedScreen(_join, words => Call(GameKey.From(words)), () => OurRelay.Address != null);
             _join.Q<Button>("seed-back").clicked += () => Open(_start);
 
             _set = root.Q<Button>("lobby-start");
@@ -75,10 +80,16 @@ namespace RadishRampage
             root.Q<Button>("parted-done").clicked += () => _driver.Parted = PartyEnd.None;
         }
 
+        /// <summary>The way to friends in other homes, or null when there is none or no grown-up has allowed it.</summary>
+        private Relay Far => _driver.Settings.FarFriends ? OurRelay.Address : null;
+
+        private bool IsFar => GameKey.IsFar(_key);
+
         /// <summary>The page that playing together calls for now, or null.</summary>
         public VisualElement Wanted(Run run)
         {
             if (_call != null) Listen();
+            if (_door != null) WaitForRoom();
             if (_driver.Parted != PartyEnd.None) return _parted;
             if (_driver.InLobby)
             {
@@ -103,20 +114,27 @@ namespace RadishRampage
         private void Open(VisualElement page)
         {
             HangUp();
-            _startHint.text = "Up to four bunnies in one garden, on phones that share the same Wi-Fi";
-            _joinHint.text = "Pick the four words that are on your friend's screen";
+            _far.style.display = Far != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _startHint.text = Far != null ? "Up to four bunnies in one garden, on the same Wi-Fi or far and wide over the internet"
+                : OurRelay.Address != null ? "Up to four bunnies in one garden, on the same Wi-Fi. For friends far away, ask a grown-up"
+                : "Up to four bunnies in one garden, on phones that share the same Wi-Fi";
+            _joinHint.text = Far != null ? "Pick the four or six words that are on your friend's screen" : "Pick the four words that are on your friend's screen";
             _open(page);
         }
 
-        private void HangUp()
+        /// <summary>Stops looking for a friend, or for a room.</summary>
+        public void HangUp()
         {
             _call?.Dispose();
             _call = null;
+            _door?.Dispose();
+            _door = null;
             _words.SetEnabled(true);
         }
 
         private void Host()
         {
+            HangUp();
             List<LocalHome> mine = LocalNetwork.Homes();
             if (mine.Count == 0)
             {
@@ -133,9 +151,38 @@ namespace RadishRampage
                 _startHint.text = "This phone will not let friends in just now. Close the game, and try again";
                 return;
             }
-            ulong key = GameKey.ForHost(mine[0].Address.GetAddressBytes()[3], RandomNumberGenerator.GetInt32(GameKey.Locks));
+            Let(door, GameKey.ForHost(mine[0].Address.GetAddressBytes()[3], RandomNumberGenerator.GetInt32(GameKey.Locks)));
+        }
+
+        private void HostFar()
+        {
+            HangUp();
+            _startHint.text = "Opening the garden gate...";
+            _door = new RelayDoor(Far, () => RandomNumberGenerator.GetInt32(GameKey.Rooms));
+        }
+
+        private void WaitForRoom()
+        {
+            if (_door.HasRoom)
+            {
+                RelayDoor door = _door;
+                _door = null;
+                Let(door, GameKey.ForRoom(door.Room, RandomNumberGenerator.GetInt32(GameKey.FarLocks)));
+            }
+            else if (_door.HasFailed)
+            {
+                HangUp();
+                _startHint.text = "The gate to the internet will not open just now. Is this phone online?";
+            }
+        }
+
+        /// <summary>Opens the lobby to whoever knows the words.</summary>
+        private void Let(IDoor door, ulong key)
+        {
+            _key = key;
             _keySlots.Clear();
-            foreach (string word in FamilySeed.Say(key).Split(' '))
+            _keySlots.EnableInClassList("slots-six", IsFar);
+            foreach (string word in GameKey.Say(key).Split(' '))
             {
                 Label slot = RunScreens.Text(word, "slot");
                 slot.AddToClassList("slot-full");
@@ -150,16 +197,27 @@ namespace RadishRampage
         private void Call(ulong key)
         {
             HangUp();
-            List<LocalHome> mine = LocalNetwork.Homes();
-            if (mine.Count == 0) _joinHint.text = "This phone is not on Wi-Fi";
-            else
+            _key = key;
+            if (IsFar)
             {
-                _joinHint.text = "Looking for your friend...";
-                _words.SetEnabled(false);
-                _key = key;
-                _hosts = LocalNetwork.WhereIs(GameKey.HostOf(key), mine);
-                _call = LocalNetwork.Call(_hosts, CallSeconds);
+                Relay far = Far;
+                int room = GameKey.RoomOf(key);
+                if (far == null) _joinHint.text = "Six words lead to a friend far away. A grown-up has to switch that on first";
+                else Call(seconds => far.Call(room, seconds));
+                return;
             }
+            List<LocalHome> mine = LocalNetwork.Homes();
+            List<IPAddress> hosts = LocalNetwork.WhereIs(GameKey.HostOf(key), mine);
+            if (mine.Count == 0) _joinHint.text = "This phone is not on Wi-Fi";
+            else Call(seconds => LocalNetwork.Call(hosts, seconds));
+        }
+
+        private void Call(Func<float, PatientCall> host)
+        {
+            _joinHint.text = "Looking for your friend...";
+            _words.SetEnabled(false);
+            _host = host;
+            _call = host(CallSeconds);
         }
 
         private void Listen()
@@ -167,14 +225,14 @@ namespace RadishRampage
             if (_call.TryTake(out ILink link))
             {
                 HangUp();
-                IReadOnlyList<IPAddress> hosts = _hosts;
-                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key, () => LocalNetwork.Call(hosts, Party.Lost)));
+                Func<float, PatientCall> host = _host;
+                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key, () => host(Party.Lost)));
                 _open(null);
             }
             else if (_call.HasFailed)
             {
                 HangUp();
-                _joinHint.text = "Nobody answered. Are the words right, and are both phones on the same Wi-Fi?";
+                _joinHint.text = IsFar ? "Nobody answered. Are the words right, and are both phones online?" : "Nobody answered. Are the words right, and are both phones on the same Wi-Fi?";
             }
         }
 
@@ -194,6 +252,7 @@ namespace RadishRampage
             _set.SetEnabled(friends.Count > 1);
             _quick.SetEnabled(friends.Count > 1);
             _lobbyHint.text = locked ? "Somebody keeps trying wrong words, so nobody else can come in. For new words, leave and open it again"
+                : hosts && IsFar ? "Tell these six words only to your friends. On their phones: Play together, Join a friend"
                 : hosts ? "On the other phones: Play together, Join a friend, and these four words"
                 : friends.Count == 0 ? "Knocking..." : $"{party.Map.Title}. The game starts when the host is ready";
 
@@ -232,7 +291,7 @@ namespace RadishRampage
             if (held != null)
             {
                 _waitingTitle.text = $"Waiting for {held}";
-                _waitingLine.text = "Having a little rest, or the Wi-Fi is";
+                _waitingLine.text = $"Having a little rest, or the {(IsFar ? "internet" : "Wi-Fi")} is";
                 return true;
             }
             if (run.Phase == RunPhase.Choosing && Names(run, player => player.IsChoosing) is string choosing)
@@ -312,7 +371,7 @@ namespace RadishRampage
             return news;
         }
 
-        private static string Why(PartyEnd end) => end switch
+        private string Why(PartyEnd end) => end switch
         {
             PartyEnd.HostLeft => "The host has gone home",
             PartyEnd.LeftBehind => "The others went on without you",
@@ -321,7 +380,7 @@ namespace RadishRampage
             PartyEnd.WrongWords => "Those are not the right words. Have another look at your friend's screen",
             PartyEnd.Locked => "Too many wrong words have been tried. Ask your friend to open the garden again",
             PartyEnd.OtherVersion => "The phones have different versions of the game. Put the same one on both",
-            _ => "The other phone cannot be heard any more. Are both still on the same Wi-Fi?"
+            _ => $"The other phone cannot be heard any more. Are both still {(IsFar ? "online" : "on the same Wi-Fi")}?"
         };
     }
 }

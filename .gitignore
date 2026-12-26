@@ -150,3 +150,10 @@ crashlytics-build.properties
 
 # macOS folder settings
 .DS_Store
+
+# Compiled when the relay's tests run
+/relay/__pycache__/
+
+# Where this family's relay is. It is nobody else's business.
+/relay.txt
+/[Aa]ssets/RadishRampage/Resources/relay.txt*

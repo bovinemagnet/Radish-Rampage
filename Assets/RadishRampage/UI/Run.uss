@@ -94,6 +94,16 @@
     transition-duration: 0.1s;
 }
 
+/* Only when there are more buttons than fit in one */
+.two-rows {
+    flex-wrap: wrap;
+    max-width: 900px;
+}
+
+.two-rows > .big-button {
+    margin-bottom: 18px;
+}
+
 .quiet-button {
     background-color: rgb(84, 122, 74);
     border-color: rgb(54, 84, 48);
@@ -360,6 +370,13 @@
 .slot-full {
     border-color: rgb(255, 201, 60);
     background-color: rgb(255, 224, 130);
+}
+
+/* Over the internet there are six */
+.slots-six .slot {
+    width: 186px;
+    margin: 0 6px;
+    font-size: 28px;
 }
 
 .words {

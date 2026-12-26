@@ -22,6 +22,7 @@ namespace RadishRampage.Tests
     public partial class SceneSmokeTests
     {
         private Gamepad _pad;
+        private Relay _ourRelay;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
@@ -35,11 +36,15 @@ namespace RadishRampage.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _pad = InputSystem.AddDevice<Gamepad>();
             SavedRun.Folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())).FullName;
+            // A family's own has nothing to do with the tests.
+            _ourRelay = OurRelay.Address;
+            OurRelay.Address = null;
         }
 
         [TearDown]
         public void UnplugController()
         {
+            OurRelay.Address = _ourRelay;
             InputSystem.RemoveDevice(_pad);
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
@@ -836,6 +841,13 @@ namespace RadishRampage.Tests
             yield return OnEveryPhone("grown-ups", "gate-check", wrong);
             yield return DoTheSum(root);
             yield return OnEveryPhone("grown-ups", "buy", wrong);
+            OurRelay.Address = new Relay("a-rather-long-name.example.org", 1);
+            yield return Submit("offer-done");
+            yield return Submit("title-grown-ups");
+            yield return DoTheSum(root);
+            yield return OnEveryPhone("grown-ups", "grown-ups-far", wrong);
+            yield return Submit("grown-ups-far");
+            yield return OnEveryPhone("grown-ups", "far-friends", wrong);
             yield return Submit("offer-done");
 
             // With a run to carry on, and another map to choose with the longest name, the title has all its buttons.

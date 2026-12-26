@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -6,7 +7,7 @@ using NUnit.Framework;
 namespace RadishRampage.Tests
 {
     /// <summary>The very relay that a family would run, on this machine only.</summary>
-    internal sealed class RealRelay : IDisposable
+    public sealed class RealRelay : IDisposable
     {
         private Process _process;
 
@@ -42,9 +43,12 @@ namespace RadishRampage.Tests
 
         private void Stop()
         {
+            if (_process == null) return;
             if (!_process.HasExited) _process.Kill();
             _process.WaitForExit();
             _process.Dispose();
+            _process = null;
         }
     }
 }
+#endif
