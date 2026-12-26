@@ -7,7 +7,7 @@ using System.Text;
 namespace RadishRampage
 {
     /// <summary>
-    /// Where phones in different homes meet: a small helper on the internet that the family runs, see relay/relay.py. It
+    /// Where phones in different homes meet: a small helper on the internet that the family runs, see relay/relay.go. It
     /// only passes bytes on, and is not trusted with anything else.
     /// </summary>
     public sealed class Relay

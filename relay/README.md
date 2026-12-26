@@ -6,15 +6,19 @@ Nobody runs one yet. Without one the game only plays with friends on the same Wi
 
 ## Run it
 
-It needs a computer that is always on and that the internet can reach, with Python 3.9 or newer and nothing else:
+It needs a computer that is always on and that the internet can reach. The relay is a single file that needs nothing else there. [Go](https://go.dev) 1.24 or newer makes it, on any computer:
 
-    python3 relay.py
+    cd relay
+    go build
+    ./relay
 
-It listens on TCP port 47626, on every address the computer has. Another port, or only one address, goes behind it: `python3 relay.py 9000 192.0.2.7`. The port has to be open in the firewall. Give the relay a user of its own that may do nothing else.
+For another kind of computer, say which: `GOOS=linux GOARCH=arm64 go build` makes the file for a small Linux computer such as a Raspberry Pi, and `GOARCH=amd64` for most others.
+
+It listens on TCP port 47626, on every address the computer has. Another port, or only one address, goes behind it: `./relay 9000 192.0.2.7`. The port has to be open in the firewall. Give the relay a user of its own that may do nothing else.
 
 Many strangers together could still send a lot through it. So choose a computer that gets slow or stops when its traffic is used up, not one that then costs more.
 
-A small rented computer is better than one at home: the relay's address is in every copy of the game, and at home that would be the family's own.
+A small rented computer is better than one at home: the relay's address is in every copy of the game, and at home that would be the family's own. That does not matter when all phones are in one private network, such as Tailscale: then nobody else can reach the relay, and its address says nothing about the home. Nobody has tried that yet.
 
 It says one line when it starts, and nothing after that. It writes nothing down about who calls. Whoever rents out the computer may keep their own notes about its traffic.
 
@@ -34,10 +38,10 @@ For each friend about 10 KB a second at the start of a run, and up to 95 KB when
 
 ## Limits against strangers
 
-Each home, which is each address, may have 32 lines and 4 gardens open, and knock at 20 doors at once and then at one more every 6 seconds. One line carries 300 KB a second. All lines of a home together may pass on 2 GB, and then 50 KB a second, which is about 4 GB a day. That is enough for a host with three friends to play for four hours without a break. After that it gets slow. Homes with a whole block of the new long addresses get up to four times as much of everything. Some phone companies put many homes behind one address, and those share all of this: a stranger among them can use it up for the others. Silent lines are closed after a minute. All of these are numbers at the top of `Relay`.
+Each home, which is each address, may have 32 lines and 4 gardens open, and knock at 20 doors at once and then at one more every 6 seconds. One line carries 300 KB a second. All lines of a home together may pass on 2 GB, and then 50 KB a second, which is about 4 GB a day. That is enough for a host with three friends to play for four hours without a break. After that it gets slow. Homes with a whole block of the new long addresses get up to four times as much of everything. Some phone companies put many homes behind one address, and those share all of this: a stranger among them can use it up for the others. Silent lines are closed after a minute. All of these are numbers in `usual`, near the top of `relay.go`.
 
 ## Test it
 
-    python3 test_relay.py
+    go test -race
 
-The game's own tests start this same file and play whole runs through it. They skip that where there is no `python3`.
+The game's own tests build this same program and play whole runs through it. They skip that where there is no Go.

@@ -151,8 +151,9 @@ crashlytics-build.properties
 # macOS folder settings
 .DS_Store
 
-# Compiled when the relay's tests run
-/relay/__pycache__/
+# The relay, built
+/relay/relay
+/relay/relay.exe
 
 # Where this family's relay is. It is nobody else's business.
 /relay.txt

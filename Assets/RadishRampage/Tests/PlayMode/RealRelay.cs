@@ -9,19 +9,19 @@ namespace RadishRampage.Tests
     /// <summary>The very relay that a family would run, on this machine only.</summary>
     public sealed class RealRelay : IDisposable
     {
-        private Process _process;
-
-        // What /usr/bin/env says when there is no python3.
+        // What /usr/bin/env says when there is no Go.
         private const int NoSuchProgram = 127;
 
-        private readonly string _program;
+        private static string _program;
+
+        private readonly string _limits;
+        private Process _process;
 
         /// <param name="speed">How many bytes a second go each way, if it should be slower than usual.</param>
         public RealRelay(int speed = 0)
         {
-            string file = Path.GetFullPath("relay/relay.py");
-            _program = speed == 0 ? $"\"{file}\""
-                : $"-c \"import sys, asyncio, functools; sys.path.insert(0, '{Path.GetDirectoryName(file)}'); import relay; relay.Relay = functools.partial(relay.Relay, speed={speed}, burst=1); asyncio.run(relay.main())\"";
+            _program ??= Build();
+            _limits = speed == 0 ? "" : $"-speed {speed} -burst 1 ";
             Start(0);
         }
 
@@ -38,16 +38,24 @@ namespace RadishRampage.Tests
 
         public void Dispose() => Stop();
 
+        private static string Build()
+        {
+            string program = Path.GetFullPath("Temp/relay");
+            var go = new ProcessStartInfo("/usr/bin/env", $"go build -buildvcs=false -o \"{program}\" .") { WorkingDirectory = Path.GetFullPath("relay"), UseShellExecute = false };
+            // An editor that was not started from a terminal does not look here.
+            go.Environment["PATH"] += ":/opt/homebrew/bin:/usr/local/go/bin:/usr/local/bin";
+            using Process build = Process.Start(go);
+            build.WaitForExit();
+            if (build.ExitCode == NoSuchProgram) Assert.Ignore("The relay needs Go");
+            Assert.AreEqual(0, build.ExitCode, "The relay cannot be built");
+            return program;
+        }
+
         private void Start(int port)
         {
-            _process = Process.Start(new ProcessStartInfo("/usr/bin/env", $"python3 {_program} {port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
+            _process = Process.Start(new ProcessStartInfo(_program, $"{_limits}{port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
             string said = _process.StandardOutput.ReadLine();
-            if (said == null)
-            {
-                _process.WaitForExit();
-                if (_process.ExitCode == NoSuchProgram) Assert.Ignore("The relay needs python3");
-                Assert.Fail("The relay has not started");
-            }
+            Assert.IsNotNull(said, "The relay has not started");
             Port = int.Parse(said.Substring(said.LastIndexOf(' ') + 1));
         }
 
