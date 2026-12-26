@@ -3,8 +3,10 @@ using System.Linq;
 using NUnit.Framework;
 using RadishRampage.EditorTools;
 using RadishRampage.Rules;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace RadishRampage.Tests
 {
@@ -56,6 +58,55 @@ namespace RadishRampage.Tests
                 Assert.IsTrue(drawn.Contains(Key(new Vector3(at.x, ground.Heights[i], at.y))), $"{x} {z}");
             }
             Assert.AreEqual(0, edges.Count(edge => edge.Value == 100));
+        }
+
+        /// <summary>The rocks and the turf of a cliff stick out of the ground that everybody walks on. A wall that hides Radish has to fade all the same.</summary>
+        [Test]
+        public void WhatIsDrawnInFrontOfRadishIsKnownToHideHer([Values(0, 1, 2)] int kind)
+        {
+            var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            MapData map = content.Maps.ElementAt(kind);
+            using var run = new Run(content, 4242, Run.FullLength, map: map);
+            HeightField ground = run.Map.Ground;
+            MeshCollider[] solids = LandMesh.Build(ground, 5, map.Look.Rough).Select(mesh =>
+            {
+                var solid = new GameObject("Solid land").AddComponent<MeshCollider>();
+                solid.sharedMesh = mesh;
+                return solid;
+            }).ToArray();
+            Physics.SyncTransforms();
+
+            var dice = new Unity.Mathematics.Random(77);
+            int covered = 0, missed = 0, clear = 0, wrong = 0;
+            for (int view = 0; view < 20000; view++)
+            {
+                float2 place = dice.NextFloat2(-56f, 56f);
+                if (math.length(ground.Gradient(place)) > 1.1f) continue;
+                var feet = new float3(place.x, ground.Height(place), place.y);
+                CameraOrbit orbit = CameraOrbit.Default;
+                orbit.Yaw = dice.NextFloat(2f * math.PI);
+                math.sincos(orbit.Pitch, out float up, out float along);
+                float3 focus = feet + new float3(0f, 1.4f, 0f);
+                float3 eye = focus + new float3(-orbit.Forward.x * along, up, -orbit.Forward.y * along) * orbit.Distance;
+                eye.y = math.max(eye.y + CameraOrbit.Climb(ground, focus, eye, float2.zero) * dice.NextFloat(), ground.Height(eye.xz) + 0.8f);
+
+                int parts = 0;
+                // From her chest to her ears. Paws behind the brow of a hill are only natural.
+                for (float high = 0.5f; high < 1.2f; high += 0.3f) if (Physics.Linecast(eye, feet + new float3(0f, high, 0f))) parts++;
+                bool hides = CameraOrbit.Hides(ground, feet, eye);
+                if (parts == 0) { clear++; if (hides) wrong++; }
+                else { covered++; if (!hides) missed++; }
+            }
+
+            foreach (MeshCollider solid in solids)
+            {
+                Object.DestroyImmediate(solid.sharedMesh);
+                Object.DestroyImmediate(solid.gameObject);
+            }
+            TestContext.WriteLine($"covered {covered} times, missed {missed}; in the clear {clear} times, faded for nothing {wrong}");
+            Assert.Greater(covered, 500);
+            Assert.Less(missed, covered * 0.01f, "hidden, and the wall does not fade");
+            Assert.Less(wrong, clear * 0.05f, "a wall fades that hides nothing");
         }
 
         /// <summary>Where a cliff runs out on a slope its edge goes steeply down, and turf there would stick out like a slab.</summary>

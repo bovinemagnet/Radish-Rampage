@@ -49,6 +49,21 @@ namespace RadishRampage
         // Where the top edge of a cliff stops, because it runs out on a slope.
         private readonly HashSet<int> _ends = new HashSet<int>();
 
+        /// <summary>
+        /// How high the land may be drawn here. Near a wall that is as high as the wall, because its rocks and
+        /// the turf along its top stick out of the ground that everybody walks on.
+        /// </summary>
+        public static float Top(in HeightField ground, float2 at)
+        {
+            const float reach = Jolt + 0.1f;
+            float here = ground.Height(at);
+            var east = new float2(reach, 0f);
+            var north = new float2(0f, reach);
+            var round = new float4(ground.Height(at + east), ground.Height(at - east), ground.Height(at + north), ground.Height(at - north));
+            float highest = math.max(here, math.cmax(round));
+            return highest - math.min(here, math.cmin(round)) > 2f * reach * WallSteepness ? highest : here;
+        }
+
         /// <summary>One square piece of the garden, so that what is behind the camera is not drawn.</summary>
         private sealed class Part
         {

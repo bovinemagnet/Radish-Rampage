@@ -35,7 +35,7 @@ namespace RadishRampage
         /// <summary>Brings Radish this many times closer, or further away for less than 1.</summary>
         public void Zoom(float times) => Distance = math.clamp(Distance / times, Nearest, Furthest);
 
-        /// <summary>Whether the ground covers any of Radish, seen from the camera.</summary>
+        /// <summary>Whether the land that is drawn covers any of Radish, seen from the camera.</summary>
         public static bool Hides(in HeightField ground, float3 feet, float3 eye)
         {
             const int samples = 120;
@@ -49,7 +49,8 @@ namespace RadishRampage
                 for (int i = 1; i < samples; i++)
                 {
                     float3 at = math.lerp(feet + part, eye, i / (float)samples);
-                    if (land.Height(at.xz) > at.y) return true;
+                    // Rocks and turf are wide, so looking for them less often will do.
+                    if ((i % 4 == 0 ? LandMesh.Top(land, at.xz) : land.Height(at.xz)) > at.y) return true;
                 }
                 return false;
             }
