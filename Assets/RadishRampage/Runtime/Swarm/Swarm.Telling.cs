@@ -1,17 +1,30 @@
+using System;
 using System.IO;
 using Unity.Mathematics;
 
 namespace RadishRampage
 {
-    // What a friend's phone has to know about the crowd: see Run.Telling. About 12 bytes for each vegetable.
+    // What a friend's phone has to know about the crowd: see Run.Telling. About 16 bytes for each vegetable.
     public sealed partial class Swarm
     {
         private const int MoodShift = 6;
+        // Nothing is ever thrown faster than this. A message that says so would keep the phone busy for minutes.
         private const float FastestTold = 32f;
         private const float LongestTold = 5f;
         private const float LongestHurt = 0.2f;
         // Nearer than this, a vegetable is on its way to where it should be. Further off, it is another one or was thrown.
         private const float Nudged = 1.5f;
+
+        // Only on a friend's phone: how each vegetable was shown before the latest message, by name.
+        private Shown[] _shown;
+
+        private struct Shown
+        {
+            public bool IsThere;
+            public byte Kind;
+            public float2 Place;
+            public float Turned;
+        }
 
         internal void Tell(BinaryWriter to, float halfSize)
         {
@@ -20,9 +33,8 @@ namespace RadishRampage
             {
                 to.Write((byte)(_kinds[i] | (int)_moods[i] << MoodShift));
                 to.WritePlace(_positions[i], halfSize);
-                float2 speed = math.clamp(_velocities[i] / FastestTold, -1f, 1f) * sbyte.MaxValue;
-                to.Write((sbyte)math.round(speed.x));
-                to.Write((sbyte)math.round(speed.y));
+                to.Write(_names[i]);
+                to.WriteHalf(_velocities[i]);
                 to.WriteShare(_stun[i], LongestTold);
                 to.WriteShare(_hurt[i], LongestHurt);
                 to.WriteShare(_moodLeft[i], LongestTold);
@@ -31,29 +43,39 @@ namespace RadishRampage
         }
 
         /// <summary>
-        /// Takes on the host's crowd, in the host's order. This one has been walking on by itself, so whoever is only
-        /// a little way off is moved half way there and does not jump.
+        /// Takes on the host's crowd, in the host's order. This one has been walking on by itself, so whoever is a little
+        /// way off is still drawn where it was, and slips over to where it should be.
         /// </summary>
-        internal void Hear(BinaryReader from, float halfSize)
+        /// <param name="late">How long ago this was true, in seconds.</param>
+        internal void Hear(BinaryReader from, float halfSize, float late)
         {
-            int before = Count, count = from.ReadUInt16();
+            _shown ??= new Shown[Capacity];
+            Array.Clear(_shown, 0, Capacity);
+            for (int i = 0; i < Count; i++) _shown[_names[i]] = new Shown { IsThere = true, Kind = _kinds[i], Place = _positions[i] + _slips[i], Turned = _moodLeft[i] };
+
+            int count = from.ReadUInt16();
             // Arrays like these are not checked in a real game, so this is.
             if (count > Capacity) throw new InvalidDataException();
             for (int i = 0; i < count; i++)
             {
                 int about = from.ReadByte(), kind = about & (1 << MoodShift) - 1;
-                if (kind >= _stats.Length) throw new InvalidDataException();
                 float2 place = from.ReadPlace(halfSize);
-                bool same = i < before && _kinds[i] == kind;
-                _positions[i] = same && math.distance(_positions[i], place) < Nudged ? math.lerp(_positions[i], place, 0.5f) : place;
+                ushort name = from.ReadUInt16();
+                if (kind >= _stats.Length || name >= Capacity) throw new InvalidDataException();
+                _velocities[i] = math.clamp(from.ReadHalf2(), -FastestTold, FastestTold);
+                place = math.clamp(place + _velocities[i] * late, -halfSize, halfSize);
+                Shown shown = _shown[name];
+                bool same = shown.IsThere && shown.Kind == kind && math.distance(shown.Place, place) < Nudged;
+                _positions[i] = place;
+                _slips[i] = same ? shown.Place - place : float2.zero;
+                _names[i] = name;
                 _kinds[i] = (byte)kind;
                 _moods[i] = (EnemyMood)(about >> MoodShift);
-                _velocities[i] = new float2(from.ReadSByte(), from.ReadSByte()) / sbyte.MaxValue * FastestTold;
                 _stun[i] = from.ReadShare(LongestTold);
                 _hurt[i] = from.ReadShare(LongestHurt);
                 float moodLeft = from.ReadShare(LongestTold);
                 // For a roller this is how far round it has turned, which nobody else needs to agree with.
-                if (!same || _stats[kind].Trick != EnemyTrick.Roll) _moodLeft[i] = moodLeft;
+                _moodLeft[i] = same && _stats[kind].Trick == EnemyTrick.Roll ? shown.Turned : moodLeft;
                 math.sincos(from.ReadShare(math.PI2) - math.PI, out float s, out float c);
                 _chargeDirections[i] = new float2(s, c);
                 _health[i] = 1f;

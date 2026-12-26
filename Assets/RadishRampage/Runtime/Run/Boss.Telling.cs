@@ -11,7 +11,7 @@ namespace RadishRampage
 
         private float2 _heardAt;
         private float2 _drift;
-        private float _sinceHeard;
+        private float _heardOf;
 
         internal void Tell(BinaryWriter to)
         {
@@ -28,14 +28,15 @@ namespace RadishRampage
             to.Write((byte)_ringSpent);
         }
 
-        internal void Hear(BinaryReader from, float halfSize)
+        /// <param name="clock">What the run's clock said when this was true.</param>
+        internal void Hear(BinaryReader from, float halfSize, float clock)
         {
             float2 place = from.ReadPair();
             Wire.MustBeIn(place, halfSize);
             bool walked = math.distance(place, _heardAt) < Nudged;
-            _drift = walked && _sinceHeard > 0f ? (place - _heardAt) / _sinceHeard : float2.zero;
+            _drift = walked && clock > _heardOf ? (place - _heardAt) / (clock - _heardOf) : float2.zero;
             _heardAt = place;
-            _sinceHeard = 0f;
+            _heardOf = clock;
             Position = math.distance(place, Position) < Nudged ? math.lerp(Position, place, 0.5f) : place;
             Heading = from.ReadPair();
             Air = from.ReadNumber();
@@ -53,7 +54,6 @@ namespace RadishRampage
         /// <summary>Carries on the way it was going. Only the host's boss makes up its mind.</summary>
         internal void Drift(float dt)
         {
-            _sinceHeard += dt;
             if (Mood == BossMood.Defeated) return;
             Position += _drift * dt;
             MoodLeft = math.max(0f, MoodLeft - dt);

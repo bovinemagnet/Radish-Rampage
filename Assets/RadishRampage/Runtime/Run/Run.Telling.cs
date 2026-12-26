@@ -10,7 +10,16 @@ namespace RadishRampage
     // One phone, the host, plays the real run. The others each hold a copy, which this file keeps up to date.
     public sealed partial class Run
     {
+        // A word that is later than this is not only late: the host has stood still.
+        private const float LatestWord = 0.25f;
+        // How much of being ahead of the host this phone gives up with each word from it, and how much of being behind it
+        // makes up. The quickest words count for most, because they say best what the time is there.
+        private const float FallsBack = 0.05f;
+        private const float CatchesUp = 0.3f;
+
         private RunNews _heard;
+        // On a copy: how far this phone has played on. It does not go back when a word from the host was slow to get here.
+        private float _playedTo;
 
         /// <summary>
         /// True for a copy of a run that is played on another phone. It moves the bunny on this phone at once and lets
@@ -104,6 +113,7 @@ namespace RadishRampage
             int defeats = from.ReadInt32();
             // Written so that a clock which is no number at all is not believed either.
             if (!(clock >= 0f && clock <= latest) || phase > RunPhase.Over || defeats < 0) throw new InvalidDataException();
+            float late = LatenessOf(clock, phase);
             Clock = clock;
             Phase = phase;
             Defeats = defeats;
@@ -128,7 +138,7 @@ namespace RadishRampage
                 BossBeaten = from.ReadBoolean();
                 float mostHealth = from.ReadNumber();
                 Boss ??= new Boss(BossKind.Stats, Gate, mostHealth, mostHealth);
-                Boss.Hear(from, _ground.HalfSize);
+                Boss.Hear(from, _ground.HalfSize, clock);
             }
 
             foreach (RunPlayer player in _players) player.Hear(from, _heard.Players[player.Index], _ground.HalfSize);
@@ -141,8 +151,38 @@ namespace RadishRampage
                 _patches.Add(patch);
             }
             _crumbs.Hear(from, _ground, _players.Length);
-            _swarm.Hear(from, _ground.HalfSize);
+            _swarm.Hear(from, _ground.HalfSize, late * EnemyPace);
+            if (late != 0f) Drift(late);
             Me.CatchUp();
+        }
+
+        /// <summary>
+        /// How long ago the host's word was true, or a little less than nothing while this phone is behind. Whatever moves
+        /// is moved on by that much, so that nothing jumps whenever a word takes longer or shorter than the one before.
+        /// </summary>
+        private float LatenessOf(float clock, RunPhase phase)
+        {
+            float late = _playedTo - clock;
+            late = phase != RunPhase.Playing || math.abs(late) > LatestWord ? 0f : late * (1f - (late > 0f ? FallsBack : CatchesUp));
+            _playedTo = clock + late;
+            return late;
+        }
+
+        /// <summary>Lets everything but the crowd and this phone's own bunny carry on the way it was going.</summary>
+        private void Drift(float dt)
+        {
+            foreach (RunPlayer player in _players)
+                if (!player.HasLeft) player.Drift(dt);
+            // Whatever is eaten here the host will count.
+            _crumbs.Step(Mouths(), dt);
+            Boss?.Drift(dt * EnemyPace);
+            for (int i = _patches.Count - 1; i >= 0; i--)
+            {
+                Patch patch = _patches[i];
+                patch.Age += dt;
+                if (patch.Age < _leaves[patch.Kind].Flight + _leaves[patch.Kind].Seconds) _patches[i] = patch;
+                else _patches.RemoveAt(i);
+            }
         }
 
         private void BeginCopy(in RunInput input, float dt)
@@ -157,28 +197,13 @@ namespace RadishRampage
             _running = true;
             _dt = dt;
             Clock += dt;
+            _playedTo += dt;
             Me.Ask(input, dt);
             Me.Move();
-            foreach (RunPlayer player in _players)
-                if (!player.HasLeft) player.Drift(dt);
+            Drift(dt);
             foreach (RunPlayer player in _players) _swarm.Watch(player.Index, player.Prey);
             _step = _swarm.Schedule(_ground, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace);
             JobHandle.ScheduleBatchedJobs();
-        }
-
-        private void FinishCopy()
-        {
-            _step.Complete();
-            // Whatever is eaten here the host will count.
-            _crumbs.Step(Mouths(), _dt);
-            Boss?.Drift(_dt * EnemyPace);
-            for (int i = _patches.Count - 1; i >= 0; i--)
-            {
-                Patch patch = _patches[i];
-                patch.Age += _dt;
-                if (patch.Age < _leaves[patch.Kind].Flight + _leaves[patch.Kind].Seconds) _patches[i] = patch;
-                else _patches.RemoveAt(i);
-            }
         }
     }
 }

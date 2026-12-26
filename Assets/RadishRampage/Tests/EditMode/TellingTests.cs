@@ -7,6 +7,7 @@ using RadishRampage.EditorTools;
 using RadishRampage.Rules;
 using Unity.Mathematics;
 using UnityEditor;
+using UnityEngine;
 
 namespace RadishRampage.Tests
 {
@@ -27,7 +28,10 @@ namespace RadishRampage.Tests
             private readonly Queue<(int due, int card)> _picks = new Queue<(int, int)>();
             private readonly int _delay;
             private readonly int _every;
+            private readonly int _wobble;
+            private SeededRandom _random = new SeededRandom(5, 0);
             private int _step;
+            private int _lastDue;
 
             public readonly Run Host;
             public readonly Run Friend;
@@ -39,8 +43,10 @@ namespace RadishRampage.Tests
 
             /// <param name="delay">Steps that a message takes to arrive.</param>
             /// <param name="every">Steps between two messages from the host.</param>
-            public Pair(RunContent content, ulong seed, int delay, int every, float length = Run.FullLength)
+            /// <param name="wobble">Steps that a message from the host can take longer than that. They still come in order.</param>
+            public Pair(RunContent content, ulong seed, int delay, int every, float length = Run.FullLength, int wobble = 0)
             {
+                _wobble = wobble;
                 Host = new Run(content, seed, length, players: 2);
                 Friend = new Run(content, seed, length, players: 2, me: 1);
                 Friend.FollowHost();
@@ -79,7 +85,8 @@ namespace RadishRampage.Tests
                 {
                     byte[] told = Tell(Host, _news);
                     LargestMessage = math.max(LargestMessage, told.Length);
-                    _toFriend.Enqueue((_step + _delay, told));
+                    _lastDue = math.max(_lastDue, _step + _delay + _random.NextInt(_wobble + 1));
+                    _toFriend.Enqueue((_lastDue, told));
                 }
                 while (_toFriend.Count > 0 && _toFriend.Peek().due <= _step)
                 {
@@ -142,6 +149,100 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(real.DamageBy(0), seen.DamageBy(0));
                 Assert.AreEqual(real.Projectiles.Count, seen.Projectiles.Count, 6, $"things thrown by {i}");
             }
+        }
+
+        /// <summary>How evenly things move from one step to the next: what the eye sees as a twitch when it does not.</summary>
+        private sealed class Steadiness
+        {
+            private readonly Dictionary<int, (float2 place, float2 speed)> _last = new Dictionary<int, (float2, float2)>();
+            private readonly List<float> _changes = new List<float>();
+
+            public void Look(Swarm swarm)
+            {
+                var now = new Dictionary<int, (float2, float2)>();
+                for (int i = 0; i < swarm.Count; i++)
+                {
+                    float2 place = ((float3)swarm.Poses[i].GetPosition()).xz;
+                    int name = swarm.Names[i];
+                    bool known = _last.TryGetValue(name, out (float2 place, float2 speed) last) && math.distance(last.place, place) < 2f;
+                    float2 speed = known ? (place - last.place) / RunBot.Dt : math.NAN;
+                    if (known && math.all(math.isfinite(last.speed))) _changes.Add(math.distance(speed, last.speed));
+                    now[name] = (place, speed);
+                }
+                _last.Clear();
+                foreach (KeyValuePair<int, (float2, float2)> one in now) _last.Add(one.Key, one.Value);
+            }
+
+            /// <summary>The change of speed from one step to the next, in m/s, that only one in so many goes over.</summary>
+            public float WorstOf(int oneIn)
+            {
+                _changes.Sort();
+                return _changes[_changes.Count - 1 - _changes.Count / oneIn];
+            }
+        }
+
+        [Test]
+        public void TheCrowdWalksAsSteadilyOnAFriendsPhone()
+        {
+            using var pair = new Pair(_content, 3, 1, 2, wobble: 2);
+            var host = new Steadiness();
+            var friend = new Steadiness();
+            for (int i = 0; i < 60f / RunBot.Dt; i++)
+            {
+                pair.Step();
+                if (pair.Host.Phase == RunPhase.Playing) host.Look(pair.Host.Swarm);
+                if (pair.FriendStepped) friend.Look(pair.Friend.Swarm);
+            }
+            TestContext.WriteLine($"host {host.WorstOf(20):0.00} {host.WorstOf(100):0.00}, friend {friend.WorstOf(20):0.00} {friend.WorstOf(100):0.00} m/s");
+            Assert.Less(friend.WorstOf(20), host.WorstOf(20) + 0.6f);
+            Assert.Less(friend.WorstOf(100), host.WorstOf(100) + 1.5f);
+        }
+
+        [Test]
+        public void AVegetableKeepsItsSizeAndNameWhenAnotherIsSplatted()
+        {
+            var ground = new HeightField(33, 1f, Unity.Collections.Allocator.Persistent);
+            using var swarm = new Swarm(ground, SwarmTuning.Default, new[] { new EnemyStats { Health = 1f, Speed = 0f, Size = 1f } }, 8);
+            for (int i = 0; i < 5; i++) swarm.Add(0, new float2(i * 2f - 4f, 6f), 1f);
+            swarm.Schedule(ground, new float3(0f, 0f, -10f), 0f, 1f, 1e-4f).Complete();
+            int name = swarm.Names[4];
+            Matrix4x4 before = swarm.Poses[4];
+            swarm.Defeated.Add(new Defeat { Index = 1 });
+            swarm.RemoveDefeated();
+            swarm.Schedule(ground, new float3(0f, 0f, -10f), 0f, 1f, 1e-4f).Complete();
+            Assert.AreEqual(name, swarm.Names[1], "the last one fills the gap");
+            for (int row = 0; row < 3; row++)
+                for (int column = 0; column < 4; column++) Assert.AreEqual(before[row, column], swarm.Poses[1][row, column], 0.01f);
+            swarm.Add(0, new float2(0f, 0f), 1f);
+            CollectionAssert.AllItemsAreUnique(Enumerable.Range(0, swarm.Count).Select(i => (int)swarm.Names[i]));
+            ground.Dispose();
+        }
+
+        [Test]
+        public void WhatTheHostThrowsFliesEvenlyOnAFriendsPhone()
+        {
+            using var pair = new Pair(_content, 3, 1, 2, wobble: 2);
+            int flew = 0, jumped = 0;
+            var last = new List<(float2 place, float2 speed)>();
+            for (int i = 0; i < 60f / RunBot.Dt; i++)
+            {
+                pair.Step();
+                if (!pair.FriendStepped) continue;
+                List<(float2 place, float2 speed)> now = pair.Friend.Players[0].Projectiles
+                    .Where(thrown => thrown.Behaviour == WeaponBehaviour.Throw).Select(thrown => (thrown.Position, thrown.Velocity)).ToList();
+                foreach ((float2 place, float2 speed) in last)
+                {
+                    float off = now.Where(one => math.distance(one.speed, speed) < 1f).Select(one => math.distance(one.place, place + speed * RunBot.Dt)).DefaultIfEmpty(9f).Min();
+                    // Further off than this it is another one, because this one has hit something.
+                    if (off > 1.2f) continue;
+                    flew++;
+                    if (off > 0.2f) jumped++;
+                }
+                last = now;
+            }
+            TestContext.WriteLine($"{jumped} of {flew} jumped");
+            Assert.Greater(flew, 200);
+            Assert.Less(jumped, flew / 50);
         }
 
         [Test]
@@ -243,9 +344,11 @@ namespace RadishRampage.Tests
         public void NumbersThatAreNoneNeverReachTheGame()
         {
             using var pair = new Pair(_content, 3, 0, 1, Run.QuickHopLength);
+            Autopilot.FillLoadout(pair.Host.Loadout, _content, "Bee Escort", "Runaway Mower", "Garden Gnome");
             for (int i = 0; i < 400f / RunBot.Dt && pair.Friend.Boss == null; i++) pair.Step();
-            for (int i = 0; i < 5f / RunBot.Dt || pair.Host.Phase != RunPhase.Playing; i++) pair.Step();
+            for (int i = 0; i < 5f / RunBot.Dt || pair.Host.Phase == RunPhase.Choosing; i++) pair.Step();
             Assert.IsNotNull(pair.Friend.Boss);
+            Assert.AreEqual(RunPhase.Playing, pair.Host.Phase);
             byte[] whole = Pair.Tell(pair.Host, new RunNews(2));
             float[] bad = { float.NaN, float.PositiveInfinity, 1e38f, -1e38f };
             var random = new Unity.Mathematics.Random(5);

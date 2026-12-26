@@ -25,6 +25,12 @@ These are first choices, made so that building could start. Any of them can chan
 
 One phone, the host, plays the real run. The others send what their thumbs are doing, and get back what the garden looks like about 20 times a second.
 
+Between two of those words a friend's phone plays on by itself. Words on a home network do not arrive evenly, so three things keep the picture steady:
+
+- Whatever moves is moved on by how late the word was, so nothing is thrown back when one is slow.
+- A vegetable that turns out to be somewhere else is still drawn where it was, and slips over in about a fifth of a second.
+- The other bunnies are pulled along behind what they really did, as if by a soft spring.
+
 | | Good | Bad |
 | --- | --- | --- |
 | **One phone decides** (chosen) | One set of rules, and the phones can never disagree | Everybody's bunny would move a moment late, so each phone also moves its own at once and is put right when the host answers |
@@ -67,6 +73,7 @@ They would find bunnies, hats and carrots, and no names. A real lock would need 
 ## What has been tested
 
 - Whole runs with bots, over a pretend network that takes a fifth of a second there and back: both phones end with the same splats, clock and Clover.
+- Two copies on one Mac with a pretend busy Wi-Fi between them, which holds every word up by 6 to 200 ms: the crowd changes its speed from one picture to the next by at most 0.5 m/s in 95 of 100 cases on the friend's screen, against 0.4 on the host's. Before the three things above it was 5.1, and it showed as a constant twitch.
 - Two copies of the game on one Mac, each with all its screens, for 75 seconds at 60 frames a second. A bunny was mostly 8 to 23 cm from where the other copy showed her, and never much more than a metre.
 - A pretend Android phone against a Mac, each as the host and as the friend. That is how the closing of links came to light.
 - Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.

@@ -64,6 +64,10 @@ namespace RadishRampage
         private NativeArray<float> _moodLeft;
         private NativeArray<float2> _chargeDirections;
         private NativeArray<int> _lastSerials;
+        // The ones after the last enemy are free, so together they are always every number there is, once.
+        private NativeArray<ushort> _names;
+        // Only on a friend's phone: how far from its true place each one is still drawn. See Swarm.Telling.
+        private NativeArray<float2> _slips;
         private NativeArray<Matrix4x4> _poses;
         private NativeArray<Matrix4x4> _byKind;
         private NativeArray<int> _kindStarts;
@@ -95,6 +99,9 @@ namespace RadishRampage
             _moodLeft = new NativeArray<float>(capacity, keep);
             _chargeDirections = new NativeArray<float2>(capacity, keep);
             _lastSerials = new NativeArray<int>(capacity * _allSources, keep);
+            _names = new NativeArray<ushort>(capacity, keep);
+            for (int i = 0; i < capacity; i++) _names[i] = (ushort)i;
+            _slips = new NativeArray<float2>(capacity, keep);
             _poses = new NativeArray<Matrix4x4>(capacity, keep);
             _byKind = new NativeArray<Matrix4x4>(capacity, keep);
             _kindStarts = new NativeArray<int>(kinds.Length + 1, keep);
@@ -115,6 +122,8 @@ namespace RadishRampage
         public NativeArray<byte> Kinds => _kinds;
         public NativeArray<float> Health => _health;
         public NativeArray<EnemyMood> Moods => _moods;
+        /// <summary>A number that stays with an enemy for as long as it lives, wherever it is in the arrays. Looks go by this.</summary>
+        public NativeArray<ushort> Names => _names;
         /// <summary>One matrix per enemy, in enemy order.</summary>
         public NativeArray<Matrix4x4> Poses => _poses;
         /// <summary>The same matrices grouped by kind, ready to draw. See <see cref="RangeOf"/>.</summary>
@@ -208,6 +217,7 @@ namespace RadishRampage
             _moods[index] = _moods[last];
             _moodLeft[index] = _moodLeft[last];
             _chargeDirections[index] = _chargeDirections[last];
+            (_names[index], _names[last]) = (_names[last], _names[index]);
             for (int source = 0; source < _allSources; source++)
                 _lastSerials[index * _allSources + source] = _lastSerials[last * _allSources + source];
         }
@@ -294,6 +304,8 @@ namespace RadishRampage
                 Moods = _moods,
                 MoodLeft = _moodLeft,
                 ChargeDirections = _chargeDirections,
+                Names = _names,
+                Slips = _slips,
                 Poses = _poses
             }.Schedule(Count, BatchSize, hit);
 
@@ -316,6 +328,8 @@ namespace RadishRampage
             _moodLeft.Dispose();
             _chargeDirections.Dispose();
             _lastSerials.Dispose();
+            _names.Dispose();
+            _slips.Dispose();
             _poses.Dispose();
             _byKind.Dispose();
             _kindStarts.Dispose();
@@ -484,6 +498,7 @@ namespace RadishRampage
             private const float FastestRoll = 2.6f;
             // The height of the middle of a rolling enemy, for one of size 1.
             private const float RollRadius = 0.45f;
+            private const float SlipFade = 7f;
 
             [ReadOnly] public HeightField Ground;
             [ReadOnly] public FlowField Flow;
@@ -504,6 +519,8 @@ namespace RadishRampage
             public NativeArray<EnemyMood> Moods;
             public NativeArray<float> MoodLeft;
             public NativeArray<float2> ChargeDirections;
+            [ReadOnly] public NativeArray<ushort> Names;
+            public NativeArray<float2> Slips;
             [WriteOnly] public NativeArray<Matrix4x4> Poses;
 
             public void Execute(int index)
@@ -532,7 +549,8 @@ namespace RadishRampage
                 NextPositions[index] = next;
                 // Rollers have no moods, so this holds how far round they have turned instead.
                 if (stats.Trick == EnemyTrick.Roll) MoodLeft[index] += math.length(velocity) * Dt / (RollRadius * stats.Size);
-                Poses[index] = Pose(index, next, velocity, after.Position, stats);
+                Slips[index] *= math.exp(-SlipFade * Dt);
+                Poses[index] = Pose(index, next + Slips[index], velocity, after.Position, stats);
             }
 
             private float2 WantedVelocity(int index, float2 position, in Prey after, in EnemyStats stats)
@@ -612,7 +630,8 @@ namespace RadishRampage
 
             private Matrix4x4 Pose(int index, float2 position, float2 velocity, float2 target, in EnemyStats stats)
             {
-                float hop = math.abs(math.sin(Time * 9f + index * 1.7f));
+                int name = Names[index];
+                float hop = math.abs(math.sin(Time * 9f + name * 1.7f));
                 float lean = 0f;
                 float roll = 0f;
                 float2 facing = Facing(velocity, target - position);
@@ -620,7 +639,7 @@ namespace RadishRampage
                 if (Stun[index] > 0f)
                 {
                     hop = 0f;
-                    roll = math.sin(Time * 14f + index) * 0.45f;
+                    roll = math.sin(Time * 14f + name) * 0.45f;
                     facing = target - position;
                 }
                 else if (Moods[index] == EnemyMood.WindUp)
@@ -649,7 +668,7 @@ namespace RadishRampage
 
                 float squash = 1f - 0.18f * (1f - hop);
                 float puff = 1f + Hurt[index] * 2.2f;
-                float size = stats.Size * (0.92f + 0.16f * math.frac(index * 0.618f)) * puff;
+                float size = stats.Size * (0.92f + 0.16f * math.frac(name * 0.618f)) * puff;
                 quaternion turn = math.mul(quaternion.RotateY(math.atan2(facing.x, facing.y)), quaternion.EulerXYZ(lean, 0f, roll));
                 float3 place = new float3(position.x, Ground.Height(position) + hop * 0.25f, position.y);
                 if (stats.Trick == EnemyTrick.Roll)

@@ -294,12 +294,8 @@ namespace RadishRampage
         {
             if (!_running) return;
             _running = false;
-            if (IsCopy)
-            {
-                FinishCopy();
-                return;
-            }
             _step.Complete();
+            if (IsCopy) return;
             foreach (RunPlayer player in _players) player.Calm(_dt);
 
             StepBoss();

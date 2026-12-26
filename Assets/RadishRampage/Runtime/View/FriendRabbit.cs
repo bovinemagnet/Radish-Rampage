@@ -1,4 +1,3 @@
-using Unity.Mathematics;
 using UnityEngine;
 
 namespace RadishRampage
@@ -8,14 +7,10 @@ namespace RadishRampage
     [DefaultExecutionOrder(-5)]
     public sealed class FriendRabbit : RabbitSource
     {
-        // What a friend wants arrives in lumps, so she is shown a moment late and moves smoothly.
-        private const float CatchUp = 14f;
-        // Further off than this, she did not walk there.
-        private const float Jump = 4f;
-
         private RunDriver _driver;
         private RunPlayer _player;
         private Friend _friend;
+        private SmoothFollow _follow;
         private RabbitState _shown;
 
         public static FriendRabbit Stand(RunDriver driver, RunPlayer player)
@@ -25,6 +20,7 @@ namespace RadishRampage
             rabbit._player = player;
             rabbit._friend = driver.Party.Friends[player.Index];
             rabbit._shown = player.Radish;
+            rabbit._follow = new SmoothFollow(player.Radish);
             rabbit.transform.position = player.Radish.Position;
             RabbitView.Dress(rabbit, driver.Content);
             return rabbit;
@@ -50,10 +46,10 @@ namespace RadishRampage
                 gameObject.SetActive(false);
                 return;
             }
-            float dt = DeltaTime;
-            float3 from = _shown.Position + _player.Radish.Velocity * dt, to = _player.Radish.Position;
+            if (DeltaTime > 0f) _follow.Step(_player.Radish, _driver.Run.Map.Ground, DeltaTime);
             _shown = _player.Radish;
-            _shown.Position = math.distance(from, to) > Jump ? to : math.lerp(from, to, 1f - math.exp(-CatchUp * dt));
+            _shown.Position = _follow.Position;
+            _shown.Velocity = _follow.Velocity;
             transform.position = _shown.Position;
         }
     }
