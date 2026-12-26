@@ -84,10 +84,13 @@ namespace RadishRampage
         public void BackToLobby()
         {
             if (Run == null) return;
+            // How it ended decides what everybody is paid.
+            _changed = true;
+            foreach (Guest guest in _guests)
+                if (guest.Player > 0) TellGarden(guest);
             for (int player = Everybody.Count - 1; player > 0; player--)
                 if (Run.Players[player].HasLeft) Forget(player);
             Run = null;
-            _changed = true;
         }
 
         /// <summary>Stops waiting for somebody.</summary>

@@ -61,6 +61,17 @@ namespace RadishRampage.Tests
             }
         }
 
+        /// <summary>Takes the first card whenever there are some, on this side.</summary>
+        private sealed class QuickThumb : MonoBehaviour
+        {
+            public RunDriver Driver;
+
+            private void Update()
+            {
+                if (Driver.IsShared && Driver.Run.Me.IsChoosing) Driver.Choose(0);
+            }
+        }
+
         private static IEnumerator Until(Func<bool> happens, string what, float seconds = 10f)
         {
             float end = Time.realtimeSinceStartup + seconds;
@@ -123,6 +134,7 @@ namespace RadishRampage.Tests
             }
             yield return Until(() => other.Party.Friends.Count == 2 && other.Party.Friends[0].Bunny == driver.Bunny, "the friend sees another bunny");
             Assert.AreNotEqual(bunny, driver.Bunny);
+            new GameObject("Thumb").AddComponent<QuickThumb>().Driver = driver;
 
             yield return Submit("lobby-start");
             yield return Until(() => driver.Moving && other.Party.IsMoving, "both are off");
@@ -250,6 +262,54 @@ namespace RadishRampage.Tests
             Assert.IsNull(driver.Party);
 
             void InputSystemPush(Vector2 stick) => UnityEngine.InputSystem.InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = stick });
+        }
+
+        [UnityTest]
+        public IEnumerator ARunThatTheHostCutsShortIsStillOnNoListAndCostsNothing()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            RunContent content = driver.Content;
+            driver.Play(Run.FullLength);
+            yield return new WaitForSeconds(1f);
+            driver.Pause();
+            yield return null;
+            driver.GoToTitle();
+            yield return null;
+            ulong own = driver.Run.Seed;
+
+            var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor());
+            OtherPhone other = OtherPhone.With(host);
+            using (var call = new LocalCall(new[] { IPAddress.Loopback }, 5f))
+            {
+                ILink link = null;
+                yield return Until(() => call.TryTake(out link), "the door opens");
+                driver.Join(new GuestParty(content, Application.version, driver.Self, link));
+            }
+            yield return Until(() => driver.Party.Friends.Count == 2, "she is in");
+            host.Start(5, Run.FullLength, content.Map, Burrow.FreeItems(content));
+            yield return Until(() =>
+            {
+                if (driver.Run.Me.IsChoosing) driver.Choose(0);
+                return driver.IsShared && driver.Run.Defeats > 0 && driver.Run.Clock > 11f;
+            }, "a few splats, and time enough for a Clover", 40f);
+
+            host.BackToLobby();
+            yield return Until(() => driver.InLobby && driver.OnTitle, "back in the lobby, with no results in between");
+            Assert.IsEmpty(driver.Burrow.BestRuns(content.Map));
+            Assert.AreEqual(0, driver.Burrow.Best);
+            Assert.Greater(driver.Burrow.Clover, 0, "but paid for");
+
+            // The lobby and the goodbye arrive together.
+            host.Start(6, Run.FullLength, content.Map, Burrow.FreeItems(content));
+            yield return Until(() => driver.Moving, "off they go again");
+            host.BackToLobby();
+            host.Update(0.01f);
+            Object.Destroy(other.gameObject);
+            yield return Until(() => driver.Party == null, "the host went home");
+            Assert.AreEqual((own, false), (driver.Run.Seed, driver.Run.IsCopy), "her own run is still waiting");
+            Assert.IsTrue(driver.CanCarryOn);
+            Assert.IsEmpty(driver.Burrow.BestRuns(content.Map));
         }
 
         [UnityTest]

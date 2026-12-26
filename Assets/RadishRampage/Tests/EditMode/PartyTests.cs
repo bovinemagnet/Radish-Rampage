@@ -200,6 +200,20 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void TheLastWordOfARunIsNotLostWhenTheHostIsQuick()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(3f);
+            Run copy = family.Guests[0].Run;
+            family.Host.Run.GoHome();
+            family.Host.BackToLobby();
+            family.Wait(3);
+            Assert.IsNull(family.Guests[0].Run);
+            Assert.AreEqual(RunPhase.Over, copy.Phase);
+        }
+
+        [Test]
         public void OnePauseStopsEverybody()
         {
             using var family = new Family(_content, 2);

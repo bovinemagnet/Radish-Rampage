@@ -39,8 +39,8 @@ namespace RadishRampage
         /// <summary>True while friends are gathering, before a run or between two.</summary>
         public bool InLobby => Party != null && Party.Run == null;
 
-        /// <summary>True when friends are in this run too.</summary>
-        public bool IsShared => Party != null && Party.Run == _run;
+        /// <summary>True when friends are in this run too. It stays true after the party has let go of the run, until it is put away.</summary>
+        public bool IsShared { get; private set; }
 
         /// <summary>Why the last party ended without this player asking for it, until somebody has read it.</summary>
         public PartyEnd Parted { get; set; }
@@ -184,7 +184,10 @@ namespace RadishRampage
             Party = party;
             party.Started += run =>
             {
+                // The one before this may be over without anybody here having seen the lobby in between.
+                if (IsShared) PayUp();
                 Use(run);
+                IsShared = true;
                 SetOff();
             };
         }
@@ -194,9 +197,8 @@ namespace RadishRampage
 
         private void LeaveParty()
         {
-            bool shared = IsShared;
             Party.Dispose();
-            if (shared) PutSharedRunAway();
+            if (IsShared) PutSharedRunAway();
             Party = null;
         }
 
@@ -209,21 +211,26 @@ namespace RadishRampage
 
         private void PutSharedRunAway()
         {
-            if (_savedAt >= 0f) Settle();
+            PayUp();
+            IsShared = false;
             TakeUpOwnRun();
+        }
+
+        private void PayUp()
+        {
+            if (_savedAt >= 0f) Settle();
         }
 
         /// <summary>Hears what the others have done. Never in the middle of a step.</summary>
         private void KeepUpWithFriends()
         {
-            bool shared = IsShared;
             Party.Update(Time.unscaledDeltaTime);
             if (Party.End != PartyEnd.None)
             {
                 Parted = Party.End;
                 GoToTitle();
             }
-            else if (shared && Party.Run == null) WaitInLobby();
+            else if (IsShared && Party.Run == null) WaitInLobby();
         }
 
         /// <summary>Takes one of the open cards.</summary>
