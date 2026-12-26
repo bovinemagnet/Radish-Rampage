@@ -135,6 +135,31 @@ namespace RadishRampage.Tests
             Assert.IsFalse(near.TryReceive(out _));
         }
 
+        /// <summary>A Mac and an iPhone refuse to change any setting of such a line, and not in the way that other phones do.</summary>
+        [Test]
+        public void ALineCanHaveBrokenBeforeItIsUsed()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            for (int i = 0; i < 20; i++)
+            {
+                var near = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                near.Connect(listener.LocalEndpoint);
+                HangUpHard(listener.AcceptSocket());
+                Thread.Sleep(5);
+                var link = new TcpLink(near);
+                Assert.IsTrue(Soon(() => !link.IsOpen));
+            }
+            listener.Stop();
+        }
+
+        /// <summary>So that the other side is told that the line is gone, and not only that nothing more comes.</summary>
+        internal static void HangUpHard(Socket line)
+        {
+            line.LingerState = new LingerOption(true, 0);
+            line.Close();
+        }
+
         /// <summary>Somebody who is not in yet could fill the host's memory.</summary>
         [Test]
         public void ALinkClosesWhenFarTooMuchIsUnread()

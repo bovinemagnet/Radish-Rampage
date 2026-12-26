@@ -84,15 +84,16 @@ namespace RadishRampage
             var tries = new List<(Socket socket, IAsyncResult result)>();
             foreach (IPAddress host in hosts)
             {
-                var socket = new Socket(host.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+                Socket socket = null;
                 try
                 {
+                    socket = new Socket(host.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
                     tries.Add((socket, socket.BeginConnect(host, port, null, null)));
                 }
                 catch (SocketException)
                 {
-                    // Not allowed yet.
-                    socket.Close();
+                    // Not allowed yet, or a kind of address that this phone does not know.
+                    socket?.Close();
                 }
             }
 

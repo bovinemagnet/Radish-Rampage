@@ -32,7 +32,7 @@ namespace RadishRampage
                     caller.Close();
                 }
             }
-            catch (Exception gone) when (gone is SocketException || gone is ObjectDisposedException)
+            catch (Exception gone) when (TcpLink.IsBroken(gone))
             {
                 // Whoever called has hung up already.
             }

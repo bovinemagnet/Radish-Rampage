@@ -30,12 +30,25 @@ namespace RadishRampage
         public TcpLink(Socket socket)
         {
             _socket = socket;
-            _socket.NoDelay = true;
-            _socket.SendBufferSize = SendBuffer;
-            _socket.SendTimeout = SendTimeout;
+            try
+            {
+                _socket.NoDelay = true;
+                _socket.SendBufferSize = SendBuffer;
+                _socket.SendTimeout = SendTimeout;
+            }
+            catch (Exception broken) when (IsBroken(broken))
+            {
+                // The threads will find that out.
+            }
             new Thread(Listen) { IsBackground = true, Name = "Friend listens" }.Start();
             new Thread(Talk) { IsBackground = true, Name = "Friend talks" }.Start();
         }
+
+        /// <summary>
+        /// Whether this is what using a line can lead to when it has broken. A Mac and an iPhone will not change any
+        /// setting of it any more, and then Unity blames the setting.
+        /// </summary>
+        internal static bool IsBroken(Exception exception) => exception is SocketException || exception is ObjectDisposedException || exception is ArgumentException;
 
         public bool IsOpen => _isOpen;
         public int Waiting => _going.Count;
@@ -78,7 +91,7 @@ namespace RadishRampage
                 }
                 _socket.Shutdown(SocketShutdown.Send);
             }
-            catch (Exception broken) when (broken is SocketException || broken is ObjectDisposedException)
+            catch (Exception broken) when (IsBroken(broken))
             {
                 // The other side has gone.
             }
@@ -103,7 +116,7 @@ namespace RadishRampage
                     _coming.Enqueue(message);
                 }
             }
-            catch (Exception broken) when (broken is SocketException || broken is ObjectDisposedException)
+            catch (Exception broken) when (IsBroken(broken))
             {
                 // The other side has gone, or this one is closing.
             }

@@ -225,6 +225,21 @@ namespace RadishRampage.Tests
             }
         }
 
+        [Test]
+        public void ARelayThatHangsUpOnEverybodyThrowsNothing()
+        {
+            var relay = new TcpListener(IPAddress.Loopback, 0);
+            relay.Start();
+            int port = ((IPEndPoint)relay.LocalEndpoint).Port;
+            for (int i = 0; i < 60; i++)
+            {
+                using var door = new RelayDoor(new Relay("127.0.0.1", port), () => 3);
+                LocalNetworkTests.HangUpHard(relay.AcceptSocket());
+                Assert.IsTrue(RealPlay.Soon(() => door.HasFailed));
+            }
+            relay.Stop();
+        }
+
         /// <summary>A line can go quiet in the middle of a word, and nobody hangs up.</summary>
         [Test]
         public void HalfAKnockDoesNotKeepTheDoorShut()

@@ -68,7 +68,7 @@ namespace RadishRampage
                 line.ReceiveTimeout = 0;
                 return line;
             }
-            catch (Exception broken) when (broken is SocketException || broken is ObjectDisposedException)
+            catch (Exception broken) when (TcpLink.IsBroken(broken))
             {
                 line?.Close();
                 return null;

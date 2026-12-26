@@ -90,10 +90,10 @@ namespace RadishRampage
         private void Listen(Socket line)
         {
             Stopwatch heard = Stopwatch.StartNew(), said = Stopwatch.StartNew();
-            // What the relay says comes in one piece, unless the line goes quiet in the middle of it.
-            line.ReceiveTimeout = HalfALine;
             try
             {
+                // What the relay says comes in one piece, unless the line goes quiet in the middle of it.
+                line.ReceiveTimeout = HalfALine;
                 while (!IsClosed && heard.Elapsed.TotalSeconds < Silence)
                 {
                     if (line.Poll(LookEvery * 1000, SelectMode.SelectRead))
@@ -108,7 +108,7 @@ namespace RadishRampage
                     line.Send(new[] { (byte)'\n' });
                 }
             }
-            catch (Exception broken) when (broken is SocketException || broken is ObjectDisposedException)
+            catch (Exception broken) when (TcpLink.IsBroken(broken))
             {
                 // It gets the room again on a new line.
             }
