@@ -71,9 +71,9 @@ From there on everything is as on one Wi-Fi network, with the same messages, wai
 
 **A thin line.** Words that cannot get through would pile up on the way, each later than the last. So a friend's phone says when it has heard one, and the host never has more than 0.4 seconds of them on the way. On a line that carries a third of what the game wants, a word then arrives about a second late. Without that rule it was five after a quarter of a minute, and growing.
 
-**The relay is not trusted.** It cannot read what it passes on, change it or come into the garden, because [the lock](#the-lock) is between the phones. It does see the internet address of each home and when somebody plays, as anything on the internet does. It writes none of that down.
+**The relay is not trusted.** It cannot read what it passes on or change it, because [the lock](#the-lock) is between the phones. To come into a garden, whoever runs it would have to guess the words like any stranger, though with [a few more tries](#how-many-guesses). It does see the internet address of each home and when somebody plays, as anything on the internet does. It writes none of that down.
 
-**Strangers.** The relay is open to the whole internet, so it limits how many rooms and lines one home may have, how often it may knock, how much goes through a line and how long a silent one stays.
+**Strangers.** The relay is open to the whole internet, so it limits how many rooms and lines one home may have, how often it may knock, how much it may pass on and how long a silent line stays.
 
 **A grown-up decides.** Playing over the internet is off until somebody switches it on under *Friends far away*, behind the sum on the page *For grown-ups*. That page says where the game then goes and what can be seen there. A phone on which it is off neither opens a garden to the internet nor calls anybody there, and a child who taps six words is told to ask a grown-up. A build that has not been given a relay's address does not even mention it. The address comes from a file that is not in the repository, `relay.txt`, because the repository is public.
 
@@ -94,12 +94,21 @@ The words are too few to be a password. Whoever listened in could try all of the
 
 - **The sum** is the one that is known as SPEKE or CPace: a number made from the words, raised to a secret power, in the 2048-bit group of RFC 3526.
 - **After that** every message is scrambled with AES and sealed with HMAC-SHA256. Each direction has its own keys, and the seal counts the messages, so none can be changed, left out or sent twice.
-- **The friend proves it first.** Until her first sealed message has been opened, the host sends her nothing but "no".
-- **A "no" gives nothing away.** Somebody who cannot come in anyway, because the others are playing or the garden is full, hears the same whether her words were right or wrong.
+- **The friend proves it first.** Until her first sealed message has been opened, the host sends her its own number and "no", and nothing else.
+- **A "no" gives nothing away.** Somebody who cannot come in anyway, because the others are playing or the garden is full, hears the same whether her words were right or wrong, or her message was crooked.
 
-It is used at home as well. Nobody on the same Wi-Fi network can listen in, or pretend to be the host. But there are only 625 locks for each phone there, so somebody who really wants to come in guesses right once in about 60 gardens.
+It is used at home as well, so nobody on the same Wi-Fi network can listen in.
 
-The game puts this lock together itself, from parts that Unity's own libraries have. No expert has looked at it. That is good enough to keep strangers out of a garden with bunnies, and it would not be for anything that matters more.
+### How many guesses
+
+| Who | At home, 625 locks | Over the internet, 160,000 locks |
+| --- | --- | --- |
+| A stranger who knocks | 10 tries, so once in about 60 gardens | 100 tries, so once in 1,600 gardens |
+| Somebody on the way, who can answer in the host's place: whoever runs the relay, or a clever neighbour on the Wi-Fi | 10 more from each friend's phone, and one each time a friend taps *Join* | The same |
+
+The second row is there because the friend proves first. Whoever answers her learns whether one guess was right. Her phone calls again by itself when a link breaks, so it counts how often nobody proved anything in return, and gives up after ten. An impostor who guessed right would be between the two phones and could read and change everything.
+
+The game puts this lock together itself, from parts that Unity's own libraries have. No expert has looked at it. A review found two ways to guess without a limit, a crooked message during a run and a friend's phone that never stopped calling. Both are closed, and [tests](../../Assets/RadishRampage/Tests/EditMode/PartyTests.cs) try them. The lock is good enough to keep strangers out of a garden with bunnies, and it would not be for anything that matters more.
 
 ## What a phone believes
 
@@ -107,7 +116,7 @@ Another phone may be broken, or somebody may have tampered with the game on it. 
 
 One thing is left as it is: a host that has been tampered with could give its friends a few Clover too many for each run. Clover is only on that friend's own phone, is never sold and is compared with nobody's.
 
-A stranger can still be a nuisance: use up the wrong tries, so that the host has to open the garden again, or keep the relay busy. One who did guess the words would take a place in the garden, which the host sees in the lobby before the run starts. They would find bunnies, hats and carrots, and no names.
+A stranger can still be a nuisance: use up the wrong tries, so that the host has to open the garden again, stand in the door and say nothing, so that friends have to wait, or keep the relay busy. At home that takes somebody on the same network. The host takes calls from any address of the kind that homes give out, and some phone companies give out the same kind. One who did guess the words would take a place in the garden, which the host sees in the lobby before the run starts. They would find bunnies, hats and carrots, and no names.
 
 ## What has been tested
 

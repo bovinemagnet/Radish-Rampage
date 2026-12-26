@@ -12,6 +12,8 @@ It needs a computer that is always on and that the internet can reach, with Pyth
 
 It listens on TCP port 47626, on every address the computer has. Another port, or only one address, goes behind it: `python3 relay.py 9000 192.0.2.7`. The port has to be open in the firewall. Give the relay a user of its own that may do nothing else.
 
+Many strangers together could still send a lot through it. So choose a computer that gets slow or stops when its traffic is used up, not one that then costs more.
+
 A small rented computer is better than one at home: the relay's address is in every copy of the game, and at home that would be the family's own.
 
 It says one line when it starts, and nothing after that. It writes nothing down about who calls. Whoever rents out the computer may keep their own notes about its traffic.
@@ -32,7 +34,7 @@ For each friend about 10 KB a second at the start of a run, and up to 95 KB when
 
 ## Limits against strangers
 
-Each home may have 32 lines and 4 gardens open, and knock at 20 doors at once and then at one more every 6 seconds. One line carries 300 KB a second. Silent lines are closed after a minute. All of these are numbers at the top of `Relay`.
+Each home may have 32 lines and 4 gardens open, and knock at 20 doors at once and then at one more every 6 seconds. One line carries 300 KB a second. All lines of a home together may pass on 2 GB, and then 50 KB a second, which is about 4 GB a day. That is enough for a host with three friends to play for four hours without a break. After that it gets slow. Silent lines are closed after a minute. All of these are numbers at the top of `Relay`.
 
 ## Test it
 

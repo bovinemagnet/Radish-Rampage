@@ -9,6 +9,7 @@ namespace RadishRampage
     /// </summary>
     internal sealed class Seal
     {
+        // Also what the scrambled part of a message always comes in.
         private const int IvBytes = 16;
         private const int MarkBytes = 32;
 
@@ -34,17 +35,28 @@ namespace RadishRampage
             return whole;
         }
 
-        /// <summary>False if it does not come from the other end, or not now.</summary>
+        /// <summary>
+        /// False if it does not come from the other end, or not now, or if it is crooked. It never throws: somebody who can
+        /// tell a no from a mishap can tell the right words from wrong ones.
+        /// </summary>
         public bool TryOpen(byte[] whole, out byte[] message)
         {
             message = null;
-            if (whole.Length < 1 + IvBytes + MarkBytes || !CryptographicOperations.FixedTimeEquals(Mark(whole), whole.AsSpan(whole.Length - MarkBytes))) return false;
+            int bytes = whole.Length - 1 - IvBytes - MarkBytes;
+            if (bytes <= 0 || bytes % IvBytes != 0 || !CryptographicOperations.FixedTimeEquals(Mark(whole), whole.AsSpan(whole.Length - MarkBytes))) return false;
             using Aes cipher = Aes.Create();
             cipher.Key = _cipherKey;
             cipher.IV = whole.AsSpan(1, IvBytes).ToArray();
             using ICryptoTransform unscramble = cipher.CreateDecryptor();
-            message = unscramble.TransformFinalBlock(whole, 1 + IvBytes, whole.Length - 1 - IvBytes - MarkBytes);
-            return true;
+            try
+            {
+                message = unscramble.TransformFinalBlock(whole, 1 + IvBytes, bytes);
+                return true;
+            }
+            catch (CryptographicException)
+            {
+                return false;
+            }
         }
 
         /// <summary>Over the count and everything but the mark itself.</summary>

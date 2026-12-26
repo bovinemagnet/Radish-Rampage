@@ -17,6 +17,9 @@ namespace RadishRampage
         // After this long without a word the link may be broken, even if this phone has not noticed.
         private const float Doubt = 5f;
         private const float BetweenCalls = 1f;
+        // Whoever answers in the host's place can try one set of words for each proof that she gives. The host itself owes
+        // her one only when a link breaks in the instant after it has answered.
+        private const int MostOwed = 10;
 
         private readonly ulong _key;
         private readonly ulong _ticket;
@@ -25,6 +28,7 @@ namespace RadishRampage
         private ICall _call;
         private readonly List<(RunInput input, float dt)> _wants = new List<(RunInput, float)>();
         private Friend _me;
+        private int _owed;
         private float _silence;
         private float _sinceCall = BetweenCalls;
         private float _sinceHere;
@@ -104,6 +108,12 @@ namespace RadishRampage
             if (!_call.TryTake(out ILink link)) return;
             HangUp();
             _link.Dispose();
+            if (_link.IsOwedProof && ++_owed >= MostOwed)
+            {
+                link.Dispose();
+                End = PartyEnd.LostTouch;
+                return;
+            }
             _link = SealedLink.AsGuest(link, _key, Version);
             _sinceCall = 0f;
             _wants.Clear();

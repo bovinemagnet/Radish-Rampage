@@ -2,6 +2,7 @@
 """python3 test_relay.py"""
 import asyncio
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -125,6 +126,23 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         friend = await self.call("JOIN 7")
         self.assertEqual("NOBODY", await friend.hear())
 
+    async def test_a_host_that_comes_as_the_friend_gives_up_is_let_go(self):
+        """Its line counts against the limits, so it may not wait for a friend who has gone."""
+        await self.start(answer=0.3)
+        await self.open()
+        friend = await self.call("JOIN 7")
+        while not self.relay.waiting:
+            await asyncio.sleep(0.01)
+        phone, host = socket.socketpair()
+        host.setblocking(False)
+        answer = asyncio.ensure_future(self.relay.let_in(households("203.0.113.9"), next(iter(self.relay.waiting)), host))
+        # Both happen before anybody gets to do anything about either.
+        time.sleep(0.4)
+        phone.close()
+        friend.writer.close()
+        await asyncio.wait_for(answer, 1)
+        host.close()
+
     async def test_nobody_else_can_answer(self):
         host = await self.open()
         await self.call("JOIN 7")
@@ -232,6 +250,21 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         await friend.reader.readexactly(400_000)
         self.assertGreater(time.monotonic() - began, 1.0)
 
+    async def test_a_home_has_one_share_for_all_its_lines(self):
+        """Somebody could fetch their own words through here all day, and somebody else pays for it."""
+        await self.start(share=100_000, refill=200_000)
+        host = await self.open()
+        pairs = [await self.pair(host) for _ in range(3)]
+        began = time.monotonic()
+        for answer, _ in pairs:
+            answer.writer.write(b"x" * 100_000)
+        for _, friend in pairs:
+            await friend.reader.readexactly(100_000)
+        self.assertGreater(time.monotonic() - began, 0.8)
+        # And it gets its share back.
+        await asyncio.sleep(0.6)
+        self.assertLess(self.relay.owes(households("127.0.0.1"), 0), -0.4)
+
     async def test_a_household_counts_as_one(self):
         self.assertEqual(households("203.0.113.9"), households("::ffff:203.0.113.9"))
         self.assertNotEqual(households("203.0.113.9"), households("203.0.113.10"))
@@ -255,6 +288,10 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((4 * each, each), (len(got), got.count(0)))
             self.assertTrue(what(households("2001:db8:2::1")), "nobody else suffers for it")
             self.assertTrue(what(households("203.0.113.9")))
+        for net in range(2000):
+            self.relay.owes(households(f"2001:db8:1:{net:x}::1"), self.relay.share / 400)
+        self.assertGreater(self.relay.owes(households("2001:db8:1:ffff::1"), 1), 0)
+        self.assertLess(self.relay.owes(households("2001:db8:2::1"), 1), 0)
 
     async def test_it_listens_on_every_address(self):
         port = await self.relay.listen(0)

@@ -65,6 +65,9 @@ namespace RadishRampage
         /// <summary>True once something has come from the other side that only somebody with the same words can send.</summary>
         public bool IsProven { get; private set; }
 
+        /// <summary>On the friend's side: she has proven that she knows the words, and nothing yet proves that the other side does.</summary>
+        public bool IsOwedProof => !_asHost && _going != null && !IsProven;
+
         /// <summary>On the host's side: whoever this is does not know the words.</summary>
         public bool IsWrong { get; private set; }
 

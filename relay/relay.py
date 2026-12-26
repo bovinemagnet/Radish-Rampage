@@ -54,18 +54,21 @@ class Room:
 
 
 class Relay:
-    def __init__(self, first=5, answer=10, silence=60, keep=90, lines=2000, lines_each=32, rooms_each=4, knocks=20, knock_every=6, speed=300_000, burst=3_000_000):
+    def __init__(self, first=5, answer=10, silence=60, keep=90, lines=2000, lines_each=32, rooms_each=4, knocks=20, knock_every=6, speed=300_000, burst=3_000_000, share=2_000_000_000, refill=50_000):
         """Seconds: for the first line of a call, for a host to come to the door, without a word, and that a room is kept.
-        Then how many lines and rooms there may be, how many knocks at once and how long until the next one, and how many
-        bytes a second. A garden takes up to 160,000."""
+        Then how many lines and rooms there may be, how many knocks at once and how long until the next one, how many
+        bytes a second on one line, and how many a home may pass on at once and then every second. A garden takes up to
+        95,000 for each friend."""
         self.first, self.answer, self.silence, self.keep = first, answer, silence, keep
         self.most_lines, self.lines_each, self.rooms_each = lines, lines_each, rooms_each
         self.knocks, self.knock_every, self.speed, self.burst = knocks, knock_every, speed, burst
+        self.share, self.refill = share, refill
         self.rooms = {}
         self.waiting = {}
         self.lines = collections.Counter()
         self.all_lines = 0
         self.knocked = {}
+        self.passed = {}
         self.calls = set()
         self.loop = asyncio.get_running_loop()
 
@@ -137,10 +140,13 @@ class Relay:
         elif words[2:3] == ["JOIN"] and len(words) == 4:
             await self.join(who, number(words[3]), line)
         elif words[2:3] == ["ANSWER"] and len(words) == 4 and words[3] in self.waiting:
-            hung_up, answered = asyncio.Event(), self.waiting.pop(words[3])
-            if not answered.done():
-                answered.set_result((line, hung_up))
-                await hung_up.wait()
+            await self.let_in(who, words[3], line)
+
+    async def let_in(self, who, knock, line):
+        answered, over = self.waiting.pop(knock)
+        if not answered.done():
+            answered.set_result((who, line))
+            await over.wait()
 
     async def open(self, who, number, token, line):
         now = time.monotonic()
@@ -168,21 +174,29 @@ class Relay:
         if room is None or room.line is None or not self.may_knock(who):
             await self.say(line, b"NOBODY")
             return
-        knock, answered = secrets.token_hex(16), self.loop.create_future()
-        self.waiting[knock] = answered
+        knock, answered, over = secrets.token_hex(16), self.loop.create_future(), asyncio.Event()
+        self.waiting[knock] = answered, over
         try:
             await self.say(room.line, b"KNOCK " + knock.encode())
-            host, hung_up = await asyncio.wait_for(answered, self.answer)
+            host = await asyncio.wait_for(answered, self.answer)
         except (OSError, asyncio.TimeoutError):
+            # The host may have come at this very moment.
+            over.set()
             await self.say(line, b"NOBODY")
             return
         finally:
             self.waiting.pop(knock, None)
+        try:
+            await self.connect((who, line), host)
+        finally:
+            over.set()
+
+    async def connect(self, friend, host):
         both = []
         try:
-            for side in (line, host):
-                await self.say(side, b"OK")
-            both = [asyncio.ensure_future(self.pass_on(*way)) for way in ((line, host), (host, line))]
+            for _, line in (friend, host):
+                await self.say(line, b"OK")
+            both = [asyncio.ensure_future(self.pass_on(*one, other)) for one, (_, other) in ((friend, host), (host, friend))]
             await asyncio.wait(both, return_when=asyncio.FIRST_COMPLETED)
             await asyncio.wait(both, timeout=LAST_WORDS)
         finally:
@@ -191,7 +205,6 @@ class Relay:
             if both:
                 # Neither line may be closed while somebody still listens on it.
                 await asyncio.wait(both)
-            hung_up.set()
 
     def may_call(self, who):
         return self.all_lines < self.most_lines and all(self.lines[one] < self.lines_each * times for one, times in who)
@@ -211,13 +224,22 @@ class Relay:
         now = time.monotonic()
         # When each of them will have all of its knocks again.
         self.knocked = {one: free for one, free in self.knocked.items() if free > now}
+        self.passed = {one: free for one, free in self.passed.items() if free > now}
         then = {one: max(self.knocked.get(one, now), now) + self.knock_every / times for one, times in who}
         if max(then.values()) > now + self.knocks * self.knock_every:
             return False
         self.knocked.update(then)
         return True
 
-    async def pass_on(self, line, other):
+    def owes(self, who, amount):
+        """How many seconds a home has to wait before it may pass on more than this. Whoever runs the relay may have to pay
+        for what goes through it."""
+        now = time.monotonic()
+        # When each of them will have all of its share again.
+        self.passed.update({one: max(self.passed.get(one, now), now) + amount / self.refill / times for one, times in who})
+        return max(self.passed[one] for one, _ in who) - now - self.share / self.refill
+
+    async def pass_on(self, who, line, other):
         began, passed = time.monotonic(), 0
         try:
             while True:
@@ -228,8 +250,7 @@ class Relay:
                 await asyncio.wait_for(self.loop.sock_sendall(other, some), self.silence)
                 passed += len(some)
                 early = (passed - self.burst) / self.speed - (time.monotonic() - began)
-                if early > 0:
-                    await asyncio.sleep(early)
+                await asyncio.sleep(max(early, self.owes(who, len(some)), 0))
         except (OSError, asyncio.TimeoutError):
             pass
         hang_up(other)

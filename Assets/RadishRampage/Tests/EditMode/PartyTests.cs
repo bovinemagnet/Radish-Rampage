@@ -52,6 +52,8 @@ namespace RadishRampage.Tests
             public readonly List<MemoryLink> HostLinks = new List<MemoryLink>();
             /// <summary>Whether a phone that calls the host again gets through.</summary>
             public bool IsInReach;
+            /// <summary>Whom a phone that calls again really gets, or null for the host.</summary>
+            public Func<ILink> Between;
             /// <summary>How many runs have begun, on all the phones.</summary>
             public int Begun => _runs.Count;
 
@@ -76,7 +78,7 @@ namespace RadishRampage.Tests
 
             public void KnockAndSayNothing() => Connect();
 
-            private MemoryLink Connect(int delay = 0)
+            public MemoryLink Connect(int delay = 0)
             {
                 (MemoryLink near, MemoryLink far) = MemoryLink.Pair(delay);
                 _door.Knocking.Enqueue(near);
@@ -93,7 +95,7 @@ namespace RadishRampage.Tests
 
                 public bool TryTake(out ILink link)
                 {
-                    link = _family.IsInReach ? _family.Connect() : null;
+                    link = _family.IsInReach ? _family.Between?.Invoke() ?? _family.Connect() : null;
                     return link != null;
                 }
 
@@ -265,6 +267,59 @@ namespace RadishRampage.Tests
                 Assert.IsFalse(hosts.IsOpen, how);
                 Assert.AreEqual((PartyEnd)expected[1], stranger.End, how);
             }
+        }
+
+        /// <summary>
+        /// A stranger can seal something that cannot be opened. If she heard anything else than somebody with wrong words,
+        /// she could go through all of them during a single run.
+        /// </summary>
+        [Test]
+        public void NobodyLearnsWhetherWordsAreRightFromACrookedMessage([Values(0, 1, 15, 16, 17)] int bytes, [Values] bool isRight)
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            MemoryLink stranger = family.Connect(), hosts = family.HostLinks[^1];
+            Crooked.Knock(stranger, isRight ? Key : Key + 1, Version, bytes, () => family.Wait(2));
+            family.Wait(1);
+            CollectionAssert.AreEqual(new byte[] { 3, (byte)PartyEnd.AlreadyPlaying }, hosts.Last);
+            Assert.IsFalse(hosts.IsOpen);
+            Assert.IsFalse(family.Host.IsLocked);
+        }
+
+        /// <summary>
+        /// Whoever answers in the host's place can try one set of words for each call. Letting a call through now and then
+        /// would keep the friend calling for as long as it takes.
+        /// </summary>
+        [Test]
+        public void AFriendDoesNotProveForEverThatSheKnowsTheWords()
+        {
+            using var family = new Family(_content, 1) { IsInReach = true };
+            family.Start();
+            int calls = 0, tries = 0;
+            SealedLink impostor = null;
+            family.Between = () =>
+            {
+                if (++calls % 5 == 0) return null;
+                (MemoryLink near, MemoryLink far) = MemoryLink.Pair();
+                impostor = SealedLink.AsHost(near, Key + 1, Version);
+                return far;
+            };
+            family.Links[0].Break();
+            for (int step = 0; step < Seconds(120f); step++)
+            {
+                family.Wait(1);
+                impostor?.TryReceive(out _);
+                if (impostor is { IsWrong: true })
+                {
+                    tries++;
+                    impostor.Dispose();
+                    impostor = null;
+                }
+                // The host has been heard, and that is enough.
+                if (step % 20 == 0) family.Links[^1].Break();
+            }
+            Assert.AreEqual(10, tries);
+            Assert.AreEqual(PartyEnd.LostTouch, family.Guests[0].End);
         }
 
         [Test]
