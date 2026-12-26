@@ -154,6 +154,35 @@ namespace RadishRampage.Tests
             }
         }
 
+        /// <summary>Each of them would cost the host's phone two threads, and whatever she sends.</summary>
+        [Test]
+        public void StrangersDoNotPileUpAtTheDoor()
+        {
+            using var relay = new RealRelay();
+            using RelayDoor door = OpenDoor(relay.Address, Room);
+            PatientCall[] calls = Enumerable.Range(0, 16).Select(_ =>
+            {
+                Thread.Sleep(150);
+                return relay.Address.Call(Room, 0.5f);
+            }).ToArray();
+            Thread.Sleep(500);
+            Assert.AreEqual(8, calls.Count(call => call.TryTake(out ILink _)));
+            int waiting = 0;
+            while (door.Open() is ILink link)
+            {
+                waiting++;
+                link.Dispose();
+            }
+            Assert.AreEqual(8, waiting);
+            foreach (PatientCall call in calls) call.Dispose();
+
+            // There is room again.
+            using ICall late = relay.Address.Call(Room, 5f);
+            ILink near = null;
+            Assert.IsTrue(RealPlay.Soon(() => (near = door.Open()) != null, 12f));
+            near.Dispose();
+        }
+
         /// <summary>Something else may listen there, or a relay that somebody has meddled with.</summary>
         [Test]
         public void WhateverARelaySaysNothingThrows()

@@ -135,6 +135,24 @@ namespace RadishRampage.Tests
             Assert.IsFalse(near.TryReceive(out _));
         }
 
+        /// <summary>Somebody who is not in yet could fill the host's memory.</summary>
+        [Test]
+        public void ALinkClosesWhenFarTooMuchIsUnread()
+        {
+            using var door = new LocalDoor(0);
+            (ILink near, ILink far) = Connect(door);
+            for (int i = 0; i < 30; i++) far.Send(new byte[60000]);
+            Thread.Sleep(300);
+            Assert.IsTrue(near.IsOpen, "a phone that is a few seconds behind can still catch up");
+            for (int i = 0; i < 30; i++) Assert.IsTrue(near.TryReceive(out _));
+            for (int i = 0; i < 100; i++) far.Send(new byte[60000]);
+            Assert.IsTrue(Soon(() => !near.IsOpen));
+            int kept = 0;
+            while (near.TryReceive(out byte[] message)) kept += message.Length;
+            Assert.Less(kept, 2_200_000);
+            far.Dispose();
+        }
+
         [Test]
         public void ASlowFriendIsNoticed()
         {

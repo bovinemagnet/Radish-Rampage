@@ -15,6 +15,7 @@ namespace RadishRampage
         private const int LengthBytes = 4;
         // Far more than a phone that is only a little behind ever has.
         private const int MostUnread = 2000;
+        private const int MostUnreadBytes = 2 * 1024 * 1024;
         // Little, so that messages pile up where Waiting can count them.
         private const int SendBuffer = 32 * 1024;
         private const int SendTimeout = 5000;
@@ -23,6 +24,7 @@ namespace RadishRampage
         private readonly ConcurrentQueue<byte[]> _coming = new ConcurrentQueue<byte[]>();
         private readonly BlockingCollection<(byte[] message, Func<byte[], byte[]> onTheWay)> _going = new BlockingCollection<(byte[], Func<byte[], byte[]>)>();
         private volatile bool _isOpen = true;
+        private int _unreadBytes;
 
         /// <param name="socket">Connected already. It belongs to the link from now on.</param>
         public TcpLink(Socket socket)
@@ -45,7 +47,12 @@ namespace RadishRampage
                 if (_isOpen) _going.Add((message, onTheWay));
         }
 
-        public bool TryReceive(out byte[] message) => _coming.TryDequeue(out message);
+        public bool TryReceive(out byte[] message)
+        {
+            if (!_coming.TryDequeue(out message)) return false;
+            Interlocked.Add(ref _unreadBytes, -message.Length);
+            return true;
+        }
 
         /// <summary>What has been sent still goes out, if the other side takes it soon.</summary>
         public void Dispose()
@@ -92,7 +99,7 @@ namespace RadishRampage
                     // Nobody who plays this game sends so much.
                     if (bytes < 0 || bytes > MostBytes || _coming.Count > MostUnread) break;
                     byte[] message = Read(bytes);
-                    if (message == null) break;
+                    if (message == null || Interlocked.Add(ref _unreadBytes, message.Length) > MostUnreadBytes) break;
                     _coming.Enqueue(message);
                 }
             }

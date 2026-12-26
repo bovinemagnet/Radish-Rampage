@@ -113,7 +113,8 @@ namespace RadishRampage
 
         private void Answer(string knock)
         {
-            if (Interlocked.Increment(ref _knocks) > MostKnocks)
+            // Whoever is at the door already counts as well. Each of them has threads and memory of this phone.
+            if (Interlocked.Increment(ref _knocks) + _friends.Count > MostKnocks)
             {
                 Interlocked.Decrement(ref _knocks);
                 return;

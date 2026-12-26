@@ -7,7 +7,7 @@ import sys
 import time
 import unittest
 
-from relay import Relay, household
+from relay import Relay, Room, households
 
 TOKEN, OTHER = "a" * 32, "b" * 32
 
@@ -232,11 +232,29 @@ class RelayTest(unittest.IsolatedAsyncioTestCase):
         await friend.reader.readexactly(400_000)
         self.assertGreater(time.monotonic() - began, 1.0)
 
-    def test_a_household_counts_as_one(self):
-        self.assertEqual(household("203.0.113.9"), household("::ffff:203.0.113.9"))
-        self.assertNotEqual(household("203.0.113.9"), household("203.0.113.10"))
-        self.assertEqual(household("2001:db8:1:2:aaaa::1"), household("2001:db8:1:2:bbbb::2"))
-        self.assertNotEqual(household("2001:db8:1:2::1"), household("2001:db8:1:3::1"))
+    async def test_a_household_counts_as_one(self):
+        self.assertEqual(households("203.0.113.9"), households("::ffff:203.0.113.9"))
+        self.assertNotEqual(households("203.0.113.9"), households("203.0.113.10"))
+        self.assertEqual(households("2001:db8:1:2:aaaa::1"), households("2001:db8:1:2:bbbb::2"))
+        self.assertNotEqual(households("2001:db8:1:2::1"), households("2001:db8:1:3::1"))
+
+    async def test_nobody_gets_more_by_changing_between_long_addresses(self):
+        """Some homes get 65,536 networks of their own. They count one by one, and all together four times as much."""
+        await self.start(lines_each=5, rooms_each=2, knocks=3, knock_every=100)
+        for what, each in ((self.relay.may_call, 5), (self.relay.may_have_a_room, 2), (self.relay.may_knock, 3)):
+            got = []
+            for net in [0] * 10 + list(range(2000)):
+                who = households(f"2001:db8:1:{net:x}::1")
+                if not what(who):
+                    continue
+                got.append(net)
+                if what == self.relay.may_call:
+                    self.relay.count(who, 1)
+                elif what == self.relay.may_have_a_room:
+                    self.relay.rooms[len(self.relay.rooms)] = Room(who, TOKEN)
+            self.assertEqual((4 * each, each), (len(got), got.count(0)))
+            self.assertTrue(what(households("2001:db8:2::1")), "nobody else suffers for it")
+            self.assertTrue(what(households("203.0.113.9")))
 
     async def test_it_listens_on_every_address(self):
         port = await self.relay.listen(0)

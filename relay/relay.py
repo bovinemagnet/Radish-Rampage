@@ -36,12 +36,14 @@ SOCKET_BUFFER = 64 * 1024
 LAST_WORDS = 5
 
 
-def household(address):
-    """Who somebody is, as far as the limits go: one address, or all that one home gets of the new long ones."""
+def households(address):
+    """Who somebody is, as far as the limits go, and how many times as much each of these may have. A phone may change
+    between any number of the new long addresses, and some homes get 65,536 networks full of them."""
     address = ipaddress.ip_address(address.split("%")[0])
+    address = getattr(address, "ipv4_mapped", None) or address
     if address.version == 4:
-        return address
-    return address.ipv4_mapped or ipaddress.ip_network((address, 64), strict=False)
+        return ((address, 1),)
+    return tuple((ipaddress.ip_network((address, bits), strict=False), times) for bits, times in ((64, 1), (48, 4)))
 
 
 class Room:
@@ -62,6 +64,7 @@ class Relay:
         self.rooms = {}
         self.waiting = {}
         self.lines = collections.Counter()
+        self.all_lines = 0
         self.knocked = {}
         self.calls = set()
         self.loop = asyncio.get_running_loop()
@@ -97,11 +100,11 @@ class Relay:
             call.add_done_callback(self.calls.discard)
 
     async def call(self, line, address):
-        who = household(address)
-        if self.lines[who] >= self.lines_each or sum(self.lines.values()) >= self.most_lines:
+        who = households(address)
+        if not self.may_call(who):
             line.close()
             return
-        self.lines[who] += 1
+        self.count(who, 1)
         try:
             line.setblocking(False)
             line.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -111,9 +114,7 @@ class Relay:
             pass
         finally:
             line.close()
-            self.lines[who] -= 1
-            if not self.lines[who]:
-                del self.lines[who]
+            self.count(who, -1)
 
     async def say(self, line, words):
         await asyncio.wait_for(self.loop.sock_sendall(line, words + b"\n"), self.first)
@@ -145,7 +146,7 @@ class Relay:
         now = time.monotonic()
         self.rooms = {n: room for n, room in self.rooms.items() if room.line or now - room.left < self.keep}
         room = self.rooms.get(number)
-        if room is None and sum(room.who == who for room in self.rooms.values()) < self.rooms_each:
+        if room is None and self.may_have_a_room(who):
             room = self.rooms[number] = Room(who, token)
         if room is None or not secrets.compare_digest(room.token, token):
             await self.say(line, b"TAKEN")
@@ -192,16 +193,28 @@ class Relay:
                 await asyncio.wait(both)
             hung_up.set()
 
+    def may_call(self, who):
+        return self.all_lines < self.most_lines and all(self.lines[one] < self.lines_each * times for one, times in who)
+
+    def count(self, who, change):
+        self.all_lines += change
+        for one, _ in who:
+            self.lines[one] += change
+            if not self.lines[one]:
+                del self.lines[one]
+
+    def may_have_a_room(self, who):
+        return all(sum(one in room.who for room in self.rooms.values()) < self.rooms_each * one[1] for one in who)
+
     def may_knock(self, who):
         """Every knock costs a host's phone some work, and a wrong one uses up its patience."""
         now = time.monotonic()
-        full = self.knocks * self.knock_every
         # When each of them will have all of its knocks again.
-        self.knocked = {someone: free for someone, free in self.knocked.items() if free > now}
-        free = max(self.knocked.get(who, now), now) + self.knock_every
-        if free > now + full:
+        self.knocked = {one: free for one, free in self.knocked.items() if free > now}
+        then = {one: max(self.knocked.get(one, now), now) + self.knock_every / times for one, times in who}
+        if max(then.values()) > now + self.knocks * self.knock_every:
             return False
-        self.knocked[who] = free
+        self.knocked.update(then)
         return True
 
     async def pass_on(self, line, other):
