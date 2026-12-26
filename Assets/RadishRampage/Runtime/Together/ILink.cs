@@ -12,7 +12,8 @@ namespace RadishRampage
         int Waiting { get; }
 
         /// <summary>Never waits. Sending on a closed link does nothing.</summary>
-        void Send(byte[] message);
+        /// <param name="onTheWay">What to do to it just before it goes out. It may be slow, so the link does it on a thread of its own, one message after the other.</param>
+        void Send(byte[] message, Func<byte[], byte[]> onTheWay = null);
 
         bool TryReceive(out byte[] message);
     }

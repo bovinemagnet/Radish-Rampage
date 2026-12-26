@@ -21,7 +21,7 @@ namespace RadishRampage
 
         private readonly Socket _socket;
         private readonly ConcurrentQueue<byte[]> _coming = new ConcurrentQueue<byte[]>();
-        private readonly BlockingCollection<byte[]> _going = new BlockingCollection<byte[]>();
+        private readonly BlockingCollection<(byte[] message, Func<byte[], byte[]> onTheWay)> _going = new BlockingCollection<(byte[], Func<byte[], byte[]>)>();
         private volatile bool _isOpen = true;
 
         /// <param name="socket">Connected already. It belongs to the link from now on.</param>
@@ -38,11 +38,11 @@ namespace RadishRampage
         public bool IsOpen => _isOpen;
         public int Waiting => _going.Count;
 
-        public void Send(byte[] message)
+        public void Send(byte[] message, Func<byte[], byte[]> onTheWay = null)
         {
             // The thread that listens may find the link broken at this very moment.
             lock (_going)
-                if (_isOpen) _going.Add(message);
+                if (_isOpen) _going.Add((message, onTheWay));
         }
 
         public bool TryReceive(out byte[] message) => _coming.TryDequeue(out message);
@@ -61,8 +61,9 @@ namespace RadishRampage
         {
             try
             {
-                foreach (byte[] message in _going.GetConsumingEnumerable())
+                foreach ((byte[] plain, Func<byte[], byte[]> onTheWay) in _going.GetConsumingEnumerable())
                 {
+                    byte[] message = onTheWay == null ? plain : onTheWay(plain);
                     var whole = new byte[LengthBytes + message.Length];
                     for (int i = 0; i < LengthBytes; i++) whole[i] = (byte)(message.Length >> 8 * i);
                     message.CopyTo(whole, LengthBytes);

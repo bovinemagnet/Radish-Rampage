@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace RadishRampage.Tests
@@ -28,9 +29,10 @@ namespace RadishRampage.Tests
         public bool IsOpen { get; private set; } = true;
         public int Waiting => _stuck.Count;
 
-        public void Send(byte[] message)
+        public void Send(byte[] message, Func<byte[], byte[]> onTheWay = null)
         {
             if (!IsOpen) return;
+            if (onTheWay != null) message = onTheWay(message);
             Sent++;
             if (IsStuck) _stuck.Enqueue(message);
             else _other._coming.Enqueue((_other._now + Delay, message));
