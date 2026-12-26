@@ -1,6 +1,6 @@
 # Playing together
 
-**State:** asked for on 26 December 2026, after v1.0.0, and being built. First on one Wi-Fi network, and later over the internet, joined with a shared game key. The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
+**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network is built and tested on a Mac, but not yet on two real phones: see [what is left](#what-is-left). Playing over the internet comes later. The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
 
 ## How it plays
 
@@ -33,12 +33,53 @@ One phone, the host, plays the real run. The others send what their thumbs are d
 
 The rules do not know about the network. `Run` holds a list of players, and a test can play one with several bots and no phone at all.
 
+**What a friend's phone does by itself.** It moves its own bunny at once and lets everything else carry on the way it was going. Each answer from the host puts it all right: the biggest is about 8 KB.
+
+**Waiting.** Nobody plays on while somebody picks a card, pauses, answers the door or has not been heard for 2 seconds. Everybody sees who they are waiting for, and the host can go on without them. After a minute without a word, a phone is out.
+
+**Whose things.** A shared run is played by the host's rules: its map, its tunnel settings, its sliders, and the weapons and charms that the host has unlocked. Everybody is paid the same Clover.
+
 ## The game key
 
-Four words from the family seed's list, tapped on the same kind of screen. On one Wi-Fi network they say which phone is the host, so nothing has to be looked up and nobody else is asked.
+Four words from the family seed's list, tapped on the same kind of screen. They do two things:
+
+- **They say which phone to call:** the last number of the host's address. Phones on one Wi-Fi network share the rest of it, so nothing has to be looked up and nobody else is asked.
+- **They are a lock.** Each address has 625 different sets of words, and the host picks one by chance every time. A phone that does not know the words is not let in, and after ten wrong tries nobody else is.
+
+The two together use up all 160,000 combinations of four words. Playing over the internet will need words of its own.
+
+## What a phone believes
+
+Another phone may be broken, or somebody may have tampered with the game on it. So the host gives a friend only as many seconds of walking as have gone by, and a friend's phone turns away numbers that cannot be. Anything that makes no sense ends the link, not the game.
+
+One thing is left as it is: a host that has been tampered with could give its friends a few Clover too many for each run. Clover is only on that friend's own phone, is never sold and is compared with nobody's.
+
+What is sent is not scrambled, and that goes for the four words too. So the words keep out somebody who taps *Join* and guesses. They do not keep out somebody on the same Wi-Fi network who knows how to listen in or to pretend to be the host. That person could:
+
+- take a place in the garden, which the host sees in the lobby before the run starts
+- use up the ten tries, so that the host has to open the garden again.
+
+They would find bunnies, hats and carrots, and no names. A real lock would need longer words or much more code, so it has been left out while the game only plays at home. Playing over the internet does need one.
+
+## What has been tested
+
+- Whole runs with bots, over a pretend network that takes a fifth of a second there and back: both phones end with the same splats, clock and Clover.
+- Two copies of the game on one Mac, each with all its screens, for 75 seconds at 60 frames a second. A bunny was mostly 8 to 23 cm from where the other copy showed her, and never much more than a metre.
+- Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.
 
 ## What it changes about the promises
 
-- **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. Until the family says yes to it, no build asks for it.
+- **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. Until the family says yes to it, the game that goes on a phone still refuses it, and has no button for playing together. Only a separate build, `PhoneBuild.AndroidTogether`, asks for it.
+- **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It has never been built or tried.
+- **The game only talks to addresses that homes give out,** and only after somebody has tapped *Open my garden* or *Join*.
 - **Everything else stays:** no accounts, names, chat, ads or collected data, and the game still plays with no network at all.
-- **Over the internet** two phones cannot usually find each other, so something in the middle has to pass messages on. Somebody has to run it. That is a choice for the family, later.
+- The PRD says that the only connection is to the store. If the family says yes, that line and the release check need changing too.
+
+## What is left
+
+- [ ] The family's yes or no to the internet permission.
+- [ ] Two real phones on one Wi-Fi network, with a person on each.
+- [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get.
+- [ ] Do children find the words, the waiting and the helping up by themselves?
+- [ ] An iPhone on either side.
+- [ ] **Over the internet** two phones cannot usually find each other, so something in the middle has to pass messages on. Somebody has to run it. That is a choice for the family, later.

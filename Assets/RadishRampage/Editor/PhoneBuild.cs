@@ -13,6 +13,21 @@ namespace RadishRampage.EditorTools
         [MenuItem("Radish Rampage/Build Run for Android")]
         public static void AndroidRun() => Android(SceneBuilder.RunScene, "Builds/radish-run.apk", "RADISH_FAMILY");
 
+        /// <summary>The only one that asks for the internet, because friends cannot play together without it.</summary>
+        [MenuItem("Radish Rampage/Build Run with friends for Android")]
+        public static void AndroidTogether()
+        {
+            NoInternet.FriendsMayPlay = true;
+            try
+            {
+                Android(SceneBuilder.RunScene, "Builds/radish-together.apk", "RADISH_FAMILY", "RADISH_TOGETHER");
+            }
+            finally
+            {
+                NoInternet.FriendsMayPlay = false;
+            }
+        }
+
         [MenuItem("Radish Rampage/Build Swarm for Android")]
         public static void AndroidSwarm() => Android(SceneBuilder.SwarmScene, "Builds/radish-swarm.apk");
 
@@ -30,6 +45,21 @@ namespace RadishRampage.EditorTools
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
             Build(BuildTarget.iOS, BuildTargetGroup.iOS, SceneBuilder.RunScene, "Builds/radish-run-ios", "RADISH_FAMILY");
         }
+
+#if UNITY_IOS
+        /// <summary>The same, in which friends can play together. An iPhone asks its owner first, and wants to say why.</summary>
+        [MenuItem("Radish Rampage/Build Run with friends for iPhone")]
+        public static void IPhoneTogether()
+        {
+            const string output = "Builds/radish-together-ios", file = output + "/Info.plist";
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All;
+            Build(BuildTarget.iOS, BuildTargetGroup.iOS, SceneBuilder.RunScene, output, "RADISH_FAMILY", "RADISH_TOGETHER");
+            var info = new UnityEditor.iOS.Xcode.PlistDocument();
+            info.ReadFromFile(file);
+            info.root.SetString("NSLocalNetworkUsageDescription", "To play in the same garden as a friend on your Wi-Fi.");
+            info.WriteToFile(file);
+        }
+#endif
 
         private static void Android(string scene, string output, params string[] defines)
         {
