@@ -247,6 +247,79 @@
     font-size: 34px;
 }
 
+/* Under the family seed, clear of the name of the game */
+.together-button {
+    top: 130px;
+    min-width: 0;
+    height: 76px;
+    padding: 0 20px;
+    font-size: 31px;
+}
+
+/* Who is in the lobby, and where they are going */
+.lobby-map {
+    font-size: 30px;
+    min-width: 0;
+    height: 76px;
+}
+
+.places {
+    flex-direction: row;
+    margin-bottom: 8px;
+}
+
+.places .tile-empty {
+    background-color: rgba(255, 247, 226, 0.12);
+    border-color: rgba(255, 247, 226, 0.12);
+}
+
+.tile-line {
+    font-size: 19px;
+    color: rgb(94, 72, 54);
+    margin: 0;
+    padding: 0;
+}
+
+/* The others' hearts, during a run together */
+.friends {
+    align-items: flex-end;
+    margin-top: 8px;
+}
+
+.friend {
+    flex-direction: row;
+    align-items: center;
+    height: 50px;
+    margin-bottom: 6px;
+    padding: 0 6px 0 14px;
+    border-radius: 25px;
+    background-color: rgba(20, 30, 20, 0.5);
+}
+
+.friend-down {
+    background-color: rgb(214, 66, 112);
+}
+
+.friend-hearts {
+    font-size: 25px;
+    -unity-font-definition: url("BoldFont.asset");
+    color: rgb(255, 255, 255);
+    margin: 0;
+    padding: 0;
+}
+
+.friend-heart {
+    width: 24px;
+    height: 24px;
+    margin: 0 8px 0 4px;
+    -unity-background-image-tint-color: rgb(236, 64, 84);
+}
+
+.friend-picture {
+    width: 44px;
+    height: 44px;
+}
+
 /* The family seed */
 .slots {
     flex-direction: row;

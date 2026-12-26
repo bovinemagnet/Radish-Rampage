@@ -37,7 +37,8 @@ namespace RadishRampage
 
         private void LateUpdate()
         {
-            if (!_driver.IsFlopped)
+            // With friends about, a flop is not the end yet.
+            if (!_driver.IsFlopped || _driver.Run.Phase != RunPhase.Over)
             {
                 _since = 0f;
                 _model.gameObject.SetActive(false);

@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace RadishRampage
 {
-    /// <summary>Four words to tap, so two phones can play the same garden.</summary>
+    /// <summary>Four words to tap, so two phones can play the same garden, or find each other.</summary>
     internal sealed class FamilySeedScreen
     {
         private readonly List<int> _picked = new List<int>();
@@ -38,7 +38,8 @@ namespace RadishRampage
                 _picked.RemoveAt(_picked.Count - 1);
                 Refresh();
             };
-            root.Q<Button>("seed-surprise").clicked += Surprise;
+            // A friend's words cannot be guessed.
+            if (root.Q<Button>("seed-surprise") is Button surprise) surprise.clicked += Surprise;
             Refresh();
         }
 

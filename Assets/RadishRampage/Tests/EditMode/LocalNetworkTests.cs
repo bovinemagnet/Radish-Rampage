@@ -39,7 +39,7 @@ namespace RadishRampage.Tests
         [Test]
         public void OnlyHomeAddressesCount()
         {
-            foreach (string home in new[] { "192.168.0.1", "10.1.2.3", "172.16.0.9", "172.31.255.1" }) Assert.IsTrue(LocalNetwork.IsAtHome(IPAddress.Parse(home)), home);
+            foreach (string home in new[] { "192.168.99.1", "10.1.2.3", "172.16.0.9", "172.31.255.1" }) Assert.IsTrue(LocalNetwork.IsAtHome(IPAddress.Parse(home)), home);
             foreach (string away in new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "11.0.0.1", "127.0.0.1", "::1" }) Assert.IsFalse(LocalNetwork.IsAtHome(IPAddress.Parse(away)), away);
             Assert.IsTrue(LocalNetwork.Addresses().All(LocalNetwork.IsAtHome));
         }
@@ -47,9 +47,9 @@ namespace RadishRampage.Tests
         [Test]
         public void AKeyLeadsFromOnePhoneToAnother()
         {
-            byte[] host = { 192, 168, 178, 23 };
+            byte[] host = { 192, 168, 77, 23 };
             Assert.IsTrue(GameKey.TryReadHost(GameKey.ForHost(host[2], host[3]), out byte third, out byte fourth));
-            CollectionAssert.AreEqual(new[] { new IPAddress(host) }, LocalNetwork.WhereIs(third, fourth, new[] { IPAddress.Parse("192.168.178.40"), IPAddress.Parse("192.168.2.3") }));
+            CollectionAssert.AreEqual(new[] { new IPAddress(host) }, LocalNetwork.WhereIs(third, fourth, new[] { IPAddress.Parse("192.168.77.40"), IPAddress.Parse("192.168.88.3") }));
         }
 
         [Test]

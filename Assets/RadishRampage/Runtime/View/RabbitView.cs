@@ -25,6 +25,14 @@ namespace RadishRampage
 
         public Transform Body => _body;
 
+        /// <summary>Gives a body to a bunny who is not in the scene from the start.</summary>
+        public static void Dress(RabbitSource rabbit, RunContent content)
+        {
+            var view = rabbit.gameObject.AddComponent<RabbitView>();
+            view._rabbit = rabbit;
+            view._content = content;
+        }
+
         private void LateUpdate()
         {
             Wear(_content.Bunnies[_rabbit.Bunny]);

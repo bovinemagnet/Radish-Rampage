@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace RadishRampage
 {
-    /// <summary>Draws everything in a run apart from Radish: the crowd, weapons, crumbs, gate, boss and splats.</summary>
+    /// <summary>Draws everything in a run apart from Radish: the crowd, friends, weapons, crumbs, gate, boss and splats.</summary>
     // After the camera has moved, so what is out of sight is right for this frame.
     [DefaultExecutionOrder(60)]
     public sealed class RunView : MonoBehaviour
@@ -58,23 +59,36 @@ namespace RadishRampage
         private readonly Matrix4x4[] _matrices = new Matrix4x4[1023];
         private readonly Sight _sight = new Sight();
         private Camera _eye;
-        private float _moveRingLeft;
-        private float _moveRingReach;
         private float _roll;
-        // How much is left of the earth pushed up along the last tunnel. It settles once she is out.
-        private float _ridgeLeft;
-        private bool _cavedIn;
-        private float _nextEarth;
         private float _nextBossEarth;
-        private float _nextTear;
-        private bool _leftEye;
         private MeshFilter _bossShape;
         // Seconds of play, so that nobody trots on the spot while the cards are open.
         private float _bossClock;
         private BossMood _lastMood;
         private float _heartClock;
-        // 1 while somebody is gazing, and in between as the hearts come and go.
-        private float _gazed;
+        private Run _shownRun;
+        private Bunny[] _bunnies;
+
+        /// <summary>What there is to remember about one bunny from frame to frame.</summary>
+        private sealed class Bunny
+        {
+            public RunPlayer Player;
+            /// <summary>Null for the bunny on this phone, who is in the scene already.</summary>
+            public FriendRabbit Friend;
+            public GroundRing Ring;
+            public float RingLeft;
+            public float RingReach;
+            // How much is left of the earth pushed up along the last tunnel. It settles once she is out.
+            public float RidgeLeft;
+            public bool CavedIn;
+            public float NextEarth;
+            public float NextTear;
+            public bool LeftEye;
+            // 1 while somebody is gazing, and in between as the hearts come and go.
+            public float Gazed;
+
+            public bool IsMine => Friend == null;
+        }
 
         private void Start()
         {
@@ -88,15 +102,24 @@ namespace RadishRampage
         private void Restart()
         {
             _salad.Clear();
-            _moveRingLeft = 0f;
             _roll = 0f;
-            _ridgeLeft = 0f;
-            _gazed = 0f;
+            if (_bunnies != null)
+                foreach (Bunny gone in _bunnies)
+                {
+                    if (gone.IsMine) continue;
+                    Destroy(gone.Friend.gameObject);
+                    Destroy(gone.Ring.gameObject);
+                }
+            _shownRun = _driver.Run;
+            _bunnies = _shownRun.Players.Select(player => player == _shownRun.Me
+                ? new Bunny { Player = player, Ring = _moveRing }
+                : new Bunny { Player = player, Ring = Instantiate(_moveRing), Friend = FriendRabbit.Stand(_driver, player) }).ToArray();
         }
 
         private void LateUpdate()
         {
             Run run = _driver.Run;
+            if (run != _shownRun) Restart();
             var draw = new RenderParams(_material)
             {
                 worldBounds = new Bounds(Vector3.zero, Vector3.one * _world.Ground.HalfSize * 2f),
@@ -106,18 +129,33 @@ namespace RadishRampage
 
             _sight.Look(_eye);
             DrawCrowd(run, draw);
-            DrawProjectiles(run, draw);
             DrawCrumbs(run, draw);
-            DrawDroppings(run, draw);
             DrawPatches(run, draw);
-            DrawTunnel(run, draw);
+            foreach (Bunny bunny in _bunnies)
+            {
+                if (bunny.Player.HasLeft)
+                {
+                    bunny.Ring.Hide();
+                    continue;
+                }
+                DrawProjectiles(bunny.Player, draw);
+                DrawDroppings(bunny.Player, draw);
+                DrawTunnel(bunny, draw);
+                Weep(bunny);
+            }
             DrawChests(run, draw);
             DrawShrines(run, draw);
             ShowGate(run);
             ShowBoss(run);
-            DrawHearts(run);
+            _heartClock += _driver.DeltaTime;
             if (_driver.Stepped) Celebrate(run);
-            ShowMoveRing(run);
+            foreach (Bunny bunny in _bunnies)
+            {
+                if (bunny.Player.HasLeft) continue;
+                DrawHearts(bunny);
+                if (_driver.Stepped) Celebrate(bunny);
+                ShowRing(run, bunny);
+            }
             _overlay.ThumpCharge = run.ThumpCharge;
         }
 
@@ -142,21 +180,21 @@ namespace RadishRampage
         private float OutOfTheWay(Vector3 place, float radius) =>
             math.saturate(math.unlerp(CrowdTooNear, CrowdFullSize, Vector3.Distance(place, _eye.transform.position) - radius));
 
-        private void DrawProjectiles(Run run, in RenderParams draw)
+        private void DrawProjectiles(RunPlayer bunny, in RenderParams draw)
         {
-            for (int slot = 0; slot < run.Loadout.Weapons.Count; slot++)
+            for (int slot = 0; slot < bunny.Loadout.Weapons.Count; slot++)
             {
-                WeaponData weapon = run.Weapon(slot);
+                WeaponData weapon = bunny.Weapon(slot);
                 bool plants = weapon.Planted != null;
-                if (plants) DrawProjectiles(run, draw, slot, weapon, weapon.Planted, false);
-                DrawProjectiles(run, draw, slot, weapon, weapon.Mesh, plants);
+                if (plants) DrawProjectiles(bunny, draw, slot, weapon, weapon.Planted, false);
+                DrawProjectiles(bunny, draw, slot, weapon, weapon.Mesh, plants);
             }
         }
 
-        private void DrawProjectiles(Run run, in RenderParams draw, int slot, WeaponData weapon, Mesh mesh, bool shots)
+        private void DrawProjectiles(RunPlayer bunny, in RenderParams draw, int slot, WeaponData weapon, Mesh mesh, bool shots)
         {
             int count = 0;
-            foreach (Projectile projectile in run.Projectiles)
+            foreach (Projectile projectile in bunny.Projectiles)
                 if (projectile.Slot == slot && projectile.IsShot == shots && count < _matrices.Length) _matrices[count++] = Pose(weapon, projectile);
             if (count > 0) Graphics.RenderMeshInstanced(draw, mesh, 0, _matrices, count);
         }
@@ -203,12 +241,12 @@ namespace RadishRampage
             if (count > 0) Graphics.RenderMeshInstanced(draw, _crumbMesh, 0, _matrices, count);
         }
 
-        private void DrawDroppings(Run run, in RenderParams draw)
+        private void DrawDroppings(RunPlayer bunny, in RenderParams draw)
         {
-            int count = run.Droppings.Count;
+            int count = bunny.Droppings.Count;
             for (int i = 0; i < count; i++)
             {
-                float2 p = run.Droppings[i];
+                float2 p = bunny.Droppings[i];
                 // A little throb, to say that these are not just for show.
                 float size = 1f + 0.12f * math.sin(Time.time * 7f + i * 1.3f);
                 _matrices[i] = Matrix4x4.TRS(new Vector3(p.x, _world.Ground.Height(p), p.y), Quaternion.Euler(0f, p.x * 97f + p.y * 53f, 0f), Vector3.one * size);
@@ -234,11 +272,6 @@ namespace RadishRampage
                 if (count > 0) Graphics.RenderMeshInstanced(draw, leaves.Mesh, 0, _matrices, count);
                 if (leaves.Flight > 0f) DrawThrown(run, draw, kind, leaves);
             }
-
-            _nextTear -= _driver.DeltaTime;
-            if (!run.IsSlowed || _nextTear > 0f || !_driver.Moving) return;
-            _nextTear = TearSeconds;
-            Weep(run.Radish.Position);
         }
 
         /// <summary>A ring where it will land, a second that has filled the first by the time it does, and the thing itself.</summary>
@@ -257,53 +290,57 @@ namespace RadishRampage
             if (marks > 0) Graphics.RenderMeshInstanced(draw, leaves.Mark, 0, _matrices, marks);
         }
 
-        /// <summary>A tear from each eye, one after the other.</summary>
-        private void Weep(float3 radish)
+        /// <summary>When her eyes are watering, a tear from each eye, one after the other.</summary>
+        private void Weep(Bunny bunny)
         {
-            _leftEye = !_leftEye;
+            bunny.NextTear -= _driver.DeltaTime;
+            if (!bunny.Player.IsSlowed || bunny.NextTear > 0f || !_driver.Moving) return;
+            bunny.NextTear = TearSeconds;
+            bunny.LeftEye = !bunny.LeftEye;
             _salad.Emit(new ParticleSystem.EmitParams
             {
-                position = (Vector3)radish + Vector3.up * 1.15f + _eye.transform.right * (_leftEye ? -0.3f : 0.3f),
-                velocity = _eye.transform.right * (_leftEye ? -2.2f : 2.2f) + Vector3.up * 2.6f,
+                position = (Vector3)bunny.Player.Radish.Position + Vector3.up * 1.15f + _eye.transform.right * (bunny.LeftEye ? -0.3f : 0.3f),
+                velocity = _eye.transform.right * (bunny.LeftEye ? -2.2f : 2.2f) + Vector3.up * 2.6f,
                 startColor = TearColour,
                 startSize = 0.2f,
                 startLifetime = 0.5f
             }, 1);
         }
 
-        private void DrawTunnel(Run run, in RenderParams draw)
+        private void DrawTunnel(Bunny bunny, in RenderParams draw)
         {
-            float2 radish = run.Radish.Position.xz;
-            _nextEarth -= _driver.DeltaTime;
-            if (run.DigDepth > 0f && _nextEarth <= 0f && _driver.Moving)
+            RunPlayer player = bunny.Player;
+            float2 radish = player.Radish.Position.xz;
+            bunny.NextEarth -= _driver.DeltaTime;
+            if (player.DigDepth > 0f && bunny.NextEarth <= 0f && _driver.Moving)
             {
-                _nextEarth = EarthSeconds;
-                Burst(radish, EarthColour, run.IsUnder ? 2 : 5, run.IsUnder ? 0.5f : 0.9f);
+                bunny.NextEarth = EarthSeconds;
+                Burst(radish, EarthColour, player.IsUnder ? 2 : 5, player.IsUnder ? 0.5f : 0.9f);
             }
 
-            if (run.DigDepth > 0f && !run.IsUnder)
+            if (player.DigDepth > 0f && !player.IsUnder)
             {
-                _ridgeLeft = 0f;
-                Graphics.RenderMesh(draw, _hole, 0, Lying(radish, run.DigDepth));
+                bunny.RidgeLeft = 0f;
+                Graphics.RenderMesh(draw, _hole, 0, Lying(radish, player.DigDepth));
                 return;
             }
-            if (run.IsUnder)
+            if (player.IsUnder)
             {
-                _ridgeLeft = 1f;
-                _cavedIn = false;
+                bunny.RidgeLeft = 1f;
+                bunny.CavedIn = false;
                 Graphics.RenderMesh(draw, _molehill, 0, Lying(radish, 1.25f + 0.15f * math.sin(Time.time * 30f)));
             }
             else
             {
-                _ridgeLeft -= _driver.DeltaTime / RidgeFade;
-                if (_ridgeLeft <= 0f) return;
+                bunny.RidgeLeft -= _driver.DeltaTime / RidgeFade;
+                if (bunny.RidgeLeft <= 0f) return;
             }
 
-            Graphics.RenderMesh(draw, _hole, 0, Lying(run.Hole, math.sqrt(_ridgeLeft)));
+            Graphics.RenderMesh(draw, _hole, 0, Lying(player.Hole, math.sqrt(bunny.RidgeLeft)));
             // A tunnel that has fallen in is a row of holes. One that has not is a row of little hills.
-            float size = _cavedIn ? 0.75f * math.sqrt(_ridgeLeft) : 0.6f * _ridgeLeft;
-            for (int i = 0; i < run.Tunnel.Count; i++) _matrices[i] = Lying(run.Tunnel[i], size);
-            Graphics.RenderMeshInstanced(draw, _cavedIn ? _hole : _molehill, 0, _matrices, run.Tunnel.Count);
+            float size = bunny.CavedIn ? 0.75f * math.sqrt(bunny.RidgeLeft) : 0.6f * bunny.RidgeLeft;
+            for (int i = 0; i < player.Tunnel.Count; i++) _matrices[i] = Lying(player.Tunnel[i], size);
+            Graphics.RenderMeshInstanced(draw, bunny.CavedIn ? _hole : _molehill, 0, _matrices, player.Tunnel.Count);
         }
 
         /// <summary>Flat on the ground, slope and all, and turned a different way in each place.</summary>
@@ -466,17 +503,16 @@ namespace RadishRampage
         }
 
         /// <summary>Hearts floating up from the bunny, so that a player can see who has slowed down, and why.</summary>
-        private void DrawHearts(Run run)
+        private void DrawHearts(Bunny bunny)
         {
-            _heartClock += _driver.DeltaTime;
-            _gazed = Mathf.MoveTowards(_gazed, run.IsGazedAt ? 1f : 0f, _driver.DeltaTime * 3f);
-            if (_gazed <= 0f) return;
-            Vector3 head = (Vector3)run.Radish.Position + Vector3.up * 1.6f;
+            bunny.Gazed = Mathf.MoveTowards(bunny.Gazed, bunny.Player.IsGazedAt ? 1f : 0f, _driver.DeltaTime * 3f);
+            if (bunny.Gazed <= 0f) return;
+            Vector3 head = (Vector3)bunny.Player.Radish.Position + Vector3.up * 1.6f;
             for (int i = 0; i < Hearts; i++)
             {
                 float t = math.frac(_heartClock * 0.6f + i / (float)Hearts);
                 Vector3 place = head + _eye.transform.right * ((i - 1) * 0.4f + math.sin(t * 6f + i) * 0.12f) + Vector3.up * t * 0.9f;
-                Graphics.RenderMesh(new RenderParams(_material), _heart, 0, Matrix4x4.TRS(place, _eye.transform.rotation, Vector3.one * (0.34f * _gazed * math.sin(math.PI * math.sqrt(t)))));
+                Graphics.RenderMesh(new RenderParams(_material), _heart, 0, Matrix4x4.TRS(place, _eye.transform.rotation, Vector3.one * (0.34f * bunny.Gazed * math.sin(math.PI * math.sqrt(t)))));
             }
         }
 
@@ -491,31 +527,7 @@ namespace RadishRampage
                 _camera.Shake(0.6f);
                 Burst(run.Boss.Position, run.BossKind.Salad, 40, 1.6f);
             }
-            if ((events & RunEvents.Hurt) != 0) _camera.Shake(0.7f);
-            if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke | RunEvents.Snooze)) != 0) _camera.Shake(1f);
-            if ((events & RunEvents.Thump) != 0) StartMoveRing(run.Tuning.ThumpRadius, 0.8f);
-            if ((events & RunEvents.Twist) != 0) StartMoveRing(run.Tuning.TwistRadius, 0f);
-            if ((events & RunEvents.Dug) != 0) Burst(run.Hole, EarthColour, 24, 1f);
-            if ((events & RunEvents.PoppedUp) != 0)
-            {
-                StartMoveRing(Run.ShoveReach, 0.4f);
-                Burst(run.Radish.Position.xz, EarthColour, 32, 1.4f);
-            }
-            if ((events & RunEvents.CavedIn) != 0)
-            {
-                _cavedIn = true;
-                _ridgeLeft = 1f;
-                _camera.Shake(0.5f);
-                foreach (float2 place in run.Tunnel) Burst(place, EarthColour, 4, 0.9f);
-            }
-            if ((events & RunEvents.Plop) != 0) Burst(run.Radish.Position.xz, GrassColour, 5, 0.6f);
-            foreach (float2 burst in run.Bursts)
-            {
-                _camera.Shake(0.25f);
-                Burst(burst, PooColour, 26, 1.5f);
-            }
-
-            foreach (float2 pop in run.Pops) Burst(pop, Color.white, 6, 0.6f);
+            if ((events & (RunEvents.BossWoke | RunEvents.ShrineWoke)) != 0) _camera.Shake(1f);
 
             int shown = 0;
             foreach (Splat splat in run.Splats)
@@ -526,6 +538,42 @@ namespace RadishRampage
                 Color colour = boss ? run.BossKind.Salad : _driver.Content.Enemies[splat.Kind].Salad;
                 Burst(splat.Position, colour, boss ? 160 : BitsPerSplat, boss ? 3f : 1f);
             }
+        }
+
+        /// <summary>What one bunny did, or what was done to her. Only her own player's camera shakes.</summary>
+        private void Celebrate(Bunny bunny)
+        {
+            RunPlayer player = bunny.Player;
+            RunEvents events = player.Events;
+            if ((events & RunEvents.Hurt) != 0) Shake(bunny, 0.7f);
+            if ((events & RunEvents.Snooze) != 0) Shake(bunny, 1f);
+            if ((events & RunEvents.Thump) != 0) StartRing(bunny, player.Tuning.ThumpRadius, 0.8f);
+            if ((events & RunEvents.Twist) != 0) StartRing(bunny, player.Tuning.TwistRadius, 0f);
+            if ((events & RunEvents.Dug) != 0) Burst(player.Hole, EarthColour, 24, 1f);
+            if ((events & RunEvents.PoppedUp) != 0)
+            {
+                StartRing(bunny, Run.ShoveReach, 0.4f);
+                Burst(player.Radish.Position.xz, EarthColour, 32, 1.4f);
+            }
+            if ((events & RunEvents.CavedIn) != 0)
+            {
+                bunny.CavedIn = true;
+                bunny.RidgeLeft = 1f;
+                Shake(bunny, 0.5f);
+                foreach (float2 place in player.Tunnel) Burst(place, EarthColour, 4, 0.9f);
+            }
+            if ((events & RunEvents.Plop) != 0) Burst(player.Radish.Position.xz, GrassColour, 5, 0.6f);
+            foreach (float2 burst in player.Bursts)
+            {
+                Shake(bunny, 0.25f);
+                Burst(burst, PooColour, 26, 1.5f);
+            }
+            foreach (float2 pop in player.Pops) Burst(pop, Color.white, 6, 0.6f);
+        }
+
+        private void Shake(Bunny bunny, float amount)
+        {
+            if (bunny.IsMine) _camera.Shake(amount);
         }
 
         /// <summary>Bursts a vegetable into salad.</summary>
@@ -548,23 +596,32 @@ namespace RadishRampage
             }
         }
 
-        private void StartMoveRing(float reach, float shake)
+        private void StartRing(Bunny bunny, float reach, float shake)
         {
-            _moveRingLeft = MoveRingSeconds;
-            _moveRingReach = reach;
-            _camera.Shake(shake);
+            bunny.RingLeft = MoveRingSeconds;
+            bunny.RingReach = reach;
+            Shake(bunny, shake);
         }
 
-        private void ShowMoveRing(Run run)
+        /// <summary>A ring that spreads from a thump or a twist, or one that closes round a bunny who is being helped up.</summary>
+        private void ShowRing(Run run, Bunny bunny)
         {
-            _moveRingLeft -= _driver.DeltaTime;
-            if (_moveRingLeft <= 0f)
+            float2 place = bunny.Player.Radish.Position.xz;
+            if (bunny.Player.IsDown && run.Phase != RunPhase.Over)
             {
-                _moveRing.Hide();
+                Color colour = ThreatArrows.HelpColour;
+                colour.a = 0.75f + 0.25f * math.sin(Time.time * 6f);
+                bunny.Ring.Show(_world.Ground, place, Run.HelpReach * (1f - 0.7f * bunny.Player.Helped), colour);
                 return;
             }
-            float t = 1f - _moveRingLeft / MoveRingSeconds;
-            _moveRing.Show(_world.Ground, run.Radish.Position.xz, math.lerp(0.5f, _moveRingReach, math.sqrt(t)), new Color(1f, 0.95f, 0.6f, 1f - t * 0.7f));
+            bunny.RingLeft -= _driver.DeltaTime;
+            if (bunny.RingLeft <= 0f)
+            {
+                bunny.Ring.Hide();
+                return;
+            }
+            float t = 1f - bunny.RingLeft / MoveRingSeconds;
+            bunny.Ring.Show(_world.Ground, place, math.lerp(0.5f, bunny.RingReach, math.sqrt(t)), new Color(1f, 0.95f, 0.6f, 1f - t * 0.7f));
         }
     }
 }

@@ -18,7 +18,7 @@ using UnityEngine.UIElements;
 namespace RadishRampage.Tests
 {
     /// <summary>Loads each milestone scene and plays it with a controller. Any logged error fails the test.</summary>
-    public class SceneSmokeTests
+    public partial class SceneSmokeTests
     {
         private Gamepad _pad;
         private InputSettings.BackgroundBehavior _background;

@@ -27,6 +27,7 @@
             <ui:VisualElement class="hud-right" picking-mode="Ignore">
                 <ui:Label name="level" class="hud-label" text="Level 1" picking-mode="Ignore" />
                 <ui:Label name="splats" class="hud-label" text="0 splats" picking-mode="Ignore" />
+                <ui:VisualElement name="friends" class="friends" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
@@ -49,6 +50,7 @@
         <ui:Label name="title-moves" class="hint small-hint" />
         <ui:Button name="title-map" class="big-button quiet-button corner-button map-button" />
         <ui:Button name="title-family" class="big-button quiet-button corner-button corner-left" text="Family seed" />
+        <ui:Button name="title-together" class="big-button corner-button corner-left together-button" text="Play together" />
         <ui:Button name="title-settings" class="big-button quiet-button short-button corner-button" text="Settings" />
         <ui:Button name="title-grown-ups" class="big-button quiet-button corner-button grown-ups-button" text="For grown-ups" />
         <ui:VisualElement name="picker" class="picker" picking-mode="Ignore">
@@ -67,6 +69,7 @@
     <ui:VisualElement name="paused" class="layer overlay hidden">
         <ui:Label class="heading" text="Having a little rest" />
         <ui:Label name="paused-seed" class="hint" />
+        <ui:Label name="paused-together" class="hint" />
         <ui:VisualElement class="button-row">
             <ui:Button name="carry-on" class="big-button" text="Carry on" />
             <ui:Button name="paused-settings" class="big-button quiet-button short-button" text="Settings" />
@@ -141,6 +144,58 @@
             <ui:Button name="seed-surprise" class="big-button quiet-button" text="Surprise me" />
             <ui:Button name="seed-undo" class="big-button quiet-button short-button" text="Undo" />
             <ui:Button name="seed-back" class="big-button quiet-button short-button" text="Back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="together" class="layer overlay hidden">
+        <ui:Label class="heading" text="Play together" />
+        <ui:Label name="together-hint" class="hint" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="together-host" class="big-button" text="Open my garden" />
+            <ui:Button name="together-join" class="big-button" text="Join a friend" />
+            <ui:Button name="together-back" class="big-button quiet-button short-button" text="Back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="join" class="layer overlay hidden">
+        <ui:Label class="heading" text="Join a friend" />
+        <ui:Label name="join-hint" class="hint" />
+        <ui:VisualElement name="seed-slots" class="slots" />
+        <ui:VisualElement name="seed-words" class="words" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="seed-play" class="big-button" text="Join" />
+            <ui:Button name="seed-undo" class="big-button quiet-button short-button" text="Undo" />
+            <ui:Button name="seed-back" class="big-button quiet-button short-button" text="Back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="lobby" class="layer overlay hidden">
+        <ui:Label class="heading" text="Who is coming?" />
+        <ui:Label name="lobby-hint" class="hint" />
+        <ui:VisualElement name="lobby-key" class="slots" />
+        <ui:VisualElement name="lobby-places" class="places" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="lobby-start" class="big-button" text="Start" />
+            <ui:Button name="lobby-quick" class="big-button quiet-button short-button" text="Quick Hop" />
+            <ui:Button name="lobby-leave" class="big-button quiet-button short-button" text="Leave" />
+        </ui:VisualElement>
+        <ui:Button name="lobby-map" class="big-button quiet-button corner-button corner-left lobby-map" />
+    </ui:VisualElement>
+
+    <ui:VisualElement name="waiting" class="layer overlay hidden">
+        <ui:Label name="waiting-title" class="heading" />
+        <ui:Label name="waiting-line" class="hint" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="waiting-go-on" class="big-button" text="Go on without them" />
+            <ui:Button name="waiting-home" class="big-button quiet-button" text="Go home" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <ui:VisualElement name="parted" class="layer overlay hidden">
+        <ui:Label class="heading" text="Back on your own" />
+        <ui:Label name="parted-line" class="hint" />
+        <ui:VisualElement class="button-row">
+            <ui:Button name="parted-done" class="big-button" text="Oh well" />
         </ui:VisualElement>
     </ui:VisualElement>
 

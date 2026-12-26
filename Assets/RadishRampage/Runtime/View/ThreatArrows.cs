@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace RadishRampage
 {
-    /// <summary>Arrows at the edge of the screen: the boss, his gate, leeks about to charge, and the nearest crate.</summary>
+    /// <summary>Arrows at the edge of the screen: friends, the boss, his gate, leeks about to charge, and the nearest crate.</summary>
     internal sealed class ThreatArrows
     {
         private const int MostLeeks = 5;
@@ -19,6 +19,9 @@ namespace RadishRampage
         private static readonly Color GateColour = new Color(1f, 0.82f, 0.25f);
         private static readonly Color ChestColour = new Color(1f, 1f, 1f, 0.75f);
         private static readonly Color LeekColour = new Color(1f, 0.6f, 0.2f);
+        private static readonly Color FriendColour = new Color(0.55f, 0.85f, 1f);
+        /// <summary>For a friend who has flopped, and for the ring to stand in.</summary>
+        public static readonly Color HelpColour = new Color(1f, 0.45f, 0.75f);
 
         private readonly VisualElement _layer;
         private readonly Texture2D _picture;
@@ -42,6 +45,8 @@ namespace RadishRampage
                 if (!run.GateOpen && run.Clock > run.Length * GateHint) Point(camera, run.Gate, height, GateColour);
 
                 PointAtNearestChest(camera, run, height);
+                foreach (RunPlayer player in run.Players)
+                    if (player != run.Me && !player.HasLeft) Point(camera, player.Radish.Position.xz, height, player.IsDown ? HelpColour : FriendColour);
 
                 int leeks = 0;
                 for (int i = 0; i < run.Swarm.Count && leeks < MostLeeks; i++)

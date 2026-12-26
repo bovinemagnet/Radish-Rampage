@@ -37,6 +37,7 @@ namespace RadishRampage
         private SettingsScreen _settingsScreen;
         private CreditsScreen _creditsScreen;
         private BestRunsScreen _bestScreen;
+        private TogetherScreen _together;
         private VisualElement _showing;
         // The settings, the credits, the Burrow, the best runs, the family seed or the sliders, opened from another menu.
         private VisualElement _opened;
@@ -133,6 +134,7 @@ namespace RadishRampage
             OnClick("title-family", () => _opened = _family);
             OnClick("seed-back", () => _opened = null);
             new FamilySeedScreen(_family, _driver.PlayFamily);
+            _together = new TogetherScreen(_root, _driver, _heart, page => _opened = page);
         }
 
         /// <summary>Closes the page on top. Returns false when there is none.</summary>
@@ -177,13 +179,16 @@ namespace RadishRampage
 
         private VisualElement WantedScreen(Run run)
         {
+            VisualElement together = _together.Wanted(run);
             if (_opened != null) return _opened;
+            if (together != null) return together;
             if (_driver.OnTitle) return _title;
             if (_driver.Paused) return _paused;
             switch (run.Phase)
             {
-                case RunPhase.Choosing: return _cards;
-                case RunPhase.Won: return _won;
+                // Somebody else may be the one who has cards, or who decides.
+                case RunPhase.Choosing: return run.Me.IsChoosing ? _cards : null;
+                case RunPhase.Won: return run.IsCopy ? null : _won;
                 case RunPhase.Over: return run.Hearts > 0 || Time.unscaledTime - _overSince > FlopSeconds ? _over : null;
                 default: return null;
             }
@@ -200,7 +205,7 @@ namespace RadishRampage
             if (screen == null) return;
             if (screen == _cards) DealCards(run);
             if (screen == _won) _root.Q<Label>("won-title").text = $"{run.BossKind.Ending}!";
-            if (screen == _won) _root.Q<Label>("won-line").text = Splats(run, run.Defeats > _driver.Burrow.Best);
+            if (screen == _won) _root.Q<Label>("won-line").text = _driver.IsShared ? $"{run.Defeats} splats together" : Splats(run, run.Defeats > _driver.Burrow.Best);
             if (screen == _over) SumUp(run);
             if (screen == _over) SaySeed("over-seed", run);
             if (screen == _paused) SaySeed("paused-seed", run);
@@ -208,6 +213,7 @@ namespace RadishRampage
             if (screen == _settings) _settingsScreen.Show();
             if (screen == _burrow) FillShelf(false);
             if (screen == _best) _bestScreen.Show();
+            _together.Shown(screen);
             screen.RemoveFromClassList("hidden");
             // Gives a controller somewhere to start. Cards wait until they unlock.
             if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
@@ -435,20 +441,25 @@ namespace RadishRampage
         private void PickCard(int index)
         {
             if (Time.unscaledTime - _shownSince < CardLockSeconds || _driver.Run.Phase != RunPhase.Choosing) return;
-            _driver.Run.Choose(index);
+            _driver.Choose(index);
         }
 
         private string Splats(Run run, bool best) => $"{run.Defeats} splats" + (best ? ", the best yet!" : $" (best {_driver.Burrow.Best})");
 
         private void SumUp(Run run)
         {
-            _overTitle.text = run.Hearts > 0 ? "Home for tea!" : $"{BunnyName} flopped!";
-            string ending = run.BossBeaten ? run.BossKind.Ending : run.Hearts > 0 ? "The vegetables will wait" : "Home in the wheelbarrow";
-            _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {Splats(run, _driver.IsNewBest)}  ·  Level {run.Experience.Level}";
+            bool shared = _driver.IsShared, home = shared ? run.Players.Any(player => player.IsUp) : run.Hearts > 0;
+            _overTitle.text = home ? "Home for tea!" : shared ? "Everybody flopped!" : $"{BunnyName} flopped!";
+            string ending = run.BossBeaten ? run.BossKind.Ending : home ? "The vegetables will wait" : "Home in the wheelbarrow";
+            string splats = shared ? $"{run.Defeats} splats, {run.Me.Defeats} of them yours" : Splats(run, _driver.IsNewBest);
+            _overLine.text = $"{ending}.  {Clock(run.Clock)}  ·  {splats}  ·  Level {run.Experience.Level}";
 
+            // Only the host can start another run together.
+            bool follows = shared && !(_driver.Party is HostParty);
+            _root.Q("again").style.display = follows ? DisplayStyle.None : DisplayStyle.Flex;
             var place = _root.Q<Label>("over-place");
-            place.style.display = _driver.Place > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            place.text = $"Number {_driver.Place} on {run.MapKind.Title}!";
+            place.style.display = _driver.Place > 0 || follows ? DisplayStyle.Flex : DisplayStyle.None;
+            place.text = follows ? "Stay here for another. The host starts it" : $"Number {_driver.Place} on {run.MapKind.Title}!";
 
             var newHat = _root.Q<Label>("over-hat");
             newHat.style.display = _driver.NewHats.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -502,8 +513,10 @@ namespace RadishRampage
 
             ShowHearts(run);
             ShowItems(run);
+            _together.ShowFriends(run);
             if (_driver.Stepped) Announce(run);
-            _banner.EnableInClassList("banner-shown", _driver.Moving && Time.unscaledTime < _bannerUntil);
+            // Whoever lies there has nothing else to look at.
+            _banner.EnableInClassList("banner-shown", _driver.Moving && (Time.unscaledTime < _bannerUntil || run.Me.IsDown));
         }
 
         private void ShowHearts(Run run)
@@ -548,7 +561,10 @@ namespace RadishRampage
         private void Announce(Run run)
         {
             RunEvents events = run.Events;
-            if ((events & RunEvents.Snooze) != 0) Banner("Five more minutes! Up she gets");
+            string friends = _together.News(run);
+            if (friends != null) Banner(friends);
+            else if (run.Me.IsDown) return;
+            else if ((events & RunEvents.Snooze) != 0) Banner("Five more minutes! Up she gets");
             else if ((events & RunEvents.Combined) != 0) Banner($"You made {run.LastRecipe.Title}!");
             else if ((events & RunEvents.Stampede) != 0) Banner("The Stampede begins!");
             else if ((events & RunEvents.BossWoke) != 0) Banner(run.BossKind.Hello);

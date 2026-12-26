@@ -1,0 +1,351 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using NUnit.Framework;
+using RadishRampage.Rules;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace RadishRampage.Tests
+{
+    // Playing with friends, with the real screens on one side, and a friend with no screen on the other. They talk
+    // over a real network link that never leaves this machine.
+    public partial class SceneSmokeTests
+    {
+        /// <summary>Another phone, played by a bot.</summary>
+        private sealed class OtherPhone : MonoBehaviour
+        {
+            public Party Party;
+            public bool IsStuck;
+            /// <summary>Picks no cards.</summary>
+            public bool Dawdles;
+            private RunBot _bot;
+            private readonly List<Run> _runs = new List<Run>();
+
+            public static OtherPhone With(Party party)
+            {
+                var phone = new GameObject("Other phone").AddComponent<OtherPhone>();
+                phone.Party = party;
+                party.Started += run =>
+                {
+                    phone._runs.Add(run);
+                    phone._bot?.Dispose();
+                    phone._bot = new RunBot(run);
+                };
+                return phone;
+            }
+
+            private void Update()
+            {
+                if (IsStuck) return;
+                Party.Update(Time.unscaledDeltaTime);
+                if (Party.Run == null || Party.End != PartyEnd.None) return;
+                if (Party.IsMoving) Party.Begin(_bot.Think(), math.min(Time.deltaTime, Party.LongestStep));
+                else if (Party.Run.Me.IsChoosing && !Dawdles) Party.Choose(_bot.PickCard());
+                Party.Finish();
+            }
+
+            private void OnDestroy()
+            {
+                Party.Dispose();
+                _bot?.Dispose();
+                foreach (Run run in _runs) run.Dispose();
+            }
+        }
+
+        private static IEnumerator Until(Func<bool> happens, string what, float seconds = 10f)
+        {
+            float end = Time.realtimeSinceStartup + seconds;
+            while (!happens())
+            {
+                if (Time.realtimeSinceStartup > end) Assert.Fail($"Waited {seconds} s: {what}");
+                yield return null;
+            }
+        }
+
+        private static void NeedsANetwork()
+        {
+            if (LocalNetwork.Addresses().Count == 0) Assert.Ignore("This machine is on no network at home");
+        }
+
+        private static OtherPhone Knock(RunDriver driver, Friend me)
+        {
+            using var call = new LocalCall(new[] { IPAddress.Loopback }, 5f);
+            ILink link = null;
+            Assert.IsTrue(System.Threading.SpinWait.SpinUntil(() => call.TryTake(out link), 5000));
+            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link));
+        }
+
+        [UnityTest]
+        public IEnumerator AGardenIsOpenedAndAFriendPlaysInIt()
+        {
+            NeedsANetwork();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+
+            // A run of one's own is left waiting.
+            driver.Play(Run.FullLength);
+            yield return new WaitForSeconds(1f);
+            driver.Pause();
+            yield return null;
+            driver.GoToTitle();
+            yield return null;
+            ulong own = driver.Run.Seed;
+            float ownClock = driver.Run.Clock;
+
+            yield return Submit("title-together");
+            yield return Submit("together-host");
+            Assert.IsTrue(driver.InLobby);
+            Assert.IsTrue(IsShown(root.Q("lobby")));
+            string words = string.Join(" ", root.Q("lobby-key").Query<Label>().ToList().Select(label => label.text));
+            Assert.AreEqual(4, words.Split(' ').Length);
+            Assert.IsFalse(root.Q<Button>("lobby-start").enabledSelf, "not alone");
+
+            OtherPhone other = Knock(driver, new Friend { Bunny = 2, Hat = 1 });
+            yield return Until(() => driver.Party.Friends.Count == 2, "the friend comes in");
+            yield return null;
+            Assert.IsTrue(root.Q<Button>("lobby-start").enabledSelf);
+            int bunny = driver.Bunny;
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                VisualElement mine = root.Q("lobby-places")[0];
+                submit.target = mine;
+                mine.SendEvent(submit);
+            }
+            yield return Until(() => other.Party.Friends.Count == 2 && other.Party.Friends[0].Bunny == driver.Bunny, "the friend sees another bunny");
+            Assert.AreNotEqual(bunny, driver.Bunny);
+
+            yield return Submit("lobby-start");
+            yield return Until(() => driver.Moving && other.Party.IsMoving, "both are off");
+            Assert.IsTrue(driver.IsShared);
+            Assert.IsFalse(driver.OnTitle);
+            var friend = Object.FindAnyObjectByType<FriendRabbit>();
+            Assert.AreEqual(2, friend.Bunny);
+            Assert.AreEqual(driver.Content.Hats[1], friend.Hat);
+            yield return Until(() => friend.GetComponentInChildren<SkinnedMeshRenderer>() != null || friend.GetComponentInChildren<MeshRenderer>() != null, "she has a body");
+            yield return new WaitForSeconds(3f);
+            Assert.Greater(math.distance(other.Party.Run.Me.Radish.Position.xz, other.Party.Run.Map.Start), 0.5f);
+            Assert.Less(math.distance(friend.State.Position, driver.Run.Players[1].Radish.Position), 1.5f);
+            Assert.AreEqual(1, root.Q("friends").childCount);
+
+            // A pause over there is a wait over here.
+            other.Party.Pause(true);
+            yield return Until(() => IsShown(root.Q("waiting")), "the wait is shown");
+            StringAssert.Contains(driver.Content.Bunnies[2].Title, root.Q<Label>("waiting-title").text);
+            float clock = driver.Run.Clock;
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(clock, driver.Run.Clock);
+            other.Party.Pause(false);
+            yield return Until(() => driver.Moving && !IsShown(root.Q("waiting")), "it goes on");
+
+            // And the other way round.
+            driver.Pause();
+            yield return Until(() => other.Party.IsHeldBy(0), "the friend waits for the host");
+            Assert.IsTrue(IsShown(root.Q("paused-together")));
+            driver.CarryOn();
+            yield return Until(() => other.Party.IsMoving, "the friend goes on");
+
+            // Nobody waits for ever.
+            other.IsStuck = true;
+            yield return Until(() => IsShown(root.Q("waiting-go-on")), "a quiet phone is noticed");
+            yield return Submit("waiting-go-on");
+            yield return Until(() => driver.Moving, "on without her");
+            yield return null;
+            Assert.IsTrue(driver.Run.Players[1].HasLeft);
+            Assert.IsFalse(friend.gameObject.activeSelf);
+            Assert.AreEqual(0, root.Q("friends").childCount);
+
+            driver.Pause();
+            yield return null;
+            driver.GoToTitle();
+            yield return null;
+            yield return null;
+            Assert.IsNull(driver.Party);
+            Assert.IsTrue(IsShown(root.Q("title")));
+            Assert.AreEqual((own, ownClock), (driver.Run.Seed, driver.Run.Clock), "the run that was waiting still is");
+            Assert.IsTrue(driver.CanCarryOn);
+            Assert.IsNull(Object.FindObjectsByType<FriendRabbit>(FindObjectsInactive.Include).FirstOrDefault(), "she is gone with her garden");
+            Assert.IsEmpty(driver.Burrow.BestRuns(driver.Content.Map), "a run together is on no list");
+            Object.Destroy(other.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator FourWordsLeadToAFriendsGarden()
+        {
+            NeedsANetwork();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            RunContent content = driver.Content;
+            var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor());
+            OtherPhone other = OtherPhone.With(host);
+
+            byte[] address = LocalNetwork.Addresses()[0].GetAddressBytes();
+            yield return Submit("title-together");
+            yield return Submit("together-join");
+            foreach (string word in FamilySeed.Say(GameKey.ForHost(address[2], address[3])).Split(' ')) yield return Tap(root.Q("join"), word);
+            yield return Tap(root.Q("join"), "Join");
+            yield return Until(() => driver.Party is GuestParty && driver.Party.Friends.Count == 2, "she is in");
+            yield return null;
+            Assert.IsTrue(IsShown(root.Q("lobby")));
+            Assert.IsFalse(IsShown(root.Q("lobby-start")), "that is for the host");
+            Assert.IsFalse(IsShown(root.Q("lobby-key")));
+
+            host.Start(5, Run.QuickHopLength, content.Map, Burrow.FreeItems(content));
+            yield return Until(() => driver.Moving, "off they go");
+            Assert.IsTrue(driver.Run.IsCopy);
+            Assert.AreEqual(1, Object.FindAnyObjectByType<FriendRabbit>().Bunny);
+            float3 start = driver.State.Position;
+            InputSystemPush(Vector2.up);
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(math.distance(driver.State.Position, start), 4f, "her own bunny does what she wants");
+            Assert.Less(math.distance(driver.State.Position, host.Run.Players[1].Radish.Position), 2.5f, "and the host agrees");
+            InputSystemPush(Vector2.zero);
+
+            // When one has cards to pick from, the other waits.
+            other.Dawdles = true;
+            Time.timeScale = 4f;
+            bool picking = false;
+            yield return Until(() =>
+            {
+                if (!picking) Assert.IsFalse(IsShown(root.Q("cards")), "she has nothing to pick from");
+                picking = driver.Run.Me.IsChoosing;
+                if (picking) driver.Choose(0);
+                return IsShown(root.Q("waiting"));
+            }, "the host is slow to pick", 60f);
+            Time.timeScale = 1f;
+            StringAssert.Contains(content.Bunnies[1].Title, root.Q<Label>("waiting-title").text);
+            Assert.IsFalse(IsShown(root.Q("waiting-go-on")), "only the host can go on without somebody");
+            other.Dawdles = false;
+
+            // After the end, the host opens the lobby again, and she is still in it.
+            yield return Until(() =>
+            {
+                if (driver.Run.Me.IsChoosing) driver.Choose(0);
+                return driver.Moving;
+            }, "they go on");
+            host.Run.GoHome();
+            yield return Until(() => IsShown(root.Q("over")), "the end is shown here too");
+            Assert.IsFalse(IsShown(root.Q("again")), "that is for the host");
+            int clover = driver.Burrow.Clover;
+            Assert.AreEqual(driver.Run.Clover, clover, "paid for once");
+            host.BackToLobby();
+            yield return Until(() => IsShown(root.Q("lobby")), "the lobby again");
+            Assert.AreEqual(clover, driver.Burrow.Clover);
+
+            Object.Destroy(other.gameObject);
+            yield return Until(() => IsShown(root.Q("parted")), "the host went home");
+            Assert.AreEqual("The host has gone home", root.Q<Label>("parted-line").text);
+            yield return Submit("parted-done");
+            Assert.IsTrue(IsShown(root.Q("title")));
+            Assert.IsNull(driver.Party);
+
+            void InputSystemPush(Vector2 stick) => UnityEngine.InputSystem.InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = stick });
+        }
+
+        [UnityTest]
+        public IEnumerator AFlopIsNotTheEndWhileFriendsAreAbout()
+        {
+            NeedsANetwork();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var banner = root.Q<Label>("banner");
+            yield return Submit("title-together");
+            yield return Submit("together-host");
+            OtherPhone[] others = { Knock(driver, new Friend { Bunny = 1, Hat = Friend.NoHat }), Knock(driver, new Friend { Bunny = 3, Hat = Friend.NoHat }) };
+            yield return Until(() => driver.Party.Friends.Count == 3, "both come in");
+            yield return null;
+            yield return Submit("lobby-start");
+            yield return Until(() => driver.Moving, "off they go");
+
+            Flop(driver.Run.Players[1]);
+            yield return Until(() => banner.text == $"{driver.Content.Bunnies[1].Title} flopped! Stand close to help", "everybody is told");
+            yield return Until(() => others[1].Party.Run.Players[1].IsDown, "on the other phones too");
+            Flop(driver.Run.Me);
+            yield return Until(() => driver.IsFlopped, "now her own bunny too");
+            yield return Until(() => banner.text.StartsWith("You flopped!"), "she is told what to do");
+            typeof(RunPlayer).GetMethod("GetUp", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(driver.Run.Players[1], new object[] { 3 });
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(driver.Run.Players[1].IsUp);
+            StringAssert.StartsWith("You flopped!", banner.text, "that is what matters to whoever lies there");
+            Assert.IsTrue(banner.ClassListContains("banner-shown"));
+            Assert.AreEqual(RunPhase.Playing, driver.Run.Phase);
+            Assert.IsFalse(IsShown(root.Q("over")));
+            foreach (OtherPhone other in others) Object.Destroy(other.gameObject);
+
+            static void Flop(RunPlayer player) => typeof(RunPlayer).GetProperty("Hearts").SetValue(player, 0);
+        }
+
+        [UnityTest]
+        public IEnumerator WordsThatLeadNowhereAreSaidToBeWrong()
+        {
+            NeedsANetwork();
+            yield return Load("Run");
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            yield return Submit("title-together");
+            yield return Submit("together-join");
+            ulong never = 0;
+            while (GameKey.TryReadHost(never, out _, out _)) never++;
+            foreach (string word in FamilySeed.Say(never).Split(' ')) yield return Tap(root.Q("join"), word);
+            yield return Tap(root.Q("join"), "Join");
+            Assert.AreEqual("No phone has those words. Look at them again", root.Q<Label>("join-hint").text);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryPageForFriendsFitsEveryPhone()
+        {
+            NeedsANetwork();
+            var wrong = new List<string>();
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            driver.Burrow.HasFullGame = true;
+            while (driver.NextMap.Title.Length < driver.Content.Maps.Max(map => map.Title.Length)) driver.SwapMap();
+            yield return Submit("title-together");
+            yield return OnEveryPhone("together", "together-join", wrong);
+            yield return Submit("together-join");
+            yield return OnEveryPhone("join", "seed-play", wrong);
+            yield return Tap(root.Q("join"), "Back");
+            yield return Submit("together-host");
+            OtherPhone[] others = Enumerable.Range(1, 3).Select(bunny => Knock(driver, new Friend { Bunny = bunny, Hat = Friend.NoHat })).ToArray();
+            yield return Until(() => driver.Party.Friends.Count == 4, "a full house");
+            yield return OnEveryPhone("lobby", "lobby-map", wrong);
+            yield return Submit("lobby-start");
+            yield return Until(() => driver.Moving, "off they go");
+            foreach (OtherPhone other in others) other.Party.Pause(true);
+            yield return Until(() => IsShown(root.Q("waiting-go-on")) && driver.Party.IsHeldBy(3), "all three rest");
+            yield return OnEveryPhone("waiting", "waiting-go-on", wrong);
+            driver.GoToTitle();
+            driver.Parted = PartyEnd.LostTouch;
+            yield return null;
+            yield return null;
+            yield return OnEveryPhone("parted", "parted-done", wrong);
+            foreach (OtherPhone other in others) Object.Destroy(other.gameObject);
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        /// <summary>Presses the button that says this.</summary>
+        private static IEnumerator Tap(VisualElement page, string text)
+        {
+            Button button = page.Query<Button>().ToList().Single(one => one.text == text);
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+            yield return null;
+            yield return null;
+        }
+    }
+}
+#endif

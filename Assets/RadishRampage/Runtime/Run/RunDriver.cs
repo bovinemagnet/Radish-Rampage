@@ -115,6 +115,7 @@ namespace RadishRampage
         {
             _settings.Map = (Array.IndexOf(_content.FullGameMaps, NextMap) + 2) % (_content.FullGameMaps.Length + 1);
             _settings.Save();
+            (Party as HostParty)?.GoTo(NextMap);
             // A run that is waiting to be carried on stays where it is.
             if (CanCarryOn) return;
             NewRun(Run.FullLength, NextMap);
@@ -187,6 +188,9 @@ namespace RadishRampage
                 SetOff();
             };
         }
+
+        /// <summary>Sets off with everybody who is in the lobby. Only the host can.</summary>
+        public void PlayTogether(float length) => ((HostParty)Party).Start((ulong)DateTime.UtcNow.Ticks, length, NextMap, _burrow.Open(_content));
 
         private void LeaveParty()
         {
