@@ -530,8 +530,8 @@ namespace RadishRampage
             _boss.localScale = new Vector3(boss.Radius / math.sqrt(squash), boss.Radius * squash, boss.Radius / math.sqrt(squash));
 
             _camera.LookPast(pose, _boss.localToWorldMatrix);
-            // From inside him, all there is to see is the inside of his dark edge.
-            bool inside = CameraOrbit.IsInside(pose.bounds, _boss.localToWorldMatrix, _eye.transform.position);
+            // From inside the marrow, all there is to see is the inside of his dark edge. The others do not fill their boxes.
+            bool inside = rolls && CameraOrbit.IsInside(pose.bounds, _boss.localToWorldMatrix, _eye.transform.position);
             _bossSkin.shadowCastingMode = inside ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
 
             if (boss.Mood == BossMood.Defeated) Snore(_boss.TransformPoint(new Vector3(0f, 1.3f, 0.9f)), boss.Radius);

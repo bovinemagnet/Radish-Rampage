@@ -267,31 +267,68 @@ namespace RadishRampage.Tests
 
         /// <summary>From in there, all there is to see is the inside of his dark edge.</summary>
         [UnityTest]
-        public IEnumerator OnlyTheShadowOfABossIsDrawnWhileTheCameraIsInsideHim()
+        public IEnumerator OnlyTheShadowOfTheMarrowIsDrawnWhileTheCameraIsInsideHim()
         {
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
-            driver.Play(Run.FullLength);
+            // Where no cliff by the gate lifts the camera over his head.
+            driver.PlayFamily(FamilySeed.From(8, 1, 4, 1));
+            yield return WakeTheBoss(driver);
+            var skin = GameObject.Find("Boss").GetComponent<MeshRenderer>();
+            Assert.AreEqual(ShadowCastingMode.On, skin.shadowCastingMode, "from further away");
+
+            for (int i = 0; i < 5; i++) yield return PutTheCameraIn(driver);
+            Assert.AreEqual(ShadowCastingMode.ShadowsOnly, skin.shadowCastingMode, "from inside him");
+
+            Put(driver, driver.Run.Radish.Position.xz * 0.5f);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.AreEqual(ShadowCastingMode.On, skin.shadowCastingMode, "from further away again");
+        }
+
+        /// <summary>There is mostly air between a cat's legs, so he would blink out in plain sight.</summary>
+        [UnityTest]
+        public IEnumerator ABossWithLegsIsDrawnHoweverNearTheCameraIs()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Burrow.HasFullGame = true;
+            while (driver.NextMap.Bosses.Any(boss => boss.Steps.Length == 0)) driver.SwapMap();
+            int near = 0;
+            for (int garden = 0; near < 10; garden++)
+            {
+                Assert.Less(garden, 20, "the camera was never near him");
+                driver.Play(Run.FullLength);
+                yield return WakeTheBoss(driver);
+                var boss = GameObject.Find("Boss").GetComponent<MeshRenderer>();
+                Bounds shape = boss.GetComponent<MeshFilter>().sharedMesh.bounds;
+                // Low down, where he is.
+                InputSystem.QueueStateEvent(_pad, new GamepadState { rightStick = Vector2.up });
+                for (int i = 0; i < 60; i++)
+                {
+                    yield return PutTheCameraIn(driver);
+                    if (CameraOrbit.IsInside(shape, boss.transform.localToWorldMatrix, Camera.main.transform.position)) near++;
+                    Assert.AreEqual(ShadowCastingMode.On, boss.shadowCastingMode);
+                }
+                InputSystem.QueueStateEvent(_pad, new GamepadState());
+            }
+        }
+
+        private static IEnumerator WakeTheBoss(RunDriver driver)
+        {
             yield return null;
             Put(driver, driver.Run.Gate);
             yield return null;
             yield return null;
             Assert.IsTrue(driver.Run.GateOpen);
-            var skin = GameObject.Find("Boss").GetComponent<MeshRenderer>();
+        }
 
-            bool gone = false, whole = false;
-            for (float waited = 0f; waited < 1.5f; waited += Time.deltaTime)
-            {
-                // So far on that the camera is where he is, and then well away from him.
-                Vector3 back = Camera.main.transform.position - (Vector3)driver.Run.Radish.Position;
-                Put(driver, driver.Run.Boss.Position - (waited < 1f ? 1f : 3f) * new float2(back.x, back.z));
-                yield return null;
-                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
-                if (waited < 1f) gone |= skin.shadowCastingMode == ShadowCastingMode.ShadowsOnly;
-                else whole = skin.shadowCastingMode == ShadowCastingMode.On;
-            }
-            Assert.IsTrue(gone, "from inside him");
-            Assert.IsTrue(whole, "from further away");
+        /// <summary>Puts her so far on from the boss that the camera behind her is where he is.</summary>
+        private static IEnumerator PutTheCameraIn(RunDriver driver)
+        {
+            Vector3 back = Camera.main.transform.position - (Vector3)driver.Run.Radish.Position;
+            Put(driver, driver.Run.Boss.Position - new float2(back.x, back.z));
+            yield return null;
+            if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
         }
 
         [UnityTest]
