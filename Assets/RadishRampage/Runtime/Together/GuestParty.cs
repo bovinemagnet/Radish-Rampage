@@ -22,13 +22,15 @@ namespace RadishRampage
         private float _sinceStart;
 
         /// <param name="link">To the host.</param>
-        public GuestParty(RunContent content, string version, Friend me, ILink link) : base(content, version)
+        /// <param name="key">What the player was told.</param>
+        public GuestParty(RunContent content, string version, Friend me, ILink link, ulong key) : base(content, version)
         {
             _me = me;
             _link = link;
             _link.Send(Message(Say.Hello, to =>
             {
                 to.Write(version);
+                to.Write(key);
                 Write(to, me);
             }));
         }

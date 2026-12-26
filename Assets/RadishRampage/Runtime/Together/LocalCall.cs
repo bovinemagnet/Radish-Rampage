@@ -15,6 +15,7 @@ namespace RadishRampage
     {
         private const int OneTry = 2000;
         private const int BetweenTries = 400;
+        private const int BetweenLooks = 10;
 
         private readonly object _lock = new object();
         private readonly ManualResetEvent _hungUp = new ManualResetEvent(false);
@@ -64,40 +65,56 @@ namespace RadishRampage
             var clock = Stopwatch.StartNew();
             do
             {
-                foreach (IPAddress host in hosts)
+                Socket socket = Reach(hosts, port);
+                if (socket == null) continue;
+                lock (_lock)
                 {
-                    Socket socket = Reach(host, port);
-                    if (socket == null) continue;
-                    lock (_lock)
-                    {
-                        if (_over) socket.Close();
-                        else _link = new TcpLink(socket);
-                    }
-                    return;
+                    if (_over) socket.Close();
+                    else _link = new TcpLink(socket);
                 }
+                return;
             }
             while (!_hungUp.WaitOne(BetweenTries) && clock.Elapsed.TotalSeconds < seconds);
             lock (_lock) _failed = true;
         }
 
-        private static Socket Reach(IPAddress host, int port)
+        /// <summary>Tries them all at once, because an address where nobody lives usually does not say so.</summary>
+        private static Socket Reach(IReadOnlyList<IPAddress> hosts, int port)
         {
-            var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            try
+            var tries = new List<(Socket socket, IAsyncResult result)>();
+            foreach (IPAddress host in hosts)
             {
-                IAsyncResult trying = socket.BeginConnect(host, port, null, null);
-                if (trying.AsyncWaitHandle.WaitOne(OneTry))
+                var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                try
                 {
-                    socket.EndConnect(trying);
-                    return socket;
+                    tries.Add((socket, socket.BeginConnect(host, port, null, null)));
+                }
+                catch (SocketException)
+                {
+                    // Not allowed yet.
+                    socket.Close();
                 }
             }
-            catch (Exception refused) when (refused is SocketException || refused is ObjectDisposedException)
-            {
-                // Nobody there, or not allowed yet.
-            }
-            socket.Close();
-            return null;
+
+            Socket reached = null;
+            for (var clock = Stopwatch.StartNew(); reached == null && tries.Count > 0 && clock.ElapsedMilliseconds < OneTry; Thread.Sleep(BetweenLooks))
+                for (int i = tries.Count - 1; i >= 0 && reached == null; i--)
+                {
+                    if (!tries[i].result.IsCompleted) continue;
+                    try
+                    {
+                        tries[i].socket.EndConnect(tries[i].result);
+                        reached = tries[i].socket;
+                    }
+                    catch (SocketException)
+                    {
+                        // Nobody there who plays.
+                        tries[i].socket.Close();
+                    }
+                    tries.RemoveAt(i);
+                }
+            foreach ((Socket socket, IAsyncResult _) in tries) socket.Close();
+            return reached;
         }
     }
 }

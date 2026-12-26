@@ -84,15 +84,18 @@ namespace RadishRampage.Tests
 
         private static void NeedsANetwork()
         {
-            if (LocalNetwork.Addresses().Count == 0) Assert.Ignore("This machine is on no network at home");
+            if (LocalNetwork.Homes().Count == 0) Assert.Ignore("This machine is on no network at home");
         }
 
+        /// <summary>A phone that has read the words on the screen.</summary>
         private static OtherPhone Knock(RunDriver driver, Friend me)
         {
+            VisualElement words = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q("lobby-key");
+            ulong key = FamilySeed.From(words.Query<Label>().ToList().Select(label => Array.IndexOf(FamilySeed.Words, label.text)).ToArray());
             using var call = new LocalCall(new[] { IPAddress.Loopback }, 5f);
             ILink link = null;
             Assert.IsTrue(System.Threading.SpinWait.SpinUntil(() => call.TryTake(out link), 5000));
-            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link));
+            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link, key));
         }
 
         [UnityTest]
@@ -198,13 +201,13 @@ namespace RadishRampage.Tests
             var driver = Object.FindAnyObjectByType<RunDriver>();
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             RunContent content = driver.Content;
-            var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor());
+            ulong key = GameKey.ForHost(LocalNetwork.Homes()[0].Address.GetAddressBytes()[3], 99);
+            var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor(), key);
             OtherPhone other = OtherPhone.With(host);
 
-            byte[] address = LocalNetwork.Addresses()[0].GetAddressBytes();
             yield return Submit("title-together");
             yield return Submit("together-join");
-            foreach (string word in FamilySeed.Say(GameKey.ForHost(address[2], address[3])).Split(' ')) yield return Tap(root.Q("join"), word);
+            foreach (string word in FamilySeed.Say(key).Split(' ')) yield return Tap(root.Q("join"), word);
             yield return Tap(root.Q("join"), "Join");
             yield return Until(() => driver.Party is GuestParty && driver.Party.Friends.Count == 2, "she is in");
             yield return null;
@@ -278,13 +281,14 @@ namespace RadishRampage.Tests
             yield return null;
             ulong own = driver.Run.Seed;
 
-            var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor());
+            const ulong key = 12;
+            var host = new HostParty(content, Application.version, new Friend { Bunny = 1, Hat = Friend.NoHat }, new LocalDoor(), key);
             OtherPhone other = OtherPhone.With(host);
             using (var call = new LocalCall(new[] { IPAddress.Loopback }, 5f))
             {
                 ILink link = null;
                 yield return Until(() => call.TryTake(out link), "the door opens");
-                driver.Join(new GuestParty(content, Application.version, driver.Self, link));
+                driver.Join(new GuestParty(content, Application.version, driver.Self, link, key));
             }
             yield return Until(() => driver.Party.Friends.Count == 2, "she is in");
             host.Start(5, Run.FullLength, content.Map, Burrow.FreeItems(content));
@@ -347,18 +351,22 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
-        public IEnumerator WordsThatLeadNowhereAreSaidToBeWrong()
+        public IEnumerator WrongWordsDoNotOpenTheDoor()
         {
             NeedsANetwork();
             yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            byte ending = LocalNetwork.Homes()[0].Address.GetAddressBytes()[3];
+            OtherPhone other = OtherPhone.With(new HostParty(driver.Content, Application.version, new Friend { Hat = Friend.NoHat }, new LocalDoor(), GameKey.ForHost(ending, 1)));
             yield return Submit("title-together");
             yield return Submit("together-join");
-            ulong never = 0;
-            while (GameKey.TryReadHost(never, out _, out _)) never++;
-            foreach (string word in FamilySeed.Say(never).Split(' ')) yield return Tap(root.Q("join"), word);
+            foreach (string word in FamilySeed.Say(GameKey.ForHost(ending, 2)).Split(' ')) yield return Tap(root.Q("join"), word);
             yield return Tap(root.Q("join"), "Join");
-            Assert.AreEqual("No phone has those words. Look at them again", root.Q<Label>("join-hint").text);
+            yield return Until(() => IsShown(root.Q("parted")), "she is told");
+            Assert.AreEqual("Those are not the right words. Have another look at your friend's screen", root.Q<Label>("parted-line").text);
+            Assert.AreEqual(1, other.Party.Friends.Count);
+            Object.Destroy(other.gameObject);
         }
 
         [UnityTest]

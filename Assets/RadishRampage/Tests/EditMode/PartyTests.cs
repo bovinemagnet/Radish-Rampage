@@ -14,6 +14,7 @@ namespace RadishRampage.Tests
     public class PartyTests
     {
         private const string Version = "1.2.3";
+        private const ulong Key = 4711;
         private RunContent _content;
 
         [OneTimeSetUp]
@@ -45,7 +46,7 @@ namespace RadishRampage.Tests
             public Family(RunContent content, int guests = 0, int delay = 0)
             {
                 _content = content;
-                Host = new HostParty(content, Version, new Friend { Bunny = 3, Hat = 1 }, _door);
+                Host = new HostParty(content, Version, new Friend { Bunny = 3, Hat = 1 }, _door, Key);
                 Watch(Host);
                 for (int i = 0; i < guests; i++) Knock(new Friend { Bunny = i, Hat = Friend.NoHat }, delay);
                 Wait(delay * 3 + 3);
@@ -53,13 +54,13 @@ namespace RadishRampage.Tests
 
             public IEnumerable<Party> Everybody => Guests.Prepend<Party>(Host);
 
-            public GuestParty Knock(Friend me, int delay = 0, string version = Version)
+            public GuestParty Knock(Friend me, int delay = 0, string version = Version, ulong key = Key)
             {
                 (MemoryLink near, MemoryLink far) = MemoryLink.Pair(delay);
                 _door.Knocking.Enqueue(near);
                 HostLinks.Add(near);
                 Links.Add(far);
-                var guest = new GuestParty(_content, version, me, far);
+                var guest = new GuestParty(_content, version, me, far, key);
                 Guests.Add(guest);
                 Watch(guest);
                 return guest;
@@ -155,6 +156,37 @@ namespace RadishRampage.Tests
             family.Wait(3);
             Assert.AreEqual(PartyEnd.OtherVersion, old.End);
             Assert.AreEqual(1, family.Host.Friends.Count);
+        }
+
+        [Test]
+        public void NobodyComesInWithoutTheRightWords()
+        {
+            using var family = new Family(_content, 1);
+            GuestParty stranger = family.Knock(new Friend(), key: Key + 1);
+            family.Wait(3);
+            Assert.AreEqual(PartyEnd.WrongWords, stranger.End);
+            Assert.AreEqual(2, family.Host.Friends.Count);
+            Assert.IsFalse(family.Host.IsLocked);
+            family.Knock(new Friend());
+            family.Wait(3);
+            Assert.AreEqual(3, family.Host.Friends.Count, "one slip of somebody's finger keeps nobody else out");
+        }
+
+        [Test]
+        public void TheWordsCannotBeGuessed()
+        {
+            using var family = new Family(_content, 1);
+            for (ulong i = 1; i <= 30; i++) family.Knock(new Friend(), key: Key + i);
+            family.Wait(20);
+            Assert.IsTrue(family.Host.IsLocked);
+            Assert.AreEqual(10, family.Guests.Count(guest => guest.End == PartyEnd.WrongWords), "after a few tries nobody is told any more");
+            GuestParty late = family.Knock(new Friend());
+            family.Wait(3);
+            Assert.AreEqual(PartyEnd.Locked, late.End, "not even for the right ones");
+            Assert.AreEqual(2, family.Host.Friends.Count);
+            family.Start();
+            family.Play(1f);
+            Assert.IsTrue(family.Host.IsMoving, "whoever is in already can play");
         }
 
         [Test]

@@ -41,15 +41,36 @@ namespace RadishRampage.Tests
         {
             foreach (string home in new[] { "192.168.99.1", "10.1.2.3", "172.16.0.9", "172.31.255.1" }) Assert.IsTrue(LocalNetwork.IsAtHome(IPAddress.Parse(home)), home);
             foreach (string away in new[] { "8.8.8.8", "172.32.0.1", "192.169.0.1", "11.0.0.1", "127.0.0.1", "::1" }) Assert.IsFalse(LocalNetwork.IsAtHome(IPAddress.Parse(away)), away);
-            Assert.IsTrue(LocalNetwork.Addresses().All(LocalNetwork.IsAtHome));
+            Assert.IsTrue(LocalNetwork.Homes().All(home => LocalNetwork.IsAtHome(home.Address) && home.Prefix > 0 && home.Prefix <= 32));
         }
 
         [Test]
         public void AKeyLeadsFromOnePhoneToAnother()
         {
-            byte[] host = { 192, 168, 77, 23 };
-            Assert.IsTrue(GameKey.TryReadHost(GameKey.ForHost(host[2], host[3]), out byte third, out byte fourth));
-            CollectionAssert.AreEqual(new[] { new IPAddress(host) }, LocalNetwork.WhereIs(third, fourth, new[] { IPAddress.Parse("192.168.77.40"), IPAddress.Parse("192.168.88.3") }));
+            byte ending = GameKey.HostOf(GameKey.ForHost(23, 400));
+            Assert.AreEqual("192.168.77.23", Where("192.168.77.40", 24));
+            Assert.AreEqual("172.20.10.23", Where("172.20.10.2", 28));
+            // Some homes are so big that the number before the last one differs too.
+            Assert.AreEqual("192.168.77.23 192.168.76.23 192.168.78.23 192.168.79.23", Where("192.168.77.40", 22));
+            // And in a school there are far too many to try.
+            Assert.AreEqual("10.1.77.23", Where("10.1.77.40", 16));
+            CollectionAssert.AreEqual(new[] { "192.168.77.23", "192.168.88.23" },
+                LocalNetwork.WhereIs(ending, new[] { Home("192.168.77.40", 24), Home("192.168.88.3", 24), Home("192.168.77.41", 24) }).Select(address => address.ToString()));
+
+            string Where(string mine, int prefix) => string.Join(" ", LocalNetwork.WhereIs(ending, new[] { Home(mine, prefix) }));
+            static LocalHome Home(string address, int prefix) => new LocalHome(IPAddress.Parse(address), prefix);
+        }
+
+        [Test]
+        public void EverywhereIsTriedAtOnce()
+        {
+            using var door = new LocalDoor(0);
+            // Nobody lives at the first three, and on a Mac they do not say so. None of them is outside this machine.
+            IPAddress[] hosts = Enumerable.Range(2, 3).Select(i => IPAddress.Parse($"127.0.0.{i}")).Append(IPAddress.Loopback).ToArray();
+            using var call = new LocalCall(hosts, 5f, door.Port);
+            ILink link = null;
+            Assert.IsTrue(Soon(() => call.TryTake(out link), 1.5f));
+            link.Dispose();
         }
 
         [Test]
@@ -154,11 +175,11 @@ namespace RadishRampage.Tests
         {
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
             var door = new LocalDoor(0);
-            using var host = new HostParty(content, "1", new Friend { Hat = Friend.NoHat }, door);
+            using var host = new HostParty(content, "1", new Friend { Hat = Friend.NoHat }, door, 1);
             using var call = new LocalCall(Here, 5f, door.Port);
             ILink link = null;
             Assert.IsTrue(Soon(() => call.TryTake(out link)));
-            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link);
+            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link, 1);
             Assert.IsTrue(Soon(() =>
             {
                 host.Update(0.002f);

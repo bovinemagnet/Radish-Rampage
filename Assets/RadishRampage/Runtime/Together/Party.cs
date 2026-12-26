@@ -29,7 +29,11 @@ namespace RadishRampage
         Full,
         AlreadyPlaying,
         /// <summary>The two phones have different versions of the game.</summary>
-        OtherVersion
+        OtherVersion,
+        /// <summary>The words are not the ones on the host's screen.</summary>
+        WrongWords,
+        /// <summary>Too many wrong words have been tried.</summary>
+        Locked
     }
 
     /// <summary>

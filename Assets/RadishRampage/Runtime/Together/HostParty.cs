@@ -14,6 +14,8 @@ namespace RadishRampage
         // More than this on the way means that the other phone cannot keep up, and more would only make it later.
         private const int MostWaiting = 2;
         private const int MostStrangers = 8;
+        // More than a family's fingers slip, and few enough that nobody guesses one lock out of hundreds.
+        private const int MostWrong = 10;
         // What a step counts for at least, or a phone could ask for any number that take no time at all.
         private const float ShortestStep = 0.001f;
         // Two phones never stop and start at quite the same moment. Without a little to spare, that would add up.
@@ -34,15 +36,22 @@ namespace RadishRampage
 
         private readonly List<Guest> _guests = new List<Guest>();
         private readonly IDoor _door;
+        private readonly ulong _key;
+        private int _wrong;
         private bool _changed;
         private bool _stepping;
 
         /// <param name="door">It belongs to the party from now on.</param>
-        public HostParty(RunContent content, string version, Friend me, IDoor door) : base(content, version)
+        /// <param name="key">What a friend must know to come in. See <see cref="GameKey"/>.</param>
+        public HostParty(RunContent content, string version, Friend me, IDoor door, ulong key) : base(content, version)
         {
             _door = door;
+            _key = key;
             Everybody.Add(me);
         }
+
+        /// <summary>True once so many wrong words have been tried that nobody else is let in.</summary>
+        public bool IsLocked => _wrong >= MostWrong;
 
         /// <summary>Changes where they are going to play.</summary>
         public void GoTo(MapData map)
@@ -194,6 +203,12 @@ namespace RadishRampage
         {
             // The rest of the message may look different in another version.
             if (from.ReadString() != Version) ShowOut(guest, PartyEnd.OtherVersion);
+            else if (IsLocked) ShowOut(guest, PartyEnd.Locked);
+            else if (from.ReadUInt64() != _key)
+            {
+                _wrong++;
+                ShowOut(guest, PartyEnd.WrongWords);
+            }
             else if (Run != null) ShowOut(guest, PartyEnd.AlreadyPlaying);
             else if (Everybody.Count == Run.MostPlayers) ShowOut(guest, PartyEnd.Full);
             else

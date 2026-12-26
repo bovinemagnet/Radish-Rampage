@@ -8,33 +8,28 @@ namespace RadishRampage.Tests
     public class GameKeyTests
     {
         [Test]
-        public void EveryPhoneOnANetworkHasItsOwnKeyAndTheKeyLeadsBack()
+        public void EveryPhoneHasManyKeysOfItsOwnAndEachLeadsBack()
         {
             var seen = new HashSet<ulong>();
-            for (int third = 0; third < 256; third++)
-                for (int fourth = 0; fourth < 256; fourth++)
+            for (int ending = 0; ending < 256; ending++)
+                for (int its = 0; its < GameKey.Locks; its++)
                 {
-                    ulong key = GameKey.ForHost((byte)third, (byte)fourth);
+                    ulong key = GameKey.ForHost((byte)ending, its);
                     Assert.IsTrue(FamilySeed.Is(key), "it can be said in four words");
                     Assert.IsTrue(seen.Add(key));
-                    Assert.IsTrue(GameKey.TryReadHost(key, out byte a, out byte b));
-                    Assert.AreEqual((third, fourth), ((int)a, (int)b));
+                    Assert.AreEqual(ending, (int)GameKey.HostOf(key));
                 }
+            Assert.AreEqual(160000, seen.Count, "none is wasted");
         }
 
         [Test]
-        public void AKeyThatNoPhoneHasIsNoticed()
+        public void KeysThatAreNearlyTheSameLookNothingAlike()
         {
-            int wrong = Enumerable.Range(0, 160000).Count(key => !GameKey.TryReadHost((ulong)key, out _, out _));
-            Assert.AreEqual(160000 - 65536, wrong);
-            Assert.IsFalse(GameKey.TryReadHost(160000, out _, out _));
-        }
+            string[] one = Words(20, 7);
+            foreach (string[] other in new[] { Words(21, 7), Words(20, 8) })
+                Assert.Less(one.Zip(other, (a, b) => a == b ? 1 : 0).Sum(), 2);
 
-        [Test]
-        public void PhonesNextToEachOtherHaveKeysThatLookNothingAlike()
-        {
-            string[] one = FamilySeed.Say(GameKey.ForHost(1, 20)).Split(' '), two = FamilySeed.Say(GameKey.ForHost(1, 21)).Split(' ');
-            Assert.Less(one.Zip(two, (a, b) => a == b ? 1 : 0).Sum(), 2);
+            static string[] Words(byte ending, int its) => FamilySeed.Say(GameKey.ForHost(ending, its)).Split(' ');
         }
     }
 }

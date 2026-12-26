@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using RadishRampage.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -19,11 +19,12 @@ namespace RadishRampage
         private readonly RunDriver _driver;
         private readonly Texture2D _heart;
         private readonly Action<VisualElement> _open;
-        private readonly VisualElement _start, _join, _lobby, _waiting, _parted, _key, _places, _friends, _words;
+        private readonly VisualElement _start, _join, _lobby, _waiting, _parted, _keySlots, _places, _friends, _words;
         private readonly Label _startHint, _joinHint, _lobbyHint, _waitingTitle, _waitingLine, _pausedLine;
         private readonly Button _set, _quick, _map, _goOn;
         private readonly bool[] _wasDown = new bool[Run.MostPlayers];
         private LocalCall _call;
+        private ulong _key;
         private string _shownLobby;
         private string _shownFriends;
         private float _waitingSince = -1f;
@@ -46,7 +47,7 @@ namespace RadishRampage
             _waitingTitle = root.Q<Label>("waiting-title");
             _waitingLine = root.Q<Label>("waiting-line");
             _pausedLine = root.Q<Label>("paused-together");
-            _key = root.Q("lobby-key");
+            _keySlots = root.Q("lobby-key");
             _places = root.Q("lobby-places");
             _words = _join.Q("seed-words");
 
@@ -114,7 +115,7 @@ namespace RadishRampage
 
         private void Host()
         {
-            List<IPAddress> mine = LocalNetwork.Addresses();
+            List<LocalHome> mine = LocalNetwork.Homes();
             if (mine.Count == 0)
             {
                 _startHint.text = "This phone is not on Wi-Fi, so nobody could find it";
@@ -130,16 +131,15 @@ namespace RadishRampage
                 _startHint.text = "This phone will not let friends in just now. Close the game, and try again";
                 return;
             }
-            byte[] address = mine[0].GetAddressBytes();
-            string[] words = FamilySeed.Say(GameKey.ForHost(address[2], address[3])).Split(' ');
-            _key.Clear();
-            foreach (string word in words)
+            ulong key = GameKey.ForHost(mine[0].Address.GetAddressBytes()[3], RandomNumberGenerator.GetInt32(GameKey.Locks));
+            _keySlots.Clear();
+            foreach (string word in FamilySeed.Say(key).Split(' '))
             {
                 Label slot = RunScreens.Text(word, "slot");
                 slot.AddToClassList("slot-full");
-                _key.Add(slot);
+                _keySlots.Add(slot);
             }
-            var party = new HostParty(_driver.Content, Application.version, _driver.Self, door);
+            var party = new HostParty(_driver.Content, Application.version, _driver.Self, door, key);
             party.GoTo(_driver.NextMap);
             _driver.Join(party);
             _open(null);
@@ -148,14 +148,14 @@ namespace RadishRampage
         private void Call(ulong key)
         {
             HangUp();
-            List<IPAddress> mine = LocalNetwork.Addresses();
-            if (!GameKey.TryReadHost(key, out byte third, out byte fourth)) _joinHint.text = "No phone has those words. Look at them again";
-            else if (mine.Count == 0) _joinHint.text = "This phone is not on Wi-Fi";
+            List<LocalHome> mine = LocalNetwork.Homes();
+            if (mine.Count == 0) _joinHint.text = "This phone is not on Wi-Fi";
             else
             {
                 _joinHint.text = "Looking for your friend...";
                 _words.SetEnabled(false);
-                _call = new LocalCall(LocalNetwork.WhereIs(third, fourth, mine), CallSeconds);
+                _key = key;
+                _call = new LocalCall(LocalNetwork.WhereIs(GameKey.HostOf(key), mine), CallSeconds);
             }
         }
 
@@ -164,7 +164,7 @@ namespace RadishRampage
             if (_call.TryTake(out ILink link))
             {
                 HangUp();
-                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link));
+                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key));
                 _open(null);
             }
             else if (_call.HasFailed)
@@ -177,19 +177,20 @@ namespace RadishRampage
         private void ShowLobby()
         {
             Party party = _driver.Party;
-            bool hosts = party is HostParty;
+            bool hosts = party is HostParty, locked = party is HostParty { IsLocked: true };
             IReadOnlyList<Friend> friends = party.Friends;
             // Only when something has changed, because every change makes new pictures.
-            string lobby = $"{hosts} {party.Me} {party.Map.Title} {string.Join(",", friends.Select(friend => friend.Bunny))}";
+            string lobby = $"{hosts} {locked} {party.Me} {party.Map.Title} {string.Join(",", friends.Select(friend => friend.Bunny))}";
             if (lobby == _shownLobby) return;
             _shownLobby = lobby;
 
-            _key.style.display = _set.style.display = _quick.style.display = hosts ? DisplayStyle.Flex : DisplayStyle.None;
+            _keySlots.style.display = _set.style.display = _quick.style.display = hosts ? DisplayStyle.Flex : DisplayStyle.None;
             _map.style.display = hosts && _driver.Burrow.HasFullGame ? DisplayStyle.Flex : DisplayStyle.None;
             _map.text = $"Map: {party.Map.Title}";
             _set.SetEnabled(friends.Count > 1);
             _quick.SetEnabled(friends.Count > 1);
-            _lobbyHint.text = hosts ? "On the other phones: Play together, Join a friend, and these four words"
+            _lobbyHint.text = locked ? "Somebody keeps trying wrong words, so nobody else can come in. For new words, leave and open it again"
+                : hosts ? "On the other phones: Play together, Join a friend, and these four words"
                 : friends.Count == 0 ? "Knocking..." : $"{party.Map.Title}. The game starts when the host is ready";
 
             _places.Clear();
@@ -312,6 +313,8 @@ namespace RadishRampage
             PartyEnd.LeftBehind => "The others went on without you",
             PartyEnd.Full => "There is no room. Four bunnies are in already",
             PartyEnd.AlreadyPlaying => "They are playing already. Try again when their run is over",
+            PartyEnd.WrongWords => "Those are not the right words. Have another look at your friend's screen",
+            PartyEnd.Locked => "Too many wrong words have been tried. Ask your friend to open the garden again",
             PartyEnd.OtherVersion => "The phones have different versions of the game. Put the same one on both",
             _ => "The other phone cannot be heard any more. Are both still on the same Wi-Fi?"
         };
