@@ -107,7 +107,8 @@ namespace RadishRampage
         public void Shown(VisualElement page)
         {
             if (page == _parted) _parted.Q<Label>("parted-line").text = Why(_driver.Parted);
-            _pausedLine.style.display = _driver.IsShared ? DisplayStyle.Flex : DisplayStyle.None;
+            bool isWaitedFor = _driver.IsShared && _driver.Run.Players.Any(player => player != _driver.Run.Me && !player.HasLeft);
+            _pausedLine.style.display = isWaitedFor ? DisplayStyle.Flex : DisplayStyle.None;
             _pausedLine.text = _driver.Party is HostParty ? "Everybody is waiting for you. If you go home, the game ends for all of you" : "Everybody is waiting for you";
         }
 

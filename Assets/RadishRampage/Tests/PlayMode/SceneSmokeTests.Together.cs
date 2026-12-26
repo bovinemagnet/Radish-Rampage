@@ -192,6 +192,8 @@ namespace RadishRampage.Tests
 
             driver.Pause();
             yield return null;
+            Assert.IsTrue(IsShown(root.Q("paused")));
+            Assert.IsFalse(IsShown(root.Q("paused-together")), "nobody is left to wait");
             driver.GoToTitle();
             yield return null;
             yield return null;
