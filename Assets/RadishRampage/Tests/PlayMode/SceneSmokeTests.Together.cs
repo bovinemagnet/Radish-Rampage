@@ -258,6 +258,12 @@ namespace RadishRampage.Tests
                 if (driver.Run.Me.IsChoosing) driver.Choose(0);
                 return driver.Moving;
             }, "they go on");
+            typeof(Run).GetProperty("Phase").SetValue(host.Run, RunPhase.Won);
+            yield return Until(() => driver.Run.Phase == RunPhase.Won, "they have won");
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsFalse(IsShown(root.Q("waiting")), "first she sees the boss fall asleep");
+            yield return Until(() => IsShown(root.Q("waiting")), "the host picks");
+            StringAssert.StartsWith("You won!", root.Q<Label>("waiting-line").text);
             host.Run.GoHome();
             yield return Until(() => IsShown(root.Q("over")), "the end is shown here too");
             Assert.IsFalse(IsShown(root.Q("again")), "that is for the host");

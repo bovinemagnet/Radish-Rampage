@@ -494,7 +494,8 @@ namespace RadishRampage
                 return;
             }
 
-            _bossClock += _driver.DeltaTime;
+            // The garden stands still when she has won, but he snores on.
+            _bossClock += boss.Mood == BossMood.Defeated ? Time.deltaTime : _driver.DeltaTime;
             bool rolls = kind.Steps.Length == 0;
             float lean = 0f, sway = 0f, squash = 1f + math.sin(Time.time * 6f) * 0.03f;
             Mesh pose = kind.Mesh;

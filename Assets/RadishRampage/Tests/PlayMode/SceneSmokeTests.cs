@@ -1265,8 +1265,16 @@ namespace RadishRampage.Tests
                 bot.PlayUntil(() => driver.Run.Phase == RunPhase.Won || driver.Run.Phase == RunPhase.Over, 600f);
             }
             Assert.AreEqual(RunPhase.Won, driver.Run.Phase);
+            // The bot has played it all in one long frame. She wins once more in one of the usual length.
+            PropertyInfo phase = typeof(Run).GetProperty("Phase");
+            phase.SetValue(driver.Run, RunPhase.Playing);
             yield return null;
-            yield return null;
+            phase.SetValue(driver.Run, RunPhase.Won);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsFalse(IsShown(root.Q("won")), "first she sees him fall asleep");
+            float since = Time.realtimeSinceStartup;
+            yield return Until(() => IsShown(root.Q("won")), "the page comes");
+            Assert.That(Time.realtimeSinceStartup - since, Is.InRange(0.5f, 1.5f));
 
             BossData kind = driver.Run.BossKind;
             Assert.AreEqual($"{kind.Ending}!", root.Q<Label>("won-title").text);

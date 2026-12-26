@@ -16,6 +16,8 @@ namespace RadishRampage
         private const float CardLockSeconds = 0.4f;
         // Long enough to see the wheelbarrow set off.
         private const float FlopSeconds = 2f;
+        // Long enough to see the boss fall asleep.
+        private const float WinSeconds = 1.5f;
         // Digits are smaller than a fingertip, so a tap this near counts too.
         private const float ClockRoom = 44f;
         private const float BannerSeconds = 2.6f;
@@ -47,6 +49,7 @@ namespace RadishRampage
         private const float Margin = 30f;
 
         private float _overSince = -1f;
+        private float _wonSince = -1f;
         private float _bannerLeft;
         private int _heartsShown = -1;
         private int _itemsShown = -1;
@@ -155,6 +158,7 @@ namespace RadishRampage
         {
             Run run = _driver.Run;
             _overSince = !_driver.OnTitle && run.Phase == RunPhase.Over ? (_overSince < 0f ? Time.unscaledTime : _overSince) : -1f;
+            _wonSince = !_driver.OnTitle && run.Phase == RunPhase.Won ? (_wonSince < 0f ? Time.unscaledTime : _wonSince) : -1f;
 
             if (!_driver.OnTitle && !_driver.Paused && run.Phase != RunPhase.Over) _opened = null;
             Show(WantedScreen(run), run);
@@ -181,6 +185,7 @@ namespace RadishRampage
         {
             VisualElement together = _together.Wanted(run);
             if (_opened != null) return _opened;
+            if (_wonSince >= 0f && !_driver.Paused && Time.unscaledTime - _wonSince < WinSeconds) return null;
             if (together != null) return together;
             if (_driver.OnTitle) return _title;
             if (_driver.Paused) return _paused;
