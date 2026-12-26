@@ -34,7 +34,7 @@ For each friend about 10 KB a second at the start of a run, and up to 95 KB when
 
 ## Limits against strangers
 
-Each home may have 32 lines and 4 gardens open, and knock at 20 doors at once and then at one more every 6 seconds. One line carries 300 KB a second. All lines of a home together may pass on 2 GB, and then 50 KB a second, which is about 4 GB a day. That is enough for a host with three friends to play for four hours without a break. After that it gets slow. Silent lines are closed after a minute. All of these are numbers at the top of `Relay`.
+Each home, which is each address, may have 32 lines and 4 gardens open, and knock at 20 doors at once and then at one more every 6 seconds. One line carries 300 KB a second. All lines of a home together may pass on 2 GB, and then 50 KB a second, which is about 4 GB a day. That is enough for a host with three friends to play for four hours without a break. After that it gets slow. Homes with a whole block of the new long addresses get up to four times as much of everything. Some phone companies put many homes behind one address, and those share all of this: a stranger among them can use it up for the others. Silent lines are closed after a minute. All of these are numbers at the top of `Relay`.
 
 ## Test it
 
