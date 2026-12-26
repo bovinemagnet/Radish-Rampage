@@ -343,7 +343,7 @@ namespace RadishRampage
             bunny.LeftEye = !bunny.LeftEye;
             _salad.Emit(new ParticleSystem.EmitParams
             {
-                position = (Vector3)bunny.Player.Radish.Position + Vector3.up * 1.15f + _eye.transform.right * (bunny.LeftEye ? -0.3f : 0.3f),
+                position = bunny.Body.transform.position + Vector3.up * 1.15f + _eye.transform.right * (bunny.LeftEye ? -0.3f : 0.3f),
                 velocity = _eye.transform.right * (bunny.LeftEye ? -2.2f : 2.2f) + Vector3.up * 2.6f,
                 startColor = TearColour,
                 startSize = 0.2f,
@@ -583,7 +583,7 @@ namespace RadishRampage
         {
             bunny.Gazed = Mathf.MoveTowards(bunny.Gazed, bunny.Player.IsGazedAt ? 1f : 0f, _driver.DeltaTime * 3f);
             if (bunny.Gazed <= 0f) return;
-            Vector3 head = (Vector3)bunny.Player.Radish.Position + Vector3.up * 1.6f;
+            Vector3 head = bunny.Body.transform.position + Vector3.up * 1.6f;
             for (int i = 0; i < Hearts; i++)
             {
                 float t = math.frac(_heartClock * 0.6f + i / (float)Hearts);

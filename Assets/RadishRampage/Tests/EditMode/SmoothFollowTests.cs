@@ -145,6 +145,36 @@ namespace RadishRampage.Tests
             Assert.Less(math.length(follow.Velocity.xz), 0.1f);
         }
 
+        /// <summary>As when everybody comes to help the same friend. You stand still, and so do they.</summary>
+        [Test]
+        public void FourInOnePlaceStandStillSideBySide([Values(0f, 0.3f, 0.8f)] float spread)
+        {
+            var real = new RabbitState[4];
+            for (int i = 0; i < 4; i++)
+            {
+                math.sincos(i * 2.1f, out float s, out float c);
+                var at = spread * new float2(c, s);
+                real[i] = new RabbitState { Grounded = true, Position = new float3(at.x, _hill.Height(at), at.y) };
+            }
+            RabbitState[] shown = (RabbitState[])real.Clone();
+            SmoothFollow[] follow = System.Array.ConvertAll(real, state => new SmoothFollow(state));
+            float moved = 0f;
+            for (int step = 0; step < 180; step++)
+                for (int i = 1; i < 4; i++)
+                {
+                    follow[i].Step(real[i], _hill, Dt);
+                    for (int other = 0; other < i; other++) follow[i].KeepOff(real[i], shown[other], _hill, Dt);
+                    if (step >= 120) moved = math.max(moved, math.distance(shown[i].Position, follow[i].Position) / Dt);
+                    (shown[i].Position, shown[i].Velocity) = (follow[i].Position, follow[i].Velocity);
+                }
+            float nearest = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+                for (int other = 0; other < i; other++) nearest = math.min(nearest, math.distance(shown[i].Position.xz, shown[other].Position.xz));
+            TestContext.WriteLine($"spread {spread}: nearest {nearest:0.00} m, still moving at {moved:0.00} m/s");
+            Assert.Greater(nearest, 0.6f * SmoothFollow.Elbows);
+            Assert.Less(moved, 0.1f, "nobody trembles");
+        }
+
         [Test]
         public void AFriendWhoIsOverYourHeadIsNotPushedAside()
         {
