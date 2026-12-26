@@ -78,6 +78,7 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 The mid-range phone and the iPhone wait until after v1.0.0, which is for the Galaxy S9+ and the family. That was decided on 25 December 2026. They are still needed before the game goes in a shop.
 
 - [ ] A mid-range phone at 60 fps with 300 enemies
+- [ ] [The look of 26 December 2026](look.md#what-it-costs-on-the-phone) on any phone at all. So far only the Mac has been timed with it
 - [ ] What makes the Galaxy S9+ drop to about 56 fps for [a few minutes at a time](look.md). [There is more to draw when it does](milestone-3.md#again-with-the-chip-speeds-written-down). [It is not the cable](milestone-3.md#with-no-cable) either. Still to try, after v1.0.0: fewer shadows or dark edges. A Galaxy S25 Ultra had none in [three runs](look.md#on-a-galaxy-s25-ultra)
 - [ ] An iPhone 11, or something like it. [The Xcode project](milestone-5.md#the-iphone-build) is ready, but putting it on a phone needs an Apple account
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
