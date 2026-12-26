@@ -128,6 +128,7 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - The pretend Android phone against a Mac through the relay, over that pretend internet, each as the host and as the friend: switched on behind the sum, joined by six words, turned away for a wrong one. The game was put away for 18 seconds in the middle of a run and carried on. The relay was switched off for six seconds and forgot everything, and two seconds after it was back, both played on. The sums of the lock take that phone 43 ms, and the Mac 6 ms.
 - The same two copies with a pretend internet in between, which holds every word up by 45 to 100 ms and now and then by 300: at 10 words a second the crowd moves as evenly as at 20. The number from above is 0.7 m/s for both.
 - The relay by itself, on three versions of Python: a stranger who walks past all the rooms, changes between thousands of addresses, says nothing, or sends rubbish.
+- Version 1.1.0 installed over 1.0.0 on the pretend phone: the chosen bunny and the Clover are still there, and a run left half finished in the old version carries on in the new one.
 - Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.
 
 ## What it changes about the promises
