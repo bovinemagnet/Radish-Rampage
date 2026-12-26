@@ -111,6 +111,7 @@ namespace RadishRampage
 
             RabbitEvents toShow = _radish.Events;
             _radish = from.ReadExact<RabbitState>();
+            if (!math.all(math.isfinite(_radish.Position)) || !math.all(math.isfinite(_radish.Velocity))) throw new InvalidDataException();
             _radish.Events = toShow;
             _facing = from.ReadExact<float2>();
             _thumpCharge = from.ReadSingle();

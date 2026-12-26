@@ -40,7 +40,9 @@ namespace RadishRampage
 
         public void Send(byte[] message)
         {
-            if (_isOpen) _going.Add(message);
+            // The thread that listens may find the link broken at this very moment.
+            lock (_going)
+                if (_isOpen) _going.Add(message);
         }
 
         public bool TryReceive(out byte[] message) => _coming.TryDequeue(out message);
@@ -48,8 +50,11 @@ namespace RadishRampage
         /// <summary>What has been sent still goes out, if the other side takes it soon.</summary>
         public void Dispose()
         {
-            _isOpen = false;
-            _going.CompleteAdding();
+            lock (_going)
+            {
+                _isOpen = false;
+                _going.CompleteAdding();
+            }
         }
 
         private void Talk()

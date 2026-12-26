@@ -289,6 +289,9 @@ namespace RadishRampage
         /// <summary>What her player wants, and for how long. It counts in the next step, and there may be several.</summary>
         public void Ask(in RunInput input, float dt) => _asked.Add((input, dt));
 
+        /// <summary>She asked for more than there is time for. It still counts as heard, or her own phone would try it for ever.</summary>
+        internal void Ignore() => LastAsked++;
+
         internal void StartStep()
         {
             Events = _news;

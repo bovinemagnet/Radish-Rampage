@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using RadishRampage.EditorTools;
@@ -342,7 +343,87 @@ namespace RadishRampage.Tests
             family.Wait(2);
             Assert.IsFalse(family.Links[0].IsOpen);
 
-            byte[] Wish(float2 move, float dt) => new byte[] { 3, 1 }.Concat(new[] { move.x, move.y, dt }.SelectMany(BitConverter.GetBytes)).Append((byte)0).ToArray();
         }
+
+        [Test]
+        public void AFriendCannotLiveFasterThanTheClock()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(1f);
+            // Three minutes of running, all at once.
+            byte[] sprint = Wishes(new float2(1f, 0f), 0.05f, 240);
+            for (int i = 0; i < 15; i++) family.Links[0].Send(sprint);
+            float2 start = family.Host.Run.Players[1].Radish.Position.xz;
+            family.Play(0.5f);
+            Assert.IsTrue(family.Host.IsMoving);
+            // A phone that was not heard for a moment may make up for it, but no more than that.
+            Assert.Less(math.distance(start, family.Host.Run.Players[1].Radish.Position.xz), 7f * 3.5f);
+        }
+
+        [Test]
+        public void AFriendWhoAskedForTooMuchIsStillWhereSheThinksSheIs()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(1f);
+            for (int i = 0; i < 15; i++) family.Links[0].Send(Wishes(default, 0.05f, 240));
+            family.Play(4f);
+            Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
+            Assert.Less(math.distance(family.Host.Run.Players[1].Radish.Position, family.Guests[0].Run.Me.Radish.Position), 1f);
+        }
+
+        [TestCase("nothing", true)]
+        [TestCase("no time", false)]
+        [TestCase("before the start", false)]
+        [TestCase("tomorrow", false)]
+        [TestCase("no such phase", false)]
+        [TestCase("fewer than no splats", false)]
+        [TestCase("nowhere", false)]
+        public void AHostCannotSayWhatCannotBe(string what, bool believed)
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(2f);
+            int clover = family.Guests[0].Run.Clover;
+
+            // One byte for who holds everybody up, and then the clock, the phase and the splats.
+            const int clock = 2, phase = 6, splats = 7;
+            byte[] message = Garden(family.Host.Run);
+            switch (what)
+            {
+                case "no time": Put(BitConverter.GetBytes(float.NaN), clock); break;
+                case "before the start": Put(BitConverter.GetBytes(-50f), clock); break;
+                case "tomorrow": Put(BitConverter.GetBytes(86400f), clock); break;
+                case "no such phase": message[phase] = 9; break;
+                case "fewer than no splats": Put(BitConverter.GetBytes(-5), splats); break;
+                case "nowhere":
+                    byte[] x = BitConverter.GetBytes(family.Host.Run.Players[1].Radish.Position.x);
+                    int at = Enumerable.Range(0, message.Length - 4).First(i => message.Skip(i).Take(4).SequenceEqual(x));
+                    Put(BitConverter.GetBytes(float.NaN), at);
+                    break;
+            }
+            family.HostLinks[0].Send(message);
+            Assert.DoesNotThrow(() => family.Guests[0].Update(RunBot.Dt));
+            Assert.AreEqual(believed ? PartyEnd.None : PartyEnd.LostTouch, family.Guests[0].End);
+            Assert.AreEqual(clover, family.Guests[0].Run.Clover, 1, "and nobody is paid for it");
+
+            void Put(byte[] bytes, int place) => bytes.CopyTo(message, place);
+        }
+
+        private static byte[] Garden(Run run)
+        {
+            using var stream = new MemoryStream();
+            using var to = new BinaryWriter(stream);
+            to.Write((byte)8);
+            to.Write((byte)0);
+            run.Tell(to, new RunNews(run.Players.Count));
+            return stream.ToArray();
+        }
+
+        private static byte[] Wish(float2 move, float dt) => Wishes(move, dt, 1);
+
+        private static byte[] Wishes(float2 move, float dt, byte count) => new byte[] { 3, count }
+            .Concat(Enumerable.Repeat(new[] { move.x, move.y, dt }.SelectMany(BitConverter.GetBytes).Append((byte)0), count).SelectMany(wish => wish)).ToArray();
     }
 }

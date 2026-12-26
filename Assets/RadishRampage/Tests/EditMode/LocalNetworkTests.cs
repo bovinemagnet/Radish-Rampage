@@ -92,6 +92,25 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void ALinkMayCloseWhileSomethingIsBeingSent()
+        {
+            using var door = new LocalDoor(0);
+            var word = new byte[1];
+            for (int i = 0; i < 150; i++)
+            {
+                (ILink near, ILink far) = Connect(door);
+                var leaving = new Thread(near.Dispose);
+                leaving.Start();
+                Assert.DoesNotThrow(() =>
+                {
+                    while (near.IsOpen) near.Send(word);
+                });
+                leaving.Join();
+                far.Dispose();
+            }
+        }
+
+        [Test]
         public void ALinkClosesOnAMessageThatIsFarTooLong()
         {
             using var door = new LocalDoor(0);

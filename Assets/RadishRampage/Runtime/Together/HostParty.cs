@@ -14,6 +14,8 @@ namespace RadishRampage
         // More than this on the way means that the other phone cannot keep up, and more would only make it later.
         private const int MostWaiting = 2;
         private const int MostStrangers = 8;
+        // What a step counts for at least, or a phone could ask for any number that take no time at all.
+        private const float ShortestStep = 0.001f;
 
         private sealed class Guest
         {
@@ -23,6 +25,8 @@ namespace RadishRampage
             public RunNews News;
             public float Silence;
             public float SinceTold;
+            /// <summary>How many seconds of steps she may still ask for. It fills up as time goes by, so nobody lives faster than the clock.</summary>
+            public float Time = Quiet;
             public bool IsPaused;
         }
 
@@ -115,6 +119,7 @@ namespace RadishRampage
         private void Listen(Guest guest, float seconds)
         {
             guest.Silence += seconds;
+            guest.Time = math.min(guest.Time + seconds, Quiet);
             while (guest.Link.TryReceive(out byte[] message))
             {
                 guest.Silence = 0f;
@@ -159,7 +164,15 @@ namespace RadishRampage
                     {
                         (RunInput input, float dt) = ReadWish(from);
                         // The last few of a run that is over may still come in.
-                        player?.Ask(input, dt);
+                        if (player == null) continue;
+                        float cost = math.max(dt, ShortestStep);
+                        if (cost > guest.Time)
+                        {
+                            player.Ignore();
+                            continue;
+                        }
+                        guest.Time -= cost;
+                        player.Ask(input, dt);
                     }
                     break;
                 case Say.Card:

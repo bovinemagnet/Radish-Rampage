@@ -82,12 +82,13 @@ namespace RadishRampage
         /// Puts this copy right. Never in the middle of a step. False for a message that makes no sense, after which
         /// this copy is good for nothing.
         /// </summary>
-        public bool Hear(BinaryReader from)
+        /// <param name="latest">What the clock can say by now at most. Clover is paid by the clock.</param>
+        public bool Hear(BinaryReader from, float latest = float.MaxValue)
         {
             if (_running) throw new InvalidOperationException("Half way through a step");
             try
             {
-                Read(from);
+                Read(from, latest);
                 return true;
             }
             catch (Exception nonsense) when (Wire.IsNonsense(nonsense))
@@ -96,11 +97,16 @@ namespace RadishRampage
             }
         }
 
-        private void Read(BinaryReader from)
+        private void Read(BinaryReader from, float latest)
         {
-            Clock = from.ReadSingle();
-            Phase = (RunPhase)from.ReadByte();
-            Defeats = from.ReadInt32();
+            float clock = from.ReadSingle();
+            var phase = (RunPhase)from.ReadByte();
+            int defeats = from.ReadInt32();
+            // Written so that a clock which is no number at all is not believed either.
+            if (!(clock >= 0f && clock <= latest) || phase > RunPhase.Over || defeats < 0) throw new InvalidDataException();
+            Clock = clock;
+            Phase = phase;
+            Defeats = defeats;
             _experience = new Experience(from.ReadUInt16(), from.ReadInt32());
             _heard.Events |= (RunEvents)from.ReadUInt32();
             for (int count = from.ReadByte(); count > 0; count--)

@@ -10,6 +10,8 @@ namespace RadishRampage
     public sealed class GuestParty : Party
     {
         private const float WantsEvery = 0.03f;
+        // How far the run may be ahead of this phone's own clock, which misses a little whenever the game is put away.
+        private const float Ahead = 60f;
 
         private readonly ILink _link;
         private readonly List<(RunInput input, float dt)> _wants = new List<(RunInput, float)>();
@@ -17,6 +19,7 @@ namespace RadishRampage
         private float _silence;
         private float _sinceHere;
         private float _sinceWants;
+        private float _sinceStart;
 
         /// <param name="link">To the host.</param>
         public GuestParty(RunContent content, string version, Friend me, ILink link) : base(content, version)
@@ -37,6 +40,7 @@ namespace RadishRampage
         {
             if (End != PartyEnd.None) return;
             _silence += seconds;
+            _sinceStart += seconds;
             while (_link.TryReceive(out byte[] message))
             {
                 _silence = 0f;
@@ -80,7 +84,7 @@ namespace RadishRampage
                     break;
                 case Say.Garden:
                     Held = from.ReadByte();
-                    if (Run == null || !Run.Hear(from)) throw new InvalidDataException();
+                    if (Run == null || !Run.Hear(from, _sinceStart + Ahead)) throw new InvalidDataException();
                     break;
                 default:
                     throw new InvalidDataException();
@@ -113,6 +117,7 @@ namespace RadishRampage
             }
             run.FollowHost();
             _wants.Clear();
+            _sinceStart = 0f;
             Held = 0;
             Begun(run);
         }
