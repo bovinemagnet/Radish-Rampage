@@ -1,6 +1,6 @@
 # Playing together
 
-**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network is built and tested on a Mac, but not yet on two real phones: see [what is left](#what-is-left). Playing over the internet comes later. The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
+**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network is built and tested on a Mac, but not yet on two real phones: see [what is left](#what-is-left). Playing over the internet is being built: see [over the internet](#over-the-internet). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
 
 ## How it plays
 
@@ -49,14 +49,51 @@ The rules do not know about the network. `Run` holds a list of players, and a te
 
 **Whose things.** A shared run is played by the host's rules: its map, its tunnel settings, its sliders, and the weapons and charms that the host has unlocked. Everybody is paid the same Clover.
 
+## Over the internet
+
+Two phones in two homes cannot call each other: routers and phone companies let nobody in from outside. So both call a small helper on the internet, the **relay**, which joins the two calls and passes the bytes on.
+
+| | Good | Bad |
+| --- | --- | --- |
+| **A relay of our own** (chosen) | One small file, `relay/relay.py`. No account, no name and nothing kept | The family has to run it somewhere |
+| A ready-made service, such as Unity's | Nothing to run | It signs every player in with another company, which the game promises not to do |
+| Straight from phone to phone | Fast, and nothing in between | Often blocked, needs a helper to begin with, and shows each home's address to the other |
+
+How a friend gets in:
+
+1. The host's phone calls the relay and asks for a room. It keeps that line open.
+2. A friend's phone calls and asks for the same room. The relay tells the host that somebody knocks.
+3. The host's phone calls once more, for this friend. The relay joins the two lines, and from then on it only passes bytes on.
+
+From there on everything is as on one Wi-Fi network, with the same messages, waiting and coming back. When the host's game has been put away for a while, the relay keeps the room for it for 90 seconds.
+
+**The relay is not trusted.** It cannot read what it passes on, change it or come into the garden, because [the lock](#the-lock) is between the phones. It does see the internet address of each home and when somebody plays, as anything on the internet does. It writes none of that down.
+
+**Strangers.** The relay is open to the whole internet, so it limits how many rooms and lines one address may have, how often it may knock, how much goes through a line and how long a silent one stays.
+
+**A grown-up decides.** Playing over the internet is off until somebody switches it on behind the sum on the page *For grown-ups*. A build that has not been given a relay's address does not even mention it. The address comes from a file that is not in the repository, `relay.txt`, because the repository is public.
+
 ## The game key
 
-Four words from the family seed's list, tapped on the same kind of screen. They do two things:
+Words from the family seed's list, tapped on the same kind of screen: four on one Wi-Fi network, and six over the internet. The friend taps whatever is on the host's screen. The four do two things:
 
 - **They say which phone to call:** the last number of the host's address. Phones on one Wi-Fi network share the rest of it, so nothing has to be looked up and nobody else is asked.
 - **They are a lock.** Each address has 625 different sets of words, and the host picks one by chance every time. A phone that does not know the words is not let in, and after ten wrong tries nobody else is.
 
-The two together use up all 160,000 combinations of four words. Playing over the internet will need words of its own.
+The two together use up all 160,000 combinations of four words. Over the internet the first two words say which of the relay's 400 rooms it is. The other four are the lock, so there are 160,000 of those. As that is far more to guess from, the host puts up with a hundred wrong tries there. Ten would let one stranger lock every garden in no time.
+
+## The lock
+
+The words are too few to be a password. Whoever listened in could try all of them at home in a second. So the two phones first work out a long secret together, in such a way that it only comes out the same if both know the same words. This is called a password-authenticated key exchange. All that is sent looks like chance to anybody else, now and later, and a stranger learns from one call only whether one guess was right.
+
+- **The sum** is the one that is known as SPEKE or CPace: a number made from the words, raised to a secret power, in the 2048-bit group of RFC 3526.
+- **After that** every message is scrambled with AES and sealed with HMAC-SHA256. Each direction has its own keys, and the seal counts the messages, so none can be changed, left out or sent twice.
+- **The friend proves it first.** Until her first sealed message has been opened, the host sends her nothing but "no".
+- **A "no" gives nothing away.** Somebody who cannot come in anyway, because the others are playing or the garden is full, hears the same whether her words were right or wrong.
+
+It is used at home as well. Nobody on the same Wi-Fi network can listen in, or pretend to be the host. But there are only 625 locks for each phone there, so somebody who really wants to come in guesses right once in about 60 gardens.
+
+The game puts this lock together itself, from parts that Unity's own libraries have. No expert has looked at it. That is good enough to keep strangers out of a garden with bunnies, and it would not be for anything that matters more.
 
 ## What a phone believes
 
@@ -64,13 +101,7 @@ Another phone may be broken, or somebody may have tampered with the game on it. 
 
 One thing is left as it is: a host that has been tampered with could give its friends a few Clover too many for each run. Clover is only on that friend's own phone, is never sold and is compared with nobody's.
 
-What is sent is not scrambled, and that goes for the four words too. So the words keep out somebody who taps *Join* and guesses. They do not keep out somebody on the same Wi-Fi network who knows how to listen in or to pretend to be the host. That person could:
-
-- take a place in the garden, which the host sees in the lobby before the run starts
-- take over the place of a friend whose link has broken
-- use up the ten tries, so that the host has to open the garden again.
-
-They would find bunnies, hats and carrots, and no names. A real lock would need longer words or much more code, so it has been left out while the game only plays at home. Playing over the internet does need one.
+A stranger can still be a nuisance: use up the wrong tries, so that the host has to open the garden again, or keep the relay busy. One who did guess the words would take a place in the garden, which the host sees in the lobby before the run starts. They would find bunnies, hats and carrots, and no names.
 
 ## What has been tested
 
@@ -84,7 +115,7 @@ They would find bunnies, hats and carrots, and no names. A real lock would need 
 
 - **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. Until the family says yes to it, the game that goes on a phone still refuses it, and has no button for playing together. Only a separate build, `PhoneBuild.AndroidTogether`, asks for it.
 - **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It builds, but it has never been on an iPhone.
-- **The game only talks to addresses that homes give out,** and only after somebody has tapped *Open my garden* or *Join*.
+- **The game only talks to addresses that homes give out,** and to the relay if a grown-up has switched that on. It does so only after somebody has tapped *Open my garden* or *Join*.
 - **Everything else stays:** no accounts, names, chat, ads or collected data, and the game still plays with no network at all.
 - The PRD says that the only connection is to the store. If the family says yes, that line and the release check need changing too.
 
