@@ -103,6 +103,56 @@ namespace RadishRampage.Tests
             far.Dispose();
         }
 
+        /// <summary>Closing the line while she still talks would take away from her whatever she has not read yet.</summary>
+        [Test]
+        public void TheLastWordsReachAFriendWhoIsBehindAndStillTalking()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var near = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            near.Connect(listener.LocalEndpoint);
+            using Socket far = listener.AcceptSocket();
+            listener.Stop();
+            var link = new TcpLink(near);
+            for (int i = 0; i < 20; i++) link.Send(new byte[10000]);
+            link.Dispose();
+            var some = new byte[4096];
+            int got = 0;
+            for (int more = 1; more > 0; got += more)
+            {
+                far.Send(new byte[] { 1, 0, 0, 0, 7 });
+                Thread.Sleep(2);
+                more = far.Receive(some);
+            }
+            Assert.AreEqual(20 * 10004, got);
+        }
+
+        /// <summary>Somebody who neither talks nor hangs up may not keep the line for ever.</summary>
+        [Test]
+        public void ALinkClosesAlthoughTheOtherSideDoesNot()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var near = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            near.Connect(listener.LocalEndpoint);
+            using Socket far = listener.AcceptSocket();
+            listener.Stop();
+            new TcpLink(near).Dispose();
+            Assert.IsTrue(Soon(() => !IsThere(near)));
+        }
+
+        private static bool IsThere(Socket line)
+        {
+            try
+            {
+                return line.Available >= 0;
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+        }
+
         [Test]
         public void ALinkMayCloseWhileSomethingIsBeingSent()
         {

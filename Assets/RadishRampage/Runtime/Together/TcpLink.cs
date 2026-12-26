@@ -19,8 +19,11 @@ namespace RadishRampage
         // Little, so that messages pile up where Waiting can count them.
         private const int SendBuffer = 32 * 1024;
         private const int SendTimeout = 5000;
+        // How long the other side may take to hang up as well.
+        private const int LastWords = 2000;
 
         private readonly Socket _socket;
+        private readonly Thread _listener;
         private readonly ConcurrentQueue<byte[]> _coming = new ConcurrentQueue<byte[]>();
         private readonly BlockingCollection<(byte[] message, Func<byte[], byte[]> onTheWay)> _going = new BlockingCollection<(byte[], Func<byte[], byte[]>)>();
         private volatile bool _isOpen = true;
@@ -40,7 +43,8 @@ namespace RadishRampage
             {
                 // The threads will find that out.
             }
-            new Thread(Listen) { IsBackground = true, Name = "Friend listens" }.Start();
+            _listener = new Thread(Listen) { IsBackground = true, Name = "Friend listens" };
+            _listener.Start();
             new Thread(Talk) { IsBackground = true, Name = "Friend talks" }.Start();
         }
 
@@ -90,6 +94,8 @@ namespace RadishRampage
                     for (int sent = 0; sent < whole.Length;) sent += _socket.Send(whole, sent, whole.Length - sent, SocketFlags.None);
                 }
                 _socket.Shutdown(SocketShutdown.Send);
+                // Closing it while she still talks would take away from her whatever she has not read yet.
+                _listener.Join(LastWords);
             }
             catch (Exception broken) when (IsBroken(broken))
             {
@@ -104,7 +110,7 @@ namespace RadishRampage
         {
             try
             {
-                while (_isOpen)
+                while (true)
                 {
                     byte[] length = Read(LengthBytes);
                     if (length == null) break;
@@ -112,6 +118,7 @@ namespace RadishRampage
                     // Nobody who plays this game sends so much.
                     if (bytes < 0 || bytes > MostBytes || _coming.Count > MostUnread) break;
                     byte[] message = Read(bytes);
+                    if (message != null && !_isOpen) continue;
                     if (message == null || Interlocked.Add(ref _unreadBytes, message.Length) > MostUnreadBytes) break;
                     _coming.Enqueue(message);
                 }
