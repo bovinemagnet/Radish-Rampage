@@ -17,6 +17,7 @@ namespace RadishRampage
         private const float TooClose = 2f;
 
         private readonly Run _run;
+        private readonly RunPlayer _player;
         private readonly HeightField _ground;
         private float2 _heading = new float2(0f, 1f);
         private readonly FlowField _path;
@@ -44,9 +45,11 @@ namespace RadishRampage
         /// <summary>What hurt Radish, in order: a letter for the nearest enemy's name, or B for the boss.</summary>
         public string Hurts { get; private set; } = "";
 
-        public RunBot(Run run)
+        /// <param name="player">Whose paws these are. The bunny on this phone, when nothing is given.</param>
+        public RunBot(Run run, RunPlayer player = null)
         {
             _run = run;
+            _player = player ?? run.Me;
             _ground = run.Map.Ground;
             _path = new FlowField(_ground, SwarmTuning.Default.MaxClimb, Allocator.Persistent);
         }
@@ -68,7 +71,7 @@ namespace RadishRampage
 
         private char NearestName()
         {
-            float2 radish = _run.Radish.Position.xz;
+            float2 radish = _player.Radish.Position.xz;
             float best = _run.Boss != null && !_run.BossBeaten ? math.distance(_run.Boss.Position, radish) - _run.Boss.Radius : float.MaxValue;
             char name = 'B';
             for (int i = 0; i < _run.Swarm.Count; i++)
@@ -85,10 +88,10 @@ namespace RadishRampage
         {
             // Anything that makes a recipe, then new things, then upgrades to weapons, then charms.
             int best = 0, bestScore = -1;
-            for (int i = 0; i < _run.Offers.Length; i++)
+            for (int i = 0; i < _player.Offers.Length; i++)
             {
-                Offer offer = _run.Offers[i];
-                int score = offer.Treat != Treat.None ? 0 : _run.RecipeFrom(offer) != null ? 4 : offer.Kind == ItemKind.Weapon ? (offer.NextLevel == 1 ? 3 : 2) : 1;
+                Offer offer = _player.Offers[i];
+                int score = offer.Treat != Treat.None ? 0 : _player.RecipeFrom(offer) != null ? 4 : offer.Kind == ItemKind.Weapon ? (offer.NextLevel == 1 ? 3 : 2) : 1;
                 if (score <= bestScore) continue;
                 best = i;
                 bestScore = score;
@@ -100,7 +103,7 @@ namespace RadishRampage
         {
             if (_run.Clock - _lookedAt < ReactionSeconds) return new RunInput { Move = _heading };
             _lookedAt = _run.Clock;
-            float2 radish = _run.Radish.Position.xz;
+            float2 radish = _player.Radish.Position.xz;
             _toGoal = TowardsGoal(radish);
             float bestScore = float.MinValue;
             float2 best = _heading;
@@ -123,16 +126,16 @@ namespace RadishRampage
                 nearest = math.min(nearest, distance);
                 if (distance < 5f) close++;
             }
-            if (Digs && (_run.DigDepth > 0f || close >= 8 && _run.ThumpCharge >= 1f)) return new RunInput { Move = best, Dig = true };
+            if (Digs && (_player.DigDepth > 0f || close >= 8 && _player.ThumpCharge >= 1f)) return new RunInput { Move = best, Dig = true };
             if (Grazes && nearest > GrazingRoom) return default;
             if (Rests)
             {
                 bool boss = _run.Boss != null && !_run.BossBeaten;
                 float room = boss ? math.min(nearest, math.distance(_run.Boss.Position, radish) - _run.Boss.Radius) : nearest;
-                _resting = _run.Hearts < _run.MaxHearts && room > (_resting ? TooClose : GrazingRoom) && !(boss && _run.Boss.RingRadius > 0f);
+                _resting = _player.Hearts < _player.MaxHearts && room > (_resting ? TooClose : GrazingRoom) && !(boss && _run.Boss.RingRadius > 0f);
                 if (_resting) return default;
             }
-            if (Twists && _twist == 0 && close >= 5 && _run.Radish.Grounded) _twist = 12;
+            if (Twists && _twist == 0 && close >= 5 && _player.Radish.Grounded) _twist = 12;
             if (_twist > 0)
             {
                 // Down for a jump, up, then down again in the air.
@@ -142,7 +145,7 @@ namespace RadishRampage
 
             bool jump = _run.Boss != null && _run.Boss.RingRadius > 0f
                         && math.abs(math.distance(radish, _run.Boss.RingCentre) - _run.Boss.RingRadius - 2.2f) < 0.6f;
-            if (UsesButtons && jump && _press == 0 && _run.Radish.Grounded) _press = 3;
+            if (UsesButtons && jump && _press == 0 && _player.Radish.Grounded) _press = 3;
             _press = math.max(0, _press - 1);
             return new RunInput { Move = best, ButtonHeld = _press > 0, Thump = UsesButtons && !Digs && close >= 8 };
         }
@@ -152,13 +155,22 @@ namespace RadishRampage
         /// <summary>Which way to walk, round rocks and walls, to whatever is wanted most.</summary>
         private float2 TowardsGoal(float2 radish)
         {
-            float2 goal = SeekingGate ? _run.Gate : NearestTreat(radish);
+            float2 goal = SeekingGate ? _run.Gate : FriendInNeed(radish) ?? NearestTreat(radish);
             if (_path.CellAt(goal) != _aimedAt)
             {
                 _aimedAt = _path.CellAt(goal);
                 _path.Aim(goal).Run();
             }
             return _path.DirectionFrom(radish, goal);
+        }
+
+        private float2? FriendInNeed(float2 radish)
+        {
+            float2? nearest = null;
+            foreach (RunPlayer friend in _run.Players)
+                if (friend.IsDown && !friend.HasLeft && (nearest == null || math.distance(friend.Radish.Position.xz, radish) < math.distance(nearest.Value, radish)))
+                    nearest = friend.Radish.Position.xz;
+            return nearest;
         }
 
         private float2 NearestTreat(float2 radish)

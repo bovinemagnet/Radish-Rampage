@@ -290,10 +290,10 @@ namespace RadishRampage.Tests
 
             void Put(float2 at)
             {
-                FieldInfo field = typeof(Run).GetField("_radish", BindingFlags.Instance | BindingFlags.NonPublic);
-                var radish = (RabbitState)field.GetValue(driver.Run);
+                FieldInfo field = typeof(RunPlayer).GetField("_radish", BindingFlags.Instance | BindingFlags.NonPublic);
+                var radish = (RabbitState)field.GetValue(driver.Run.Me);
                 radish.Position = new float3(at.x, driver.Run.Map.Ground.Height(at), at.y);
-                field.SetValue(driver.Run, radish);
+                field.SetValue(driver.Run.Me, radish);
             }
         }
 

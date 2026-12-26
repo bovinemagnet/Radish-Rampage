@@ -78,101 +78,67 @@ namespace RadishRampage
         public const int BossSplat = -1;
         public const float FullLength = 480f;
         public const float QuickHopLength = 240f;
-
-        // Weapon slots use sources 0 to 3.
-        private const int TwistSource = 4;
-        private const int ThumpSource = 5;
-        private const int ShoveSource = 6;
-        private const int DroppingSource = 7;
+        /// <summary>How many bunnies can share a garden.</summary>
+        public const int MostPlayers = FlowField.MostTargets;
+        /// <summary>How far a bunny clears after a hit, and when she pops out of the ground.</summary>
+        public const float ShoveReach = 4f;
+        /// <summary>How near a friend must stand to help a bunny up.</summary>
+        public const float HelpReach = 2.2f;
+        /// <summary>How long that takes.</summary>
+        public const float HelpSeconds = 3f;
 
         private const ulong SpawnStream = 2;
-        private const ulong StrikeStream = 3;
         private const ulong BossStream = 4;
-        private const float LongestMotorStep = 1f / 60f;
         private const float SpawnNear = 20f;
         private const float SpawnFar = 32f;
         private const float LostDistance = 45f;
         private const float GateReach = 3f;
-
-        // Close enough for a vegetable to have trodden in it.
-        private const float DroppingTouch = 0.85f;
         private const float ChestReach = 2f;
-        // How long before a ring arrives she hops: time enough to be clear of it.
-        private const float HopSeconds = 0.12f;
-        /// <summary>How far she clears after a hit, and when she pops out of the ground.</summary>
-        public const float ShoveReach = 4f;
-        /// <summary>How far apart the places in <see cref="Tunnel"/> are.</summary>
-        private const float TunnelStep = 0.8f;
-        // Long enough to see her get clear first.
-        private const float CaveInDelay = 0.4f;
-        private const float CaveInReach = 1.8f;
-        private const float CaveInStun = 1.6f;
-        private const float SlideReach = 1.6f;
-        private const float SlidePush = 11f;
+        // Friends start in a ring this big round the start.
+        private const float StartRing = 1.6f;
         private const float SplitSpeed = 7f;
         private const float SplitStun = 0.45f;
         private const int ShrineCrowd = 14;
         private const float ShrineCrowdDistance = 11f;
         private const float ShrineCrowdHealth = 2f;
-        // Shuffling about in a space this size is still staying in one spot.
-        private const float SpotRadius = 4f;
 
         private readonly RunContent _content;
-        private Assists _assists;
         private readonly HeightField _ground;
         private readonly ulong _seed;
         private readonly Swarm _swarm;
-        private readonly WeaponRack _rack;
+        private readonly RunPlayer[] _players;
+        private readonly Mouth[] _mouths;
         private readonly CrumbField _crumbs = new CrumbField();
         private Experience _experience = new Experience();
         private readonly List<Splat> _splats = new List<Splat>();
-        private readonly List<float2> _droppings = new List<float2>();
-        private readonly List<float2> _bursts = new List<float2>();
-        private readonly float[] _bossDamage = new float[Swarm.Sources];
+        private readonly float[] _bossDamage;
         private SeededRandom _spawns;
-        private RabbitState _radish;
+        private RunEvents _events;
         private JobHandle _step;
         private bool _running;
         private float _dt;
         private int _serial;
-        private readonly Queue<int> _cardsToOpen = new Queue<int>();
-        private float _safe;
-        private float _stillFor;
-        private float2 _spot;
-        private float _inOneSpot;
-        private float _loafed;
-        private float _grazed;
-        private float2 _facing = new float2(0f, 1f);
-        private float _thumpCharge = 1f;
-        private bool _thumpFalling;
-        // Seconds since she began to dig in, and then since she went under.
-        private float _digging;
-        // One press, one tunnel: she must stop wanting to dig before she can again.
-        private bool _dugAlready;
-        private readonly List<float2> _tunnel = new List<float2>();
-        private float _caveInLeft;
-        private bool _shove;
-        private bool _snoozed;
-        private int _slideSerial;
         private float _spareCrumbs;
         private readonly bool[] _chestsOpened;
         private readonly float[] _shrineCharge;
-        private readonly (int weapon, int charm)[] _recipes;
-        // Cards are picked between steps, so what comes of them is told in the next one.
-        private RunEvents _news;
         // The vegetables of this map, as places in the run content's list.
         private readonly int[] _growsHere;
         // What each vegetable splits into, or -1.
         private readonly int[] _halves;
         private float _spawnDebt;
         private int _nextToCheck;
+        // Whose turn it is to have vegetables turn up near her.
+        private int _spawnsNear;
+        private int _bossIsAfter;
 
+        /// <param name="assists">The help for the bunny on this phone.</param>
         /// <param name="open">What may be offered. The whole free game, when nothing is given.</param>
         /// <param name="map">Where to play. The map that everybody has, when nothing is given.</param>
-        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None, ItemSet? open = null, MapData map = null)
+        /// <param name="players">How many bunnies there are.</param>
+        /// <param name="me">Which of them is played on this phone.</param>
+        public Run(RunContent content, ulong seed, float length, Assists assists = Assists.None, ItemSet? open = null, MapData map = null, int players = 1, int me = 0)
         {
             _content = content;
-            _assists = assists;
             Tunnels = content.Tuning.Tunnels;
             Open = open ?? Burrow.FreeItems(content);
             MapKind = map != null ? map : content.Map;
@@ -188,17 +154,23 @@ namespace RadishRampage
             _seed = seed;
             Length = length;
             _spawns = new SeededRandom(seed, SpawnStream);
-            _radish = RabbitMotor.Spawn(_ground, Map.Start);
 
             var kinds = new EnemyStats[content.Enemies.Length];
             for (int i = 0; i < kinds.Length; i++) kinds[i] = content.Enemies[i].Stats;
-            _swarm = new Swarm(_ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies);
+            _swarm = new Swarm(_ground, SwarmTuning.Default, kinds, Difficulty.MostEnemies, players);
             _swarm.Aim(Map.Start);
-            _rack = new WeaponRack(new SeededRandom(seed, StrikeStream));
-            _recipes = Array.ConvertAll(content.Recipes, recipe => (Array.IndexOf(content.Weapons, recipe.From), Array.IndexOf(content.Charms, recipe.With)));
-            Loadout.Take(ItemKind.Weapon, 0);
-            Hearts = MaxHearts;
+            _bossDamage = new float[Swarm.Sources * players];
+            Recipes = Array.ConvertAll(content.Recipes, recipe => (Array.IndexOf(content.Weapons, recipe.From), Array.IndexOf(content.Charms, recipe.With)));
+            _players = new RunPlayer[players];
+            _mouths = new Mouth[players];
+            for (int i = 0; i < players; i++) _players[i] = new RunPlayer(this, content, i, i == me ? assists : Assists.None, StartOf(i));
+            Me = _players[me];
         }
+
+        /// <summary>Everybody in the garden.</summary>
+        public IReadOnlyList<RunPlayer> Players => _players;
+        /// <summary>The bunny who is played on this phone. Whatever else here is about one bunny is about her.</summary>
+        public RunPlayer Me { get; }
 
         public ulong Seed => _seed;
         /// <summary>What may be offered in this run.</summary>
@@ -208,20 +180,6 @@ namespace RadishRampage
         public float Length { get; }
         public float Clock { get; private set; }
         public RunPhase Phase { get; private set; } = RunPhase.Playing;
-        public Loadout Loadout { get; private set; } = new Loadout();
-        public Offer[] Offers { get; private set; } = Array.Empty<Offer>();
-        public int Hearts { get; private set; }
-        public int MaxHearts => _content.Tuning.Hearts + (int)math.round(CharmTotal(CharmStat.Hearts)) + (Has(Assists.ExtraHearts) ? _content.Tuning.AssistHearts : 0);
-        /// <summary>The help that is switched on. New hearts start empty, so switching is not a way to heal.</summary>
-        public Assists Assists
-        {
-            get => _assists;
-            set
-            {
-                _assists = value;
-                Hearts = math.min(Hearts, MaxHearts);
-            }
-        }
         public int Defeats { get; private set; }
         /// <summary>Who is behind the gate. The seed decides.</summary>
         public BossData BossKind { get; private set; }
@@ -236,155 +194,65 @@ namespace RadishRampage
         /// <summary>Where the boss gate stands until it is opened.</summary>
         public float2 Gate => Map.Gate;
         public bool GateOpen => Boss != null;
-        public RunEvents Events { get; private set; }
-
-        public ref readonly RabbitState Radish => ref _radish;
-
-        /// <summary>Returns Radish's own moves since the last call, for her body to act out.</summary>
-        public RabbitEvents TakeRadishEvents()
-        {
-            RabbitEvents events = _radish.Events;
-            _radish.Events = RabbitEvents.None;
-            return events;
-        }
+        /// <summary>What happened to everybody, and to the bunny on this phone.</summary>
+        public RunEvents Events => _events | Me.Events;
 
         /// <summary>What the family has turned up or down. A change counts at once.</summary>
         public Dials Dials { get; set; } = new Dials();
-
-        /// <summary>What the bunny who is playing is best at. It never touches the map or the cards.</summary>
-        public BunnyAbility Ability { get; set; }
-
-        /// <summary>The numbers for the bunny who is playing.</summary>
-        public RunTuning Tuning => Ability.On(_content.Tuning);
-
-        /// <summary>True while somebody has slowed down to look at the bunny.</summary>
-        public bool IsGazedAt
-        {
-            get
-            {
-                if (GazeWithin <= 0f) return false;
-                for (int i = 0; i < _swarm.Count; i++)
-                    if (math.distancesq(_swarm.Positions[i], _radish.Position.xz) < GazeWithin * GazeWithin) return true;
-                return false;
-            }
-        }
-
-        // Nobody can see a bunny in a tunnel.
-        private float GazeWithin => IsUnder || Ability.GazeSlows <= 0f ? 0f : Ability.GazeWithin;
-
-        public RabbitTuning RabbitTuning
-        {
-            get
-            {
-                RabbitTuning tuning = _content.Rabbit;
-                tuning.WalkSpeed *= Dials.Share(Dial.RadishSpeed) * (1f - _slowed);
-                tuning.BinkySpeed *= (1f + Ability.HigherBinky) * (1f + CharmTotal(CharmStat.Binky)) * math.sqrt(Dials.Share(Dial.BinkyHeight));
-                float soap = 1f + CharmTotal(CharmStat.Slide);
-                tuning.SlideGravity *= soap;
-                tuning.MaxSlideSpeed *= soap;
-                tuning.SlideFriction /= soap;
-                return tuning;
-            }
-        }
+        /// <summary>As the content says, until a player asks for something else. A change counts at once.</summary>
+        public TunnelRules Tunnels { get; set; }
 
         public Experience Experience => _experience;
         public Swarm Swarm => _swarm;
-        public IReadOnlyList<Projectile> Projectiles => _rack.Projectiles;
-        /// <summary>Where thrown things popped in the last step.</summary>
-        public IReadOnlyList<float2> Pops => _rack.Pops;
         public IReadOnlyList<Crumb> Crumbs => _crumbs.Crumbs;
         public IReadOnlyList<Splat> Splats => _splats;
-        public float ThumpCharge => _thumpCharge;
-        public bool IsSafe => _safe > 0f;
-        /// <summary>True in a tunnel, where nothing can reach Radish and she can reach nothing.</summary>
-        public bool IsUnder { get; private set; }
-        /// <summary>0 above ground, 1 in a tunnel, and in between while she digs in.</summary>
-        public float DigDepth => IsUnder ? 1f : _digging / _content.Tuning.DigInSeconds;
-        /// <summary>Where the last tunnel starts. Everyone looks for her here until she comes up.</summary>
-        public float2 Hole { get; private set; }
-        /// <summary>The way the last tunnel went, from the hole on.</summary>
-        public IReadOnlyList<float2> Tunnel => _tunnel;
-        /// <summary>As the content says, until a player asks for something else. A change counts at once.</summary>
-        public TunnelRules Tunnels { get; set; }
-        public int TunnelsDug { get; private set; }
-        public int TunnelsLeft => Tunnels.MostInARun < 0 ? int.MaxValue : math.max(0, Tunnels.MostInARun - TunnelsDug);
-        /// <summary>True when there is ground to dig here. The charge is another matter.</summary>
-        public bool CanDig => _radish.Grounded && TunnelsLeft > 0 && LongestDig > 0f;
-        /// <summary>
-        /// How far weapons still shove the crowd, from 1 down to 0. The vegetables dig their heels in when she stays in
-        /// one spot. Otherwise enough strong weapons keep all of them stunned, and she can stand there unhurt.
-        /// </summary>
-        public float ShoveLeft => Difficulty.PushLeft(Clock, Length) * (1f - math.saturate((_inOneSpot - _content.Tuning.HeelsDelay) / _content.Tuning.HeelsSeconds));
-        // The Stampede tramples the ground harder and harder, so tunnels get shorter until there are none.
-        private float LongestDig => _content.Tuning.DigSeconds * Tunnels.LengthPercent / 100f * Difficulty.PushLeft(Clock, Length);
-        public bool IsLoafing => _stillFor >= Tuning.LoafDelay;
-        public bool IsGrazing => _stillFor >= _content.Tuning.GrazeDelay && _safe <= 0f;
-        /// <summary>Where Radish's droppings lie, oldest first.</summary>
-        public IReadOnlyList<float2> Droppings => _droppings;
-        /// <summary>Where droppings burst in the last step.</summary>
-        public IReadOnlyList<float2> Bursts => _bursts;
-        public int DroppingsMade { get; private set; }
-        public float DroppingDamage => _swarm.DamageBySource[DroppingSource] + _bossDamage[DroppingSource];
         public bool IsStampede => Difficulty.IsStampede(Clock, Length);
 
         public bool IsChestOpen(int chest) => _chestsOpened[chest];
         /// <summary>How awake a shrine is, from 0 to 1. At 1 it is used up.</summary>
         public float ShrineCharge(int shrine) => _shrineCharge[shrine];
-        /// <summary>What the last chest held.</summary>
-        public Find LastFind { get; private set; }
-        /// <summary>True when the open cards came from a shrine and not a level.</summary>
-        public bool ShrineCards => _cardsToOpen.Count > 0 && _cardsToOpen.Peek() >= LevelUps.FirstShrine;
 
-        /// <summary>What a slot holds: a weapon, or the recipe that it has become part of.</summary>
-        public WeaponData Weapon(int slot)
-        {
-            int id = Loadout.Weapons[slot].Id;
-            for (int i = 0; i < _recipes.Length; i++)
-                if (_recipes[i].weapon == id && Loadout.Combines(id, _recipes[i].charm)) return _content.Recipes[i];
-            return _content.Weapons[id];
-        }
-
-        /// <summary>What taking this would make, or null.</summary>
-        public RecipeData RecipeFrom(in Offer offer)
-        {
-            if (offer.Treat != Treat.None) return null;
-            for (int i = 0; i < _recipes.Length; i++)
-            {
-                (int weapon, int charm) = _recipes[i];
-                bool finishes = offer.Kind == ItemKind.Weapon
-                    ? offer.Id == weapon && offer.NextLevel == Loadout.MaxLevel && Loadout.LevelOf(ItemKind.Charm, charm) > 0
-                    : offer.Id == charm && offer.NextLevel == 1 && Loadout.LevelOf(ItemKind.Weapon, weapon) == Loadout.MaxLevel;
-                if (finishes) return _content.Recipes[i];
-            }
-            return null;
-        }
-
-        /// <summary>The last recipe that was made.</summary>
-        public RecipeData LastRecipe { get; private set; }
-
-        /// <summary>A held weapon's numbers, at its level and with every charm counted.</summary>
-        public WeaponStats WeaponStats(int slot)
-        {
-            WeaponStats stats = Weapon(slot).AtLevel(Loadout.Weapons[slot].Level);
-            float size = 1f + CharmTotal(CharmStat.Size);
-            stats.Radius *= size;
-            stats.Widening *= size;
-            stats.Blast *= size;
-            stats.Damage *= Dials.Share(Dial.WeaponDamage);
-            return stats;
-        }
-
-        /// <summary>True when a weapon threw, dropped or planted something in the last step.</summary>
-        public bool HasFired(int weaponSlot) => (_rack.Fired & 1 << weaponSlot) != 0;
-
-        /// <summary>How many more of everything goes out at once. It need not be a whole number.</summary>
-        internal float ExtraThrown => CharmTotal(CharmStat.Extra);
-
-        /// <summary>Total damage dealt by a weapon slot.</summary>
-        public float DamageBy(int weaponSlot) => _swarm.DamageBySource[weaponSlot] + _bossDamage[weaponSlot];
-
-        /// <summary>The part of <see cref="DamageBy"/> that the boss took.</summary>
-        public float BossDamageBy(int weaponSlot) => _bossDamage[weaponSlot];
+        // The bunny on this phone.
+        public Loadout Loadout => Me.Loadout;
+        public Offer[] Offers => Me.Offers;
+        public int Hearts => Me.Hearts;
+        public int MaxHearts => Me.MaxHearts;
+        public Assists Assists { get => Me.Assists; set => Me.Assists = value; }
+        public BunnyAbility Ability { get => Me.Ability; set => Me.Ability = value; }
+        public RunTuning Tuning => Me.Tuning;
+        public RabbitTuning RabbitTuning => Me.RabbitTuning;
+        public ref readonly RabbitState Radish => ref Me.Radish;
+        public RabbitEvents TakeRadishEvents() => Me.TakeRadishEvents();
+        public bool IsGazedAt => Me.IsGazedAt;
+        public IReadOnlyList<Projectile> Projectiles => Me.Projectiles;
+        public IReadOnlyList<float2> Pops => Me.Pops;
+        public float ThumpCharge => Me.ThumpCharge;
+        public bool IsSafe => Me.IsSafe;
+        public bool IsSlowed => Me.IsSlowed;
+        public bool IsUnder => Me.IsUnder;
+        public float DigDepth => Me.DigDepth;
+        public float2 Hole => Me.Hole;
+        public IReadOnlyList<float2> Tunnel => Me.Tunnel;
+        public int TunnelsDug => Me.TunnelsDug;
+        public int TunnelsLeft => Me.TunnelsLeft;
+        public bool CanDig => Me.CanDig;
+        public float ShoveLeft => Me.ShoveLeft;
+        public bool IsLoafing => Me.IsLoafing;
+        public bool IsGrazing => Me.IsGrazing;
+        public IReadOnlyList<float2> Droppings => Me.Droppings;
+        public IReadOnlyList<float2> Bursts => Me.Bursts;
+        public int DroppingsMade => Me.DroppingsMade;
+        public float DroppingDamage => Me.DroppingDamage;
+        public Find LastFind => Me.LastFind;
+        public bool ShrineCards => Me.ShrineCards;
+        public WeaponData Weapon(int slot) => Me.Weapon(slot);
+        public WeaponStats WeaponStats(int slot) => Me.WeaponStats(slot);
+        public RecipeData RecipeFrom(in Offer offer) => Me.RecipeFrom(offer);
+        public RecipeData LastRecipe => Me.LastRecipe;
+        public bool HasFired(int weaponSlot) => Me.HasFired(weaponSlot);
+        public float DamageBy(int weaponSlot) => Me.DamageBy(weaponSlot);
+        public float BossDamageBy(int weaponSlot) => Me.BossDamageBy(weaponSlot);
+        public int ChestLuck => Me.ChestLuck;
 
         public void Step(in RunInput input, float dt)
         {
@@ -392,33 +260,33 @@ namespace RadishRampage
             Finish();
         }
 
+        /// <summary>Starts a step, with what the player of this phone wants. Friends ask for themselves: see <see cref="RunPlayer.Ask"/>.</summary>
         public void Begin(in RunInput input, float dt)
         {
+            if (IsCopy)
+            {
+                BeginCopy(input, dt);
+                return;
+            }
             if (Phase != RunPhase.Playing) return;
+            Me.Ask(input, dt);
             _running = true;
             _dt = dt;
-            Events = _news;
-            _news = RunEvents.None;
+            _events = RunEvents.None;
+            foreach (RunPlayer player in _players) player.StartStep();
             _splats.Clear();
-            _bursts.Clear();
             _swarm.Hits.Clear();
 
             bool wasStampede = IsStampede;
             Clock += dt;
-            if (IsStampede && !wasStampede) Events |= RunEvents.Stampede;
+            if (IsStampede && !wasStampede) _events |= RunEvents.Stampede;
 
-            Dig(input.Dig, dt);
-            MoveRadish(input, dt);
-            Thump(input.Thump, dt);
-            StayPut(dt);
-            Loaf(input, dt);
-            Graze(dt);
-            BurstDroppings();
-            if (_shove) Shove();
-            BowlOver();
-            _rack.Step(this, 1f + CharmTotal(CharmStat.FireRate), dt);
+            foreach (RunPlayer player in _players) player.Move();
+            foreach (RunPlayer player in _players)
+                if (!player.HasLeft) player.CarryOn(dt);
 
-            _step = _swarm.Schedule(_ground, LastSeen, RadishAir, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace, Map.NearestReachable(LastSeen.xz), GazeWithin, Ability.GazeSlows);
+            foreach (RunPlayer player in _players) _swarm.Watch(player.Index, player.Prey);
+            _step = _swarm.Schedule(_ground, Difficulty.SpeedScale(Clock, Length) * Dials.Share(Dial.VegetableSpeed), dt * EnemyPace);
             JobHandle.ScheduleBatchedJobs();
         }
 
@@ -426,13 +294,19 @@ namespace RadishRampage
         {
             if (!_running) return;
             _running = false;
+            if (IsCopy)
+            {
+                FinishCopy();
+                return;
+            }
             _step.Complete();
-            _safe -= _dt;
+            foreach (RunPlayer player in _players) player.Calm(_dt);
 
             StepBoss();
-            _rack.CountHits(this);
-            if (_swarm.TouchesRadish) Hurt();
-            if (_swarm.Clanged) Events |= RunEvents.Clang;
+            foreach (RunPlayer player in _players) player.CountHits();
+            foreach (RunPlayer player in _players)
+                if (_swarm.Touches(player.Index)) player.Hurt();
+            if (_swarm.Clanged) _events |= RunEvents.Clang;
             StepPatches();
             CollectDefeats();
             Eat();
@@ -441,39 +315,25 @@ namespace RadishRampage
             OpenGate();
             Spawn();
             Recycle();
+            HelpUp();
 
             // The worst news wins: a flop on the same frame as a level-up is still a flop.
-            if (Hearts <= 0) Snooze();
-            if (Hearts <= 0) End();
-            else if ((Events & RunEvents.BossBeaten) != 0) Phase = RunPhase.Won;
-            else if (_cardsToOpen.Count > 0) OpenCards();
+            foreach (RunPlayer player in _players) player.FlopIfSpent();
+            if (!AnyoneUp) End();
+            else if ((_events & RunEvents.BossBeaten) != 0) Phase = RunPhase.Won;
+            else OpenCards();
         }
 
         /// <summary>Takes one of the three cards, then opens the next level's cards or carries on.</summary>
-        public void Choose(int card)
+        public void Choose(int card) => Choose(Me, card);
+
+        /// <summary>The run carries on once everybody has picked.</summary>
+        public void Choose(RunPlayer player, int card)
         {
-            if (Phase != RunPhase.Choosing) throw new InvalidOperationException("No cards are open");
-
-            Offer offer = Offers[card];
-            if (offer.Treat != Treat.None) Enjoy(offer.Treat);
-            else Take(offer);
-
-            _cardsToOpen.Dequeue();
-            if (_cardsToOpen.Count > 0) OpenCards();
-            else Phase = RunPhase.Playing;
-        }
-
-        private void Take(in Offer offer)
-        {
-            int before = MaxHearts;
-            RecipeData made = RecipeFrom(offer);
-            if (made != null)
-            {
-                LastRecipe = made;
-                _news |= RunEvents.Combined;
-            }
-            Loadout.Take(offer.Kind, offer.Id);
-            Heal(MaxHearts - before);
+            if (!player.IsChoosing) throw new InvalidOperationException("No cards are open");
+            player.Choose(card);
+            // On a copy, only the host knows whether everybody else has picked.
+            if (!IsCopy) CarryOnIfAllChose();
         }
 
         /// <summary>After the boss: carry on towards the Stampede.</summary>
@@ -483,6 +343,14 @@ namespace RadishRampage
         }
 
         public void GoHome() => End();
+
+        /// <summary>A friend stops playing. The others carry on without her.</summary>
+        public void Leave(RunPlayer player)
+        {
+            player.Leave();
+            if (Phase == RunPhase.Choosing) CarryOnIfAllChose();
+            if (Phase != RunPhase.Over && !AnyoneUp) End();
+        }
 
         public void Dispose()
         {
@@ -494,20 +362,69 @@ namespace RadishRampage
         private void End()
         {
             Phase = RunPhase.Over;
-            _radish.Velocity = float3.zero;
+            foreach (RunPlayer player in _players) player.StandStill();
         }
+
+        private bool AnyoneUp => Array.Exists(_players, player => player.IsUp);
+
+        /// <summary>How many bunnies the garden has to be big enough for.</summary>
+        private int HowMany
+        {
+            get
+            {
+                int here = 0;
+                foreach (RunPlayer player in _players)
+                    if (!player.HasLeft) here++;
+                return math.max(1, here);
+            }
+        }
+
+        /// <summary>The bunny on her feet who is nearest to a place, or the nearest at all if nobody is.</summary>
+        private RunPlayer NearestTo(float2 place)
+        {
+            RunPlayer nearest = _players[0];
+            float best = float.MaxValue;
+            foreach (RunPlayer player in _players)
+            {
+                float distance = math.distancesq(player.Place, place) + (player.IsUp ? 0f : 1e6f);
+                if (distance >= best) continue;
+                best = distance;
+                nearest = player;
+            }
+            return nearest;
+        }
+
+        /// <summary>The first bunny on her feet who is this near to a place, or null.</summary>
+        private RunPlayer WhoIsAt(float2 place, float reach)
+        {
+            foreach (RunPlayer player in _players)
+                if (player.IsUp && math.distance(player.Place, place) <= reach) return player;
+            return null;
+        }
+
+        private float2 StartOf(int player)
+        {
+            if (player == 0) return Map.Start;
+            math.sincos(player * math.PI2 / (MostPlayers - 1), out float s, out float c);
+            return Map.NearestReachable(Map.Start + new float2(c, s) * StartRing);
+        }
+
+        /// <summary>Which weapon goes with which charm, as places in the run content's lists.</summary>
+        internal (int weapon, int charm)[] Recipes { get; }
 
         internal int NextSerial() => ++_serial;
 
-        internal int AddHit(HitCircle hit)
+        internal int AddHit(in HitCircle hit)
         {
-            hit.FromWeapon = hit.Source < Loadout.SlotsPerKind;
-            if (hit.FromWeapon) hit.Push *= ShoveLeft;
+            // Only the host's hits hurt.
+            if (IsCopy) return -1;
             _swarm.Hits.Add(hit);
             return _swarm.Hits.Length - 1;
         }
 
-        internal int HitsBy(int hitIndex) => _swarm.HitCounts[hitIndex];
+        internal float DamageFrom(int source) => _swarm.DamageBySource[source] + _bossDamage[source];
+
+        internal float BossDamageFrom(int source) => _bossDamage[source];
 
         /// <summary>The nearest enemy or boss within range.</summary>
         internal bool TryFindTarget(float2 from, float range, out float2 target)
@@ -531,8 +448,8 @@ namespace RadishRampage
             return true;
         }
 
-        /// <summary>Any enemy within range of Radish, or the boss. He is as likely as each of the others.</summary>
-        internal bool TryPickTarget(float range, ref SeededRandom random, out float2 target)
+        /// <summary>Any enemy within range of a place, or the boss. He is as likely as each of the others.</summary>
+        internal bool TryPickTarget(float2 from, float range, ref SeededRandom random, out float2 target)
         {
             target = default;
             int count = _swarm.Count + (BossIsUp ? 1 : 0);
@@ -542,7 +459,7 @@ namespace RadishRampage
             {
                 int index = (first + i) % count;
                 target = index < _swarm.Count ? _swarm.Positions[index] : Boss.Position;
-                if (math.distancesq(target, _radish.Position.xz) < range * range) return true;
+                if (math.distancesq(target, from) < range * range) return true;
             }
             return false;
         }
@@ -550,264 +467,14 @@ namespace RadishRampage
         /// <summary>There to be aimed at.</summary>
         private bool BossIsUp => Boss != null && Boss.Mood != BossMood.Defeated && !Boss.IsUnder;
 
-        /// <summary>Percentage points added to the chance of finding something to keep in a crate.</summary>
-        public int ChestLuck => (int)math.round(CharmTotal(CharmStat.ChestLuck));
+        /// <summary>Slower for everybody when anybody has asked for it.</summary>
+        internal float EnemyPace => Array.Exists(_players, player => !player.HasLeft && player.Has(Assists.SlowerEnemies)) ? _content.Tuning.AssistEnemyPace : 1f;
 
-        private bool Has(Assists assist) => (_assists & assist) != 0;
-
-        private float EnemyPace => Has(Assists.SlowerEnemies) ? _content.Tuning.AssistEnemyPace : 1f;
-
-        private float RadishAir => _radish.Grounded ? 0f : _radish.Position.y - _ground.Height(_radish.Position.xz);
-
-        private float CharmTotal(CharmStat stat)
-        {
-            float total = 0f;
-            foreach (HeldItem held in Loadout.Charms)
-                if (_content.Charms[held.Id].Stat == stat) total += _content.Charms[held.Id].AmountPerLevel * held.Level;
-            return total;
-        }
-
-        /// <summary>Where everyone thinks Radish is.</summary>
-        private float3 LastSeen => IsUnder ? new float3(Hole.x, _ground.Height(Hole), Hole.y) : _radish.Position;
-
-        /// <summary>In at one place and up at another, for the price of a Thump.</summary>
-        private void Dig(bool wanted, float dt)
-        {
-            if (IsUnder)
-            {
-                if (math.distance(_tunnel[^1], _radish.Position.xz) >= TunnelStep) _tunnel.Add(_radish.Position.xz);
-                _digging += dt;
-                if (!wanted || _digging >= LongestDig) PopUp();
-                return;
-            }
-            CaveIn(dt);
-            _dugAlready &= wanted;
-            if (!wanted || _dugAlready || !CanDig || _thumpCharge < 1f)
-            {
-                _digging = 0f;
-                return;
-            }
-
-            _digging += dt;
-            if (_digging < _content.Tuning.DigInSeconds) return;
-            IsUnder = true;
-            _digging = 0f;
-            _thumpCharge = 0f;
-            Hole = _radish.Position.xz;
-            TunnelsDug++;
-            _tunnel.Clear();
-            _tunnel.Add(Hole);
-            _caveInLeft = 0f;
-            Events |= RunEvents.Dug;
-        }
-
-        /// <summary>Out like a cork, and whoever is standing there goes flying.</summary>
-        private void PopUp()
-        {
-            IsUnder = false;
-            _digging = 0f;
-            _dugAlready = true;
-            if (Tunnels.After == TunnelEnd.CavesIn) _caveInLeft = CaveInDelay;
-            _shove = true;
-            RabbitMotor.Hop(ref _radish, RabbitTuning);
-            Events |= RunEvents.PoppedUp;
-        }
-
-        /// <summary>Down goes the roof, and whoever came to look down the hole is stuck in the earth for a moment.</summary>
-        private void CaveIn(float dt)
-        {
-            if (_caveInLeft <= 0f || (_caveInLeft -= dt) > 0f) return;
-            Events |= RunEvents.CavedIn;
-            int serial = NextSerial();
-            for (int i = 0; i < _tunnel.Count; i += 2)
-                AddHit(new HitCircle { Centre = _tunnel[i], Radius = CaveInReach, Stun = CaveInStun, Source = ShoveSource, Serial = serial });
-        }
-
-        private void MoveRadish(in RunInput input, float dt)
-        {
-            var motorInput = new RabbitInput { Move = input.Move, ButtonHeld = input.ButtonHeld };
-            RabbitTuning tuning = RabbitTuning;
-            if (IsUnder)
-            {
-                // Straight on when nobody steers, so holding the paw is enough to get away.
-                motorInput = new RabbitInput { Move = math.normalizesafe(input.Move, _facing) };
-                tuning.WalkSpeed = _content.Tuning.DigSpeed;
-            }
-            else if (_digging > 0f) motorInput.Move = float2.zero;
-            RabbitEvents before = _radish.Events & (RabbitEvents.Twist | RabbitEvents.Binky);
-            _radish.Events &= ~before;
-
-            if (Has(Assists.AutoJump) && !IsUnder && Boss != null && Boss.RingArrivesWithin(HopSeconds, _radish.Position.xz, _radish.Velocity.xz, EnemyPace)) RabbitMotor.Hop(ref _radish, tuning);
-
-            // At once, not little by little: otherwise she would be through a cloud before it had slowed her. A slide carries on.
-            float speed = math.length(_radish.Velocity.xz);
-            if (IsSlowed && _radish.Grounded && !_radish.Sliding && speed > tuning.WalkSpeed) _radish.Velocity.xz *= tuning.WalkSpeed / speed;
-
-            int steps = math.max(1, (int)math.ceil(dt / LongestMotorStep - 0.01f));
-            for (int i = 0; i < steps; i++) RabbitMotor.Step(ref _radish, motorInput, tuning, _ground, dt / steps);
-            if (IsUnder) RabbitMotor.StayDown(ref _radish, _ground);
-            if (_radish.Grounded && Map.TryFindWayOff(_radish.Position, out float2 off))
-            {
-                if (IsUnder) PopUp();
-                RabbitMotor.Tumble(ref _radish, off - _radish.Position.xz);
-            }
-
-            if ((_radish.Events & RabbitEvents.Twist) != 0)
-            {
-                Events |= RunEvents.Twist;
-                RunTuning rules = Tuning;
-                AddHit(new HitCircle
-                {
-                    Centre = _radish.Position.xz, Radius = rules.TwistRadius, Damage = rules.TwistDamage, Push = rules.TwistPush,
-                    Stun = 0.6f, Source = TwistSource, Serial = NextSerial()
-                });
-            }
-            if ((_radish.Events & RabbitEvents.Binky) != 0) Events |= RunEvents.Binky;
-            _radish.Events |= before;
-        }
-
-        private void Thump(bool pressed, float dt)
-        {
-            if (pressed && _thumpCharge >= 1f && !_thumpFalling)
-            {
-                _thumpFalling = true;
-                RabbitMotor.Dive(ref _radish);
-            }
-            if (!_thumpFalling || !_radish.Grounded) return;
-
-            _thumpFalling = false;
-            _thumpCharge = 0f;
-            Events |= RunEvents.Thump;
-            RunTuning rules = Tuning;
-            AddHit(new HitCircle
-            {
-                Centre = _radish.Position.xz, Radius = rules.ThumpRadius, Damage = rules.ThumpDamage * Difficulty.HealthScale(Clock, Length) * 0.5f,
-                Push = 7f, Stun = rules.ThumpStun, Source = ThumpSource, Serial = NextSerial()
-            });
-        }
-
-        private void StayPut(float dt)
-        {
-            _inOneSpot += dt;
-            if (math.distance(_radish.Position.xz, _spot) <= SpotRadius) return;
-            _spot = _radish.Position.xz;
-            _inOneSpot = 0f;
-        }
-
-        private void Loaf(in RunInput input, float dt)
-        {
-            bool still = DigDepth <= 0f && _radish.Grounded && !_radish.Sliding && math.lengthsq(input.Move) < 1e-4f && math.lengthsq(_radish.Velocity.xz) < 0.05f;
-            _stillFor = still ? _stillFor + dt : 0f;
-            if (!IsLoafing || Hearts >= MaxHearts)
-            {
-                _loafed = 0f;
-                return;
-            }
-
-            _loafed += dt;
-            if (_loafed < Tuning.LoafSecondsPerHeart) return;
-            _loafed = 0f;
-            Heal(1);
-        }
-
-        /// <summary>Standing still, she chews some grass. What goes in must come out.</summary>
-        private void Graze(float dt)
-        {
-            if (math.lengthsq(_radish.Velocity.xz) > 0.1f) _facing = math.normalize(_radish.Velocity.xz);
-            if (!IsGrazing)
-            {
-                _grazed = 0f;
-                return;
-            }
-
-            RunTuning rules = _content.Tuning;
-            _grazed += dt;
-            if (_grazed < rules.GrazeSeconds) return;
-            _grazed = 0f;
-
-            // Fanned out behind her, so a long graze leaves a scattering and not a single pile.
-            float angle = math.radians((DroppingsMade % 5 - 2) * 35f);
-            float distance = 0.9f + DroppingsMade % 3 * 0.75f;
-            math.sincos(angle, out float s, out float c);
-            float2 behind = -new float2(_facing.x * c - _facing.y * s, _facing.x * s + _facing.y * c);
-            if (_droppings.Count >= rules.MostDroppings) _droppings.RemoveAt(0);
-            _droppings.Add(_radish.Position.xz + behind * distance);
-            DroppingsMade++;
-            Events |= RunEvents.Plop;
-        }
-
-        private void BurstDroppings()
-        {
-            RunTuning rules = _content.Tuning;
-            for (int i = _droppings.Count - 1; i >= 0; i--)
-            {
-                float2 place = _droppings[i];
-                if (!IsTroddenIn(place)) continue;
-                _droppings.RemoveAt(i);
-                _bursts.Add(place);
-                Events |= RunEvents.DroppingBurst;
-                AddHit(new HitCircle
-                {
-                    Centre = place, Radius = rules.DroppingBlast, Damage = rules.DroppingDamage * math.sqrt(Difficulty.HealthScale(Clock, Length)),
-                    Push = rules.DroppingPush, Stun = 0.4f, Source = DroppingSource, Serial = NextSerial()
-                });
-            }
-        }
-
-        private bool IsTroddenIn(float2 place)
+        internal bool IsTroddenIn(float2 place, float touch)
         {
             for (int i = 0; i < _swarm.Count; i++)
-                if (math.distancesq(_swarm.Positions[i], place) < DroppingTouch * DroppingTouch) return true;
-            return BossIsUp && Boss.Air < 1f && math.distance(Boss.Position, place) < Boss.Radius + DroppingTouch;
-        }
-
-        private void Heal(int hearts)
-        {
-            if (hearts <= 0 || Hearts >= MaxHearts) return;
-            Hearts = math.min(MaxHearts, Hearts + hearts);
-            Events |= RunEvents.Healed;
-        }
-
-        private void Hurt()
-        {
-            if (_safe > 0f || IsUnder) return;
-            Hearts = math.max(0, Hearts - Difficulty.HeartsPerHit(Clock, Length));
-            _safe = _content.Tuning.SafeSeconds;
-            _stillFor = 0f;
-            _shove = true;
-            Events |= RunEvents.Hurt;
-        }
-
-        /// <summary>Clears a little room after a hit, so one mistake does not become five.</summary>
-        private void Shove()
-        {
-            _shove = false;
-            AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = ShoveReach, Push = 13f, Stun = 0.5f, Source = ShoveSource, Serial = NextSerial() });
-        }
-
-        /// <summary>With enough soap, sliding into the vegetables knocks them over like skittles.</summary>
-        private void BowlOver()
-        {
-            if (!_radish.Sliding || CharmTotal(CharmStat.Slide) <= 0f)
-            {
-                _slideSerial = 0;
-                return;
-            }
-            // One serial for the whole slide, so nobody is knocked over twice.
-            if (_slideSerial == 0) _slideSerial = NextSerial();
-            AddHit(new HitCircle { Centre = _radish.Position.xz, Radius = SlideReach, Push = SlidePush, Stun = 1f, Source = ShoveSource, Serial = _slideSerial });
-        }
-
-        /// <summary>Five more minutes. It only works once.</summary>
-        private void Snooze()
-        {
-            float hearts = CharmTotal(CharmStat.Snooze);
-            if (_snoozed || hearts <= 0f) return;
-            _snoozed = true;
-            Hearts = math.min(MaxHearts, 1 + (int)math.round(hearts));
-            _safe = _content.Tuning.SafeSeconds * 2f;
-            _shove = true;
-            Events |= RunEvents.Snooze;
+                if (math.distancesq(_swarm.Positions[i], place) < touch * touch) return true;
+            return BossIsUp && Boss.Air < 1f && math.distance(Boss.Position, place) < Boss.Radius + touch;
         }
 
         private void StepBoss()
@@ -817,7 +484,7 @@ namespace RadishRampage
             if (Boss.Mood == BossMood.Defeated)
             {
                 BossBeaten = true;
-                Events |= RunEvents.BossBeaten;
+                _events |= RunEvents.BossBeaten;
                 // Only vegetables turn into salad. Anyone else has had enough, and lies down.
                 if (BossKind.Nap == null)
                 {
@@ -825,26 +492,35 @@ namespace RadishRampage
                     _splats.Add(new Splat { Position = Boss.Position, Kind = BossSplat });
                 }
                 ScatterCrumbs(Boss.Position, 10, BossKind.Stats.Crumbs / 10);
-                _crumbs.PullAll();
+                _crumbs.PullAll(Mouths());
                 return;
             }
+
+            // It makes up its mind between moves, and then sticks to it.
+            if (Boss.Mood == BossMood.Stalk || !_players[_bossIsAfter].IsUp) _bossIsAfter = NearestTo(Boss.Position).Index;
+            RunPlayer after = _players[_bossIsAfter];
             // Everybody else looks for her at the hole, but somebody who digs can hear where she really is.
             bool dug = Boss.IsUnder;
-            if (!Boss.Step(_ground, dug ? _radish.Position.xz : LastSeen.xz, RadishAir, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace)) return;
-            // Coming up under her tunnel sends her up too.
-            if (dug && IsUnder) PopUp();
-            Hurt();
+            Boss.GoAfter(_ground, dug ? after.Place : after.LastSeen.xz, Difficulty.SpeedScale(Clock, Length), _dt * EnemyPace);
+            foreach (RunPlayer player in _players)
+            {
+                if (!player.IsUp || !Boss.Hurts(player.Index, dug ? player.Place : player.LastSeen.xz, player.Air)) continue;
+                // Coming up under her tunnel sends her up too.
+                if (dug && player.IsUnder) player.PopUp();
+                player.Hurt();
+            }
         }
 
         private void CollectDefeats()
         {
-            // What a Thump splats must not charge the next one, or in a big enough crowd she could Thump for ever.
-            // Nor does anything splatted while she is under, or she could stay there.
-            float charge = (Events & RunEvents.Thump) != 0 || IsUnder ? 0f : 1f / Tuning.ThumpDefeats;
             foreach (Defeat defeat in _swarm.Defeated)
             {
                 Defeats++;
-                _thumpCharge = math.min(1f, _thumpCharge + charge);
+                RunPlayer by = _players[defeat.Source / Swarm.Sources];
+                by.Defeats++;
+                // What a Thump splats must not charge the next one, or in a big enough crowd she could Thump for ever.
+                // Nor does anything splatted while she is under, or she could stay there.
+                if ((by.Events & RunEvents.Thump) == 0 && !by.IsUnder) by.Charge(1f / by.Tuning.ThumpDefeats);
                 _splats.Add(new Splat { Position = defeat.Position, Kind = defeat.Kind });
                 _crumbs.Drop(_ground, defeat.Position, _content.Enemies[defeat.Kind].Stats.Crumbs);
                 if (_leaves[defeat.Kind].Radius > 0f && _leaves[defeat.Kind].Every <= 0f) Leave(defeat.Kind, defeat.Position, defeat.Position);
@@ -854,91 +530,81 @@ namespace RadishRampage
                 if (splat.Kind != BossSplat && _halves[splat.Kind] >= 0) Split(splat);
         }
 
-        /// <summary>The halves spring out to either side of Radish, too dizzy to hurt her for a moment.</summary>
+        /// <summary>The halves spring out to either side of the nearest bunny, too dizzy to hurt her for a moment.</summary>
         private void Split(in Splat splat)
         {
-            float2 away = math.normalizesafe(splat.Position - _radish.Position.xz, new float2(0f, 1f));
+            float2 away = math.normalizesafe(splat.Position - NearestTo(splat.Position).Place, new float2(0f, 1f));
             var aside = new float2(-away.y, away.x);
             for (int side = -1; side <= 1; side += 2)
                 if (_swarm.Count < Difficulty.MostEnemies)
                     _swarm.Add(_halves[splat.Kind], splat.Position, VegetableHealth, (aside * side + away * 0.4f) * SplitSpeed, SplitStun);
         }
 
+        private Mouth[] Mouths()
+        {
+            for (int i = 0; i < _mouths.Length; i++) _mouths[i] = _players[i].Mouth;
+            return _mouths;
+        }
+
         private void Eat()
         {
             // Part of a crumb is kept for the next one.
-            _spareCrumbs += _crumbs.Step(_radish.Position, _content.Tuning.PickUpRadius * (1f + CharmTotal(CharmStat.PickUp)), _dt) * Dials.Share(Dial.Crumbs);
+            _spareCrumbs += _crumbs.Step(Mouths(), _dt) * Dials.Share(Dial.Crumbs) * Difficulty.CrumbsFor(HowMany);
             int whole = (int)_spareCrumbs;
             _spareCrumbs -= whole;
             int levels = _experience.Add(whole);
             if (levels == 0) return;
-            for (int level = _experience.Level - levels + 1; level <= _experience.Level; level++) _cardsToOpen.Enqueue(level);
-            // Not for a Radish who has just flopped: that hit already landed.
-            if (Hearts > 0) Heal(levels * _content.Tuning.HeartsPerLevel);
+            foreach (RunPlayer player in _players)
+            {
+                for (int level = _experience.Level - levels + 1; level <= _experience.Level; level++) player.Earn(level);
+                // Not for a Radish who has just flopped: that hit already landed.
+                if (player.Hearts > 0) player.Heal(levels * _content.Tuning.HeartsPerLevel);
+            }
         }
 
         private void OpenCards()
         {
-            Offers = LevelUps.Roll(_seed, _cardsToOpen.Peek(), Loadout, Open, _recipes);
+            if (!Array.Exists(_players, player => player.HasCards)) return;
+            foreach (RunPlayer player in _players) player.OpenCards();
             Phase = RunPhase.Choosing;
         }
 
-        private void Enjoy(Treat treat)
+        private void CarryOnIfAllChose()
         {
-            switch (treat)
-            {
-                case Treat.Nibble:
-                    Heal(1);
-                    break;
-                case Treat.BigSneeze:
-                    _shove = true;
-                    break;
-                case Treat.FreshPaws:
-                    _thumpCharge = 1f;
-                    break;
-            }
+            if (!Array.Exists(_players, player => player.HasCards)) Phase = RunPhase.Playing;
         }
 
         private void OpenChests()
         {
             for (int i = 0; i < _chestsOpened.Length; i++)
             {
-                if (_chestsOpened[i] || math.distance(_radish.Position.xz, Map.Chests[i]) > ChestReach) continue;
+                if (_chestsOpened[i] || WhoIsAt(Map.Chests[i], ChestReach) == null) continue;
                 _chestsOpened[i] = true;
-                Events |= RunEvents.ChestOpened;
-                LastFind = Chests.Open(_seed, i, ChestLuck, Loadout, Open, _recipes);
-                switch (LastFind.Kind)
-                {
-                    case FindKind.Item:
-                        Take(LastFind.Offer);
-                        break;
-                    case FindKind.Crumbs:
-                        ScatterCrumbs(Map.Chests[i], 8, math.max(1, _experience.Needed / 10));
-                        break;
-                    case FindKind.Hearts:
-                        Heal(2);
-                        break;
-                }
+                _events |= RunEvents.ChestOpened;
+                bool crumbs = false;
+                foreach (RunPlayer player in _players)
+                    if (!player.HasLeft) crumbs |= player.LookIn(i);
+                if (crumbs) ScatterCrumbs(Map.Chests[i], 8, math.max(1, _experience.Needed / 10));
             }
         }
 
-        /// <summary>A shrine asks for a moment of standing still, then sends a crowd and gives a card.</summary>
+        /// <summary>A shrine asks for a moment of standing still, then sends a crowd and gives everybody a card.</summary>
         private void WakeShrines()
         {
             RunTuning rules = _content.Tuning;
             for (int i = 0; i < _shrineCharge.Length; i++)
             {
                 if (_shrineCharge[i] >= 1f) continue;
-                bool inside = math.distance(_radish.Position.xz, Map.Shrines[i]) <= rules.ShrineRadius;
-                _shrineCharge[i] = math.clamp(_shrineCharge[i] + (inside ? _dt : -_dt) / rules.ShrineSeconds, 0f, 1f);
+                RunPlayer inside = WhoIsAt(Map.Shrines[i], rules.ShrineRadius);
+                _shrineCharge[i] = math.clamp(_shrineCharge[i] + (inside != null ? _dt : -_dt) / rules.ShrineSeconds, 0f, 1f);
                 if (_shrineCharge[i] < 1f) continue;
 
-                Events |= RunEvents.ShrineWoke;
-                _cardsToOpen.Enqueue(LevelUps.FirstShrine + i);
+                _events |= RunEvents.ShrineWoke;
+                foreach (RunPlayer player in _players) player.Earn(LevelUps.FirstShrine + i);
                 for (int enemy = 0; enemy < ShrineCrowd && _swarm.Count < Difficulty.MostEnemies; enemy++)
                 {
                     math.sincos(enemy * math.PI2 / ShrineCrowd, out float s, out float c);
-                    float2 place = _radish.Position.xz + new float2(c, s) * ShrineCrowdDistance;
+                    float2 place = inside.Place + new float2(c, s) * ShrineCrowdDistance;
                     if (_swarm.CanStandAt(place)) _swarm.Add(PickKind(), place, ShrineCrowdHealth * VegetableHealth);
                 }
             }
@@ -955,17 +621,33 @@ namespace RadishRampage
 
         private void OpenGate()
         {
-            if (GateOpen || math.distance(_radish.Position.xz, Gate) > GateReach) return;
-            float2 place = Gate + math.normalizesafe(Gate - _radish.Position.xz, new float2(0f, 1f)) * 4f;
+            if (GateOpen) return;
+            RunPlayer opener = WhoIsAt(Gate, GateReach);
+            if (opener == null) return;
+            float2 place = Gate + math.normalizesafe(Gate - opener.Place, new float2(0f, 1f)) * 4f;
             // It grows with the clock, but not as fast as the crowd: waiting is still a fair choice.
-            float health = BossKind.Stats.Health * Dials.Share(Dial.BossHealth) * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length));
+            float health = BossKind.Stats.Health * Dials.Share(Dial.BossHealth) * math.sqrt(Difficulty.HealthScale(math.min(Clock, Length), Length)) * Difficulty.BossHealthFor(HowMany);
             Boss = new Boss(BossKind.Stats, place, health, health);
-            Events |= RunEvents.BossWoke;
+            _events |= RunEvents.BossWoke;
+        }
+
+        /// <summary>A friend who stands beside a bunny who has flopped soon has her on her feet again.</summary>
+        private void HelpUp()
+        {
+            foreach (RunPlayer player in _players)
+            {
+                if (!player.IsDown || player.HasLeft) continue;
+                RunPlayer friend = WhoIsAt(player.Place, HelpReach);
+                player.HelpUp((friend != null && !friend.IsUnder ? _dt : -_dt) / HelpSeconds);
+            }
         }
 
         private void Spawn()
         {
-            int wanted = math.min(Difficulty.MostEnemies, (int)(Difficulty.CrowdWanted(Clock, Length) * (1f + CharmTotal(CharmStat.Crowd)) * Dials.Share(Dial.HowMany)));
+            float more = 0f;
+            foreach (RunPlayer player in _players)
+                if (!player.HasLeft) more += player.CharmTotal(CharmStat.Crowd);
+            int wanted = math.min(Difficulty.MostEnemies, (int)(Difficulty.CrowdWanted(Clock, Length) * (1f + more) * Dials.Share(Dial.HowMany) * Difficulty.CrowdFor(HowMany)));
             _spawnDebt = math.min(_spawnDebt + wanted / 5f * _dt, 20f);
             while (_spawnDebt >= 1f && _swarm.Count < wanted)
             {
@@ -977,7 +659,7 @@ namespace RadishRampage
         /// <summary>By title, so that a copy of a vegetable with other numbers still counts as the same one.</summary>
         private int KindOf(EnemyData vegetable) => Array.FindIndex(_content.Enemies, enemy => enemy.Title == vegetable.Title);
 
-        private float VegetableHealth => Difficulty.HealthScale(Clock, Length) * Dials.Share(Dial.VegetableHealth);
+        private float VegetableHealth => Difficulty.HealthScale(Clock, Length) * Dials.Share(Dial.VegetableHealth) * Difficulty.HealthFor(HowMany);
 
         private int PickKind()
         {
@@ -996,26 +678,39 @@ namespace RadishRampage
             return _growsHere[0];
         }
 
+        /// <summary>Somewhere out of sight of everybody, near each bunny in turn.</summary>
         private bool TryFindSpawn(out float2 place)
         {
             float edge = _ground.HalfSize - 3f;
+            float2 near = NextToMeetSomebody().Place;
             for (int attempt = 0; attempt < 12; attempt++)
             {
                 math.sincos(_spawns.NextInt(3600) * math.PI2 / 3600f, out float s, out float c);
-                place = _radish.Position.xz + new float2(c, s) * (SpawnNear + _spawns.NextInt((int)(SpawnFar - SpawnNear)));
-                if (math.cmax(math.abs(place)) < edge && _swarm.CanStandAt(place)) return true;
+                place = near + new float2(c, s) * (SpawnNear + _spawns.NextInt((int)(SpawnFar - SpawnNear)));
+                if (math.cmax(math.abs(place)) < edge && _swarm.CanStandAt(place) && WhoIsAt(place, SpawnNear - 1f) == null) return true;
             }
             place = default;
             return false;
         }
 
-        /// <summary>Brings enemies that Radish has left far behind back to the edge of the action.</summary>
+        private RunPlayer NextToMeetSomebody()
+        {
+            for (int i = 0; i < _players.Length; i++)
+            {
+                _spawnsNear = (_spawnsNear + 1) % _players.Length;
+                if (_players[_spawnsNear].IsUp) break;
+            }
+            return _players[_spawnsNear];
+        }
+
+        /// <summary>Brings enemies that everybody has left far behind back to the edge of the action.</summary>
         private void Recycle()
         {
             for (int i = 0; i < 8 && _swarm.Count > 0; i++)
             {
                 _nextToCheck = (_nextToCheck + 1) % _swarm.Count;
-                if (math.distance(_swarm.Positions[_nextToCheck], _radish.Position.xz) > LostDistance && TryFindSpawn(out float2 place))
+                float2 where = _swarm.Positions[_nextToCheck];
+                if (math.distance(where, NearestTo(where).Place) > LostDistance && TryFindSpawn(out float2 place))
                     _swarm.MoveTo(_nextToCheck, place);
             }
         }

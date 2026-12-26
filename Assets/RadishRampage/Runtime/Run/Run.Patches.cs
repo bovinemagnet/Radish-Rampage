@@ -35,11 +35,8 @@ namespace RadishRampage
         // By vegetable, as everything about the crowd is.
         private PatchStats[] _leaves;
         private bool _anyTrails;
-        private float _slowed;
 
         public IReadOnlyList<Patch> Patches => _patches;
-        /// <summary>True while Radish's eyes are watering.</summary>
-        public bool IsSlowed => _slowed > 0f;
 
         public PatchStats WhatIs(in Patch patch) => _leaves[patch.Kind];
 
@@ -61,8 +58,9 @@ namespace RadishRampage
 
         private void StepPatches()
         {
-            bool wept = IsSlowed, burnt = false;
-            _slowed = 0f;
+            Span<float> slowed = stackalloc float[MostPlayers];
+            slowed.Clear();
+            int burnt = 0;
             for (int i = _patches.Count - 1; i >= 0; i--)
             {
                 Patch patch = _patches[i];
@@ -70,16 +68,25 @@ namespace RadishRampage
                 bool flying = Flown(patch) < 1f;
                 patch.Age += _dt;
                 _patches[i] = patch;
-                if (flying && Flown(patch) >= 1f && FromRadish(patch.Place) < PatchesNear * PatchesNear) Events |= RunEvents.Splat;
-                if (patch.Age >= leaves.Flight + leaves.Seconds) _patches.RemoveAt(i);
-                else if (Grown(patch) >= 1f && !IsUnder && RadishAir < OverAPatch && math.distance(patch.Place, _radish.Position.xz) < leaves.Radius)
+                if (flying && Flown(patch) >= 1f && FromRadish(patch.Place) < PatchesNear * PatchesNear) _events |= RunEvents.Splat;
+                if (patch.Age >= leaves.Flight + leaves.Seconds)
                 {
-                    _slowed = math.max(_slowed, leaves.Slows);
-                    burnt |= leaves.Hurts;
+                    _patches.RemoveAt(i);
+                    continue;
+                }
+                if (Grown(patch) < 1f) continue;
+                foreach (RunPlayer player in _players)
+                {
+                    if (!player.IsUp || player.IsUnder || player.Air >= OverAPatch || math.distance(patch.Place, player.Place) >= leaves.Radius) continue;
+                    slowed[player.Index] = math.max(slowed[player.Index], leaves.Slows);
+                    if (leaves.Hurts) burnt |= 1 << player.Index;
                 }
             }
-            if (IsSlowed && !wept) Events |= RunEvents.Sniff;
-            if (burnt) Hurt();
+            foreach (RunPlayer player in _players)
+            {
+                player.Slow(slowed[player.Index]);
+                if ((burnt & 1 << player.Index) != 0) player.Hurt();
+            }
 
             if (!_anyTrails) return;
             for (int i = 0; i < _swarm.Count; i++)
@@ -89,12 +96,14 @@ namespace RadishRampage
                 if (every <= 0f) continue;
                 // Out of step with each other, without anybody having to remember when it last left something.
                 float turn = Clock / every + i * 0.37f;
-                if (math.floor(turn) > math.floor(turn - _dt / every) && math.distance(_swarm.Positions[i], _radish.Position.xz) < (leaves.Throws > 0f ? leaves.Throws : PatchesNear))
-                    Leave(_swarm.Kinds[i], leaves.Throws > 0f ? LastSeen.xz : _swarm.Positions[i], _swarm.Positions[i]);
+                if (math.floor(turn) <= math.floor(turn - _dt / every)) continue;
+                RunPlayer nearest = NearestTo(_swarm.Positions[i]);
+                if (math.distance(_swarm.Positions[i], nearest.Place) < (leaves.Throws > 0f ? leaves.Throws : PatchesNear))
+                    Leave(_swarm.Kinds[i], leaves.Throws > 0f ? nearest.LastSeen.xz : _swarm.Positions[i], _swarm.Positions[i]);
             }
         }
 
-        private float FromRadish(float2 place) => math.distancesq(place, _radish.Position.xz);
+        private float FromRadish(float2 place) => math.distancesq(place, NearestTo(place).Place);
 
         private void Leave(int kind, float2 place, float2 from)
         {

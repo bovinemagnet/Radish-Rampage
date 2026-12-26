@@ -37,14 +37,14 @@ namespace RadishRampage
             to.Write((byte)Phase);
             to.Write(Hearts);
             to.Write(Defeats);
-            to.Write(_thumpCharge);
-            to.Write(_snoozed);
+            to.Write(ThumpCharge);
+            to.Write(Me.HasSnoozed);
             to.Write(_experience.Level);
             to.Write(_experience.Crumbs);
-            Write(to, _radish.Position.xz);
+            Write(to, Me.Place);
 
-            to.Write(_cardsToOpen.Count);
-            foreach (int cards in _cardsToOpen) to.Write(cards);
+            to.Write(Me.Cards.Count);
+            foreach (int cards in Me.Cards) to.Write(cards);
             foreach (bool open in _chestsOpened) to.Write(open);
             foreach (float charge in _shrineCharge) to.Write(charge);
 
@@ -64,8 +64,8 @@ namespace RadishRampage
             }
 
             to.Write(DroppingsMade);
-            to.Write(_droppings.Count);
-            foreach (float2 dropping in _droppings) Write(to, dropping);
+            to.Write(Droppings.Count);
+            foreach (float2 dropping in Droppings) Write(to, dropping);
 
             to.Write(_content.Enemies.Length);
             foreach (EnemyData enemy in _content.Enemies) to.Write(enemy.name);
@@ -109,23 +109,21 @@ namespace RadishRampage
             Open = ReadOpen(from, ReadOpen(from, new ItemSet(), ItemKind.Weapon, _content.Weapons), ItemKind.Charm, _content.Charms);
             var loadout = new Loadout();
             if (!TryReadItems(from, loadout, ItemKind.Weapon, _content.Weapons) || !TryReadItems(from, loadout, ItemKind.Charm, _content.Charms)) return false;
-            Loadout = loadout;
+            Me.Loadout = loadout;
             NativeArray<float> damage = _swarm.DamageBySource;
             for (int slot = 0; slot < Loadout.SlotsPerKind; slot++) damage[slot] = from.ReadSingle();
-            damage[DroppingSource] = from.ReadSingle();
+            damage[RunPlayer.DroppingSource] = from.ReadSingle();
 
             Clock = from.ReadSingle();
             Phase = (RunPhase)from.ReadByte();
-            Hearts = from.ReadInt32();
+            int hearts = from.ReadInt32();
             Defeats = from.ReadInt32();
-            _thumpCharge = from.ReadSingle();
-            _snoozed = from.ReadBoolean();
+            float charge = from.ReadSingle();
+            bool snoozed = from.ReadBoolean();
             _experience = new Experience(from.ReadInt32(), from.ReadInt32());
-            _radish = RabbitMotor.Spawn(_ground, ReadFloat2(from));
-            // A moment to find her feet.
-            _safe = _content.Tuning.SafeSeconds;
+            Me.Restore(hearts, charge, snoozed, ReadFloat2(from));
 
-            for (int count = from.ReadInt32(); count > 0; count--) _cardsToOpen.Enqueue(from.ReadInt32());
+            for (int count = from.ReadInt32(); count > 0; count--) Me.Earn(from.ReadInt32());
             for (int i = 0; i < _chestsOpened.Length; i++) _chestsOpened[i] = from.ReadBoolean();
             for (int i = 0; i < _shrineCharge.Length; i++) _shrineCharge[i] = from.ReadSingle();
 
@@ -141,8 +139,8 @@ namespace RadishRampage
 
             for (int count = from.ReadInt32(); count > 0; count--) _crumbs.Drop(_ground, ReadFloat2(from), from.ReadInt32());
 
-            DroppingsMade = from.ReadInt32();
-            for (int count = from.ReadInt32(); count > 0; count--) _droppings.Add(ReadFloat2(from));
+            Me.DroppingsMade = from.ReadInt32();
+            for (int count = from.ReadInt32(); count > 0; count--) Me.LeaveDropping(ReadFloat2(from));
 
             var kinds = new byte[from.ReadInt32()];
             for (int i = 0; i < kinds.Length; i++)
@@ -151,7 +149,7 @@ namespace RadishRampage
                 if (kind < 0) return false;
                 kinds[i] = (byte)kind;
             }
-            _swarm.Aim(Map.NearestReachable(_radish.Position.xz));
+            _swarm.Aim(Map.NearestReachable(Me.Place));
             for (int count = from.ReadInt32(); count > 0; count--)
             {
                 int kind = kinds[from.ReadByte()];
@@ -159,7 +157,7 @@ namespace RadishRampage
             }
 
             // Runs put away before tunnels were counted stop here.
-            if (from.BaseStream.Position < from.BaseStream.Length) TunnelsDug = from.ReadInt32();
+            if (from.BaseStream.Position < from.BaseStream.Length) Me.TunnelsDug = from.ReadInt32();
             // And runs from when there was only one boss stop here.
             BossKind = MapKind.Bosses[0];
             if (from.BaseStream.Position < from.BaseStream.Length)

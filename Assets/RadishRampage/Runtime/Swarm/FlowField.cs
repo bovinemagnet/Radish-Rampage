@@ -7,12 +7,16 @@ using Unity.Mathematics;
 namespace RadishRampage
 {
     /// <summary>
-    /// One shared map of which way to run to reach Radish. Every enemy reads it, so the cost of finding
-    /// a way round obstacles does not grow with the size of the crowd.
+    /// One shared map of which way to run to reach Radish, or whichever bunny is nearest on foot. Every enemy reads
+    /// it, so the cost of finding a way round obstacles does not grow with the size of the crowd.
     /// </summary>
     public struct FlowField : IDisposable
     {
         public const float CellSize = 2f;
+        /// <summary>How many bunnies it can lead to.</summary>
+        public const int MostTargets = 4;
+        /// <summary>In place of a cell, for a bunny who is not to be found.</summary>
+        public const int Nowhere = -1;
         private const int Unreached = int.MaxValue;
 
         public readonly int Side;
@@ -22,6 +26,7 @@ namespace RadishRampage
         [ReadOnly] private NativeArray<int> _cost;
         [ReadOnly] private NativeArray<bool> _seesTarget;
         [ReadOnly] private NativeArray<float2> _direction;
+        [ReadOnly] private NativeArray<byte> _whose;
 
         public FlowField(in HeightField ground, float maxClimb, Allocator allocator)
         {
@@ -32,6 +37,7 @@ namespace RadishRampage
             _cost = new NativeArray<int>(count, allocator);
             _seesTarget = new NativeArray<bool>(count, allocator);
             _direction = new NativeArray<float2>(count, allocator);
+            _whose = new NativeArray<byte>(count, allocator);
 
             for (int cell = 0; cell < count; cell++) _blocked[cell] = HasSteepGround(ground, Centre(cell), maxClimb);
         }
@@ -50,7 +56,10 @@ namespace RadishRampage
 
         public bool IsReachable(int cell) => _cost[cell] != Unreached;
 
-        /// <summary>True when nothing steep stands between a position and Radish.</summary>
+        /// <summary>Which target is the nearest on foot.</summary>
+        public int WhoseIs(float2 position) => _whose[CellAt(position)];
+
+        /// <summary>True when nothing steep stands between a position and that target.</summary>
         public bool SeesTarget(float2 position) => _seesTarget[CellAt(position)];
 
         /// <summary>Which way to run from a position. Straight at the target whenever nothing is in the way.</summary>
@@ -61,14 +70,18 @@ namespace RadishRampage
         }
 
         /// <summary>Creates the job that re-aims the field. Needed only when Radish changes cell.</summary>
-        public AimJob Aim(float2 target) => new AimJob
+        public AimJob Aim(float2 target) => Aim(new int4(CellAt(target), Nowhere, Nowhere, Nowhere));
+
+        /// <param name="targets">The cell that each bunny is in, or <see cref="Nowhere"/>.</param>
+        public AimJob Aim(int4 targets) => new AimJob
         {
             Side = Side,
-            Target = CellAt(target),
+            Targets = targets,
             Blocked = _blocked,
             Cost = _cost,
             SeesTarget = _seesTarget,
-            Direction = _direction
+            Direction = _direction,
+            Whose = _whose
         };
 
         public void Dispose()
@@ -77,6 +90,7 @@ namespace RadishRampage
             _cost.Dispose();
             _seesTarget.Dispose();
             _direction.Dispose();
+            _whose.Dispose();
         }
 
         private static bool HasSteepGround(in HeightField ground, float2 centre, float maxClimb)
@@ -94,11 +108,12 @@ namespace RadishRampage
             private const int Diagonal = 14;
 
             public int Side;
-            public int Target;
+            public int4 Targets;
             [ReadOnly] public NativeArray<bool> Blocked;
             public NativeArray<int> Cost;
             [WriteOnly] public NativeArray<bool> SeesTarget;
             [WriteOnly] public NativeArray<float2> Direction;
+            public NativeArray<byte> Whose;
 
             public void Execute()
             {
@@ -112,10 +127,21 @@ namespace RadishRampage
 
             private void Spread()
             {
-                for (int i = 0; i < Cost.Length; i++) Cost[i] = Unreached;
+                byte first = 0;
+                while (first < MostTargets - 1 && Targets[first] == Nowhere) first++;
+                for (int i = 0; i < Cost.Length; i++)
+                {
+                    Cost[i] = Unreached;
+                    Whose[i] = first;
+                }
                 var queue = new NativeQueue<int>(Allocator.Temp);
-                Cost[Target] = 0;
-                queue.Enqueue(Target);
+                for (byte i = 0; i < MostTargets; i++)
+                {
+                    if (Targets[i] == Nowhere || Cost[Targets[i]] == 0) continue;
+                    Cost[Targets[i]] = 0;
+                    Whose[Targets[i]] = i;
+                    queue.Enqueue(Targets[i]);
+                }
 
                 while (queue.TryDequeue(out int cell))
                 {
@@ -128,6 +154,7 @@ namespace RadishRampage
                             int cost = Cost[cell] + (x != 0 && z != 0 ? Diagonal : Straight);
                             if (cost >= Cost[next]) continue;
                             Cost[next] = cost;
+                            Whose[next] = Whose[cell];
                             queue.Enqueue(next);
                         }
                     }
@@ -164,14 +191,16 @@ namespace RadishRampage
 
             private bool HasClearLine(int cell)
             {
+                int target = Targets[Whose[cell]];
+                if (target == Nowhere) return false;
                 float2 from = new float2(cell % Side, cell / Side);
-                float2 to = new float2(Target % Side, Target / Side);
+                float2 to = new float2(target % Side, target / Side);
                 int steps = (int)math.ceil(math.distance(from, to) * 2f);
                 for (int i = 1; i < steps; i++)
                 {
                     int2 at = (int2)math.round(math.lerp(from, to, (float)i / steps));
                     int along = at.y * Side + at.x;
-                    if (along != cell && along != Target && Blocked[along]) return false;
+                    if (along != cell && along != target && Blocked[along]) return false;
                 }
                 return true;
             }

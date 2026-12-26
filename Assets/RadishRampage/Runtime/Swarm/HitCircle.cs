@@ -15,7 +15,7 @@ namespace RadishRampage
         public float Push;
         public float2 PushDirection;
         public float Stun;
-        /// <summary>Which weapon or move this is, from 0 up to <see cref="Swarm.Sources"/>.</summary>
+        /// <summary>Which weapon or move this is, from 0 up to <see cref="Swarm.Sources"/>, and that many further on for each bunny after the first.</summary>
         public int Source;
         /// <summary>
         /// Rises with every new swing or pass. A source hits an enemy only with a serial newer than the
@@ -32,6 +32,8 @@ namespace RadishRampage
     {
         public int Index;
         public int Kind;
+        /// <summary>What it was hit by.</summary>
+        public int Source;
         public float2 Position;
     }
 }

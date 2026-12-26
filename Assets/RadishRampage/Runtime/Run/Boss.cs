@@ -16,7 +16,7 @@ namespace RadishRampage
     /// Whatever is behind the gate. It goes round and round its list of moves, and always warns first. After
     /// each move it is dizzy for a moment.
     /// </summary>
-    public sealed class Boss
+    public sealed partial class Boss
     {
         private const float MaxClimb = 1.2f;
         private const float JumpHeight = 5f;
@@ -29,13 +29,14 @@ namespace RadishRampage
         private const float RushAim = 0.2f;
 
         private readonly BossStats _stats;
-        private readonly int[] _lastSerials = new int[Swarm.Sources];
+        private readonly int[] _lastSerials = new int[Swarm.Sources * Run.MostPlayers];
         private float2 _jumpFrom;
         private float2 _jumpTo;
         private float2 _skid;
         private float _skidLeft;
         private int _move;
-        private bool _ringSpent;
+        // A bit for each bunny that this ring has already reached.
+        private int _ringSpent;
 
         public Boss(in BossStats stats, float2 position, float maxHealth, float health)
         {
@@ -92,10 +93,17 @@ namespace RadishRampage
             }
         }
 
-        /// <summary>Moves the boss and returns true when it hurts Radish.</summary>
+        /// <summary>Moves the boss and returns true when it hurts Radish, with nobody else about.</summary>
         public bool Step(in HeightField ground, float2 radish, float radishAir, float speedScale, float dt)
         {
-            if (Mood == BossMood.Defeated) return false;
+            GoAfter(ground, radish, speedScale, dt);
+            return Hurts(0, radish, radishAir);
+        }
+
+        /// <summary>Goes after a bunny. Ask <see cref="Hurts"/> about each of them afterwards.</summary>
+        public void GoAfter(in HeightField ground, float2 radish, float speedScale, float dt)
+        {
+            if (Mood == BossMood.Defeated) return;
 
             MoodLeft -= dt;
             float2 toRadish = math.normalizesafe(radish - Position, Heading);
@@ -128,14 +136,27 @@ namespace RadishRampage
                     break;
             }
 
-            bool touched = !IsUnder && Air < 1f && radishAir < _stats.Radius && math.distance(radish, Position) < _stats.Radius + 0.4f;
-            return SpreadRing(radish, radishAir, dt) || touched;
+            if (RingRadius <= 0f) return;
+            RingRadius += _stats.RingSpeed * dt;
+            if (RingRadius > _stats.RingReach) RingRadius = 0f;
         }
 
-        /// <summary>True when the ring is about to reach Radish.</summary>
-        public bool RingArrivesWithin(float seconds, float2 radish, float2 velocity, float pace)
+        /// <summary>True when it touches a bunny, or its ring does. A ring hurts each of them only once.</summary>
+        public bool Hurts(int player, float2 radish, float radishAir)
         {
-            if (RingRadius <= 0f || _ringSpent) return false;
+            if (Mood == BossMood.Defeated) return false;
+            bool touched = !IsUnder && Air < 1f && radishAir < _stats.Radius && math.distance(radish, Position) < _stats.Radius + 0.4f;
+            bool ringed = RingRadius > 0f && !IsRingSpent(player) && radishAir <= RingClearance && math.abs(math.distance(radish, RingCentre) - RingRadius) <= RingThickness;
+            if (ringed) _ringSpent |= 1 << player;
+            return touched || ringed;
+        }
+
+        private bool IsRingSpent(int player) => (_ringSpent & 1 << player) != 0;
+
+        /// <summary>True when the ring is about to reach Radish.</summary>
+        public bool RingArrivesWithin(float seconds, int player, float2 radish, float2 velocity, float pace)
+        {
+            if (RingRadius <= 0f || IsRingSpent(player)) return false;
             float2 outwards = radish - RingCentre;
             float gap = math.length(outwards) - RingRadius - RingThickness;
             float closing = _stats.RingSpeed * pace - math.dot(velocity, math.normalizesafe(outwards));
@@ -187,8 +208,10 @@ namespace RadishRampage
 
             float t = math.saturate(1f - MoodLeft / Move.Seconds);
             Walk(ground, (_jumpTo - _jumpFrom) / Move.Seconds, dt);
-            Air = 4f * JumpHeight * t * (1f - t);
+            Air = LeapHeight(t);
         }
+
+        private static float LeapHeight(float t) => 4f * JumpHeight * t * (1f - t);
 
         private void End()
         {
@@ -212,7 +235,7 @@ namespace RadishRampage
         {
             RingCentre = Position;
             RingRadius = _stats.Radius;
-            _ringSpent = false;
+            _ringSpent = 0;
         }
 
         /// <summary>Slows down after a rush, whichever way it is looking by then.</summary>
@@ -221,21 +244,6 @@ namespace RadishRampage
             if (_skidLeft <= 0f) return;
             Walk(ground, _skid * (_skidLeft / Move.SkidSeconds), dt);
             _skidLeft -= dt;
-        }
-
-        private bool SpreadRing(float2 radish, float radishAir, float dt)
-        {
-            if (RingRadius <= 0f) return false;
-            RingRadius += _stats.RingSpeed * dt;
-            if (RingRadius > _stats.RingReach)
-            {
-                RingRadius = 0f;
-                return false;
-            }
-
-            if (_ringSpent || radishAir > RingClearance || math.abs(math.distance(radish, RingCentre) - RingRadius) > RingThickness) return false;
-            _ringSpent = true;
-            return true;
         }
 
         private void Walk(in HeightField ground, float2 velocity, float dt) =>

@@ -21,17 +21,34 @@ namespace RadishRampage
         public static SwarmTuning Default => new SwarmTuning { Spacing = 1.1f, PushSpeed = 5f, Reach = 0.9f, MaxClimb = 1.2f };
     }
 
+    /// <summary>A bunny, as far as the crowd can tell.</summary>
+    public struct Prey
+    {
+        public float2 Position;
+        /// <summary>Her height above the ground, so she can jump over the crowd.</summary>
+        public float Air;
+        /// <summary>Where the crowd heads for when she herself stands somewhere too tight to aim at.</summary>
+        public float2 MeetAt;
+        /// <summary>How near her enemies slow down to look at her, in metres.</summary>
+        public float GazeWithin;
+        /// <summary>How much of their speed they lose there.</summary>
+        public float GazeSlows;
+        /// <summary>Flopped, or not playing any more. Nobody runs after her.</summary>
+        public bool IsGone;
+    }
+
     /// <summary>
     /// The whole crowd as arrays. No enemy is a GameObject. Add, remove and read only while no step is
     /// running: after the handle from <see cref="Schedule"/> completes and before the next call.
     /// </summary>
-    public sealed class Swarm : IDisposable
+    public sealed partial class Swarm : IDisposable
     {
         public const float SpawnDistance = 22f;
-        /// <summary>How many weapons and moves can hit independently.</summary>
+        /// <summary>How many weapons and moves of one bunny can hit independently.</summary>
         public const int Sources = 8;
         private const int BatchSize = 32;
-        private const int NoCell = -1;
+        // Not a cell, and not nowhere either, so that the first step always aims.
+        private const int NoCell = -2;
 
         private readonly SwarmTuning _tuning;
         private FlowField _flow;
@@ -52,14 +69,18 @@ namespace RadishRampage
         private NativeArray<int> _kindStarts;
         private NativeArray<int> _cellStarts;
         private NativeArray<int> _byCell;
+        private NativeArray<Prey> _prey;
         private NativeArray<bool> _touches;
         private NativeArray<bool> _clanged;
-        private int _aimedAt = NoCell;
+        private readonly int _allSources;
+        private int4 _aimedAt = NoCell;
         private float _time;
 
-        public Swarm(in HeightField ground, SwarmTuning tuning, EnemyStats[] kinds, int capacity)
+        /// <param name="bunnies">How many there are to run after.</param>
+        public Swarm(in HeightField ground, SwarmTuning tuning, EnemyStats[] kinds, int capacity, int bunnies = 1)
         {
             const Allocator keep = Allocator.Persistent;
+            _allSources = Sources * bunnies;
             _tuning = tuning;
             _flow = new FlowField(ground, tuning.MaxClimb, keep);
             _stats = new NativeArray<EnemyStats>(kinds, keep);
@@ -73,18 +94,19 @@ namespace RadishRampage
             _moods = new NativeArray<EnemyMood>(capacity, keep);
             _moodLeft = new NativeArray<float>(capacity, keep);
             _chargeDirections = new NativeArray<float2>(capacity, keep);
-            _lastSerials = new NativeArray<int>(capacity * Sources, keep);
+            _lastSerials = new NativeArray<int>(capacity * _allSources, keep);
             _poses = new NativeArray<Matrix4x4>(capacity, keep);
             _byKind = new NativeArray<Matrix4x4>(capacity, keep);
             _kindStarts = new NativeArray<int>(kinds.Length + 1, keep);
             _byCell = new NativeArray<int>(capacity, keep);
             _cellStarts = new NativeArray<int>(_flow.CellCount + 1, keep);
-            _touches = new NativeArray<bool>(1, keep);
+            _prey = new NativeArray<Prey>(bunnies, keep);
+            _touches = new NativeArray<bool>(bunnies, keep);
             _clanged = new NativeArray<bool>(1, keep);
             Hits = new NativeList<HitCircle>(64, keep);
             HitCounts = new NativeList<int>(64, keep);
             Defeated = new NativeList<Defeat>(64, keep);
-            DamageBySource = new NativeArray<float>(Sources, keep);
+            DamageBySource = new NativeArray<float>(_allSources, keep);
         }
 
         public int Count { get; private set; }
@@ -103,9 +125,11 @@ namespace RadishRampage
         public NativeList<int> HitCounts { get; }
         /// <summary>Enemies that ran out of health in the last step.</summary>
         public NativeList<Defeat> Defeated { get; }
-        /// <summary>Total damage dealt by each source since the start.</summary>
+        /// <summary>Total damage dealt by each source since the start, one bunny after another.</summary>
         public NativeArray<float> DamageBySource { get; }
         public bool TouchesRadish => _touches[0];
+        /// <summary>Whether anybody touched this bunny in the last step.</summary>
+        public bool Touches(int bunny) => _touches[bunny];
         /// <summary>True when a shield stopped something in the last step.</summary>
         public bool Clanged => _clanged[0];
 
@@ -114,8 +138,9 @@ namespace RadishRampage
         /// <summary>Points the flow field at Radish straight away. Steps keep it up to date after that.</summary>
         public void Aim(float2 target)
         {
-            _flow.Aim(target).Run();
-            _aimedAt = _flow.CellAt(target);
+            FlowField.AimJob aim = _flow.Aim(target);
+            aim.Run();
+            _aimedAt = aim.Targets;
         }
 
         public bool CanStandAt(float2 position)
@@ -138,7 +163,7 @@ namespace RadishRampage
             _hurt[index] = 0f;
             _moods[index] = EnemyMood.Chase;
             _moodLeft[index] = 0f;
-            for (int source = 0; source < Sources; source++) _lastSerials[index * Sources + source] = 0;
+            for (int source = 0; source < _allSources; source++) _lastSerials[index * _allSources + source] = 0;
         }
 
         public void MoveTo(int index, float2 position)
@@ -183,26 +208,32 @@ namespace RadishRampage
             _moods[index] = _moods[last];
             _moodLeft[index] = _moodLeft[last];
             _chargeDirections[index] = _chargeDirections[last];
-            for (int source = 0; source < Sources; source++)
-                _lastSerials[index * Sources + source] = _lastSerials[last * Sources + source];
+            for (int source = 0; source < _allSources; source++)
+                _lastSerials[index * _allSources + source] = _lastSerials[last * _allSources + source];
         }
 
-        /// <summary>Starts one step. Complete the handle before touching anything else here.</summary>
-        /// <param name="radish">Where Radish is.</param>
-        /// <param name="radishAir">Her height above the ground, so she can jump over the crowd.</param>
-        /// <param name="meetAt">Where the crowd heads for when Radish herself stands somewhere too tight to aim at.</param>
-        /// <param name="gazeWithin">How near Radish enemies slow down to look at her, in metres.</param>
-        /// <param name="gazeSlows">How much of their speed they lose there.</param>
+        /// <summary>Starts one step with a single bunny. See <see cref="Prey"/> for what each number is.</summary>
         public JobHandle Schedule(in HeightField ground, float3 radish, float radishAir, float speedScale, float dt, float2? meetAt = null, float gazeWithin = 0f, float gazeSlows = 0f)
         {
+            Watch(0, new Prey { Position = radish.xz, Air = radishAir, MeetAt = meetAt ?? radish.xz, GazeWithin = gazeWithin, GazeSlows = gazeSlows });
+            return Schedule(ground, speedScale, dt);
+        }
+
+        /// <summary>Says where a bunny is. Do this for each of them before every step.</summary>
+        public void Watch(int bunny, in Prey prey) => _prey[bunny] = prey;
+
+        /// <summary>Starts one step. Complete the handle before touching anything else here.</summary>
+        public JobHandle Schedule(in HeightField ground, float speedScale, float dt)
+        {
             _time += dt;
-            float2 target = radish.xz;
             JobHandle ready = default;
-            int cell = _flow.CellAt(meetAt ?? target);
-            if (cell != _aimedAt)
+            int4 cells = FlowField.Nowhere;
+            for (int i = 0; i < _prey.Length; i++)
+                if (!_prey[i].IsGone) cells[i] = _flow.CellAt(_prey[i].MeetAt);
+            if (math.any(cells != _aimedAt))
             {
-                ready = _flow.Aim(meetAt ?? target).Schedule();
-                _aimedAt = cell;
+                ready = _flow.Aim(cells).Schedule();
+                _aimedAt = cells;
             }
 
             Defeated.Clear();
@@ -226,9 +257,9 @@ namespace RadishRampage
                 Positions = _positions,
                 CellStarts = _cellStarts,
                 ByCell = _byCell,
-                Radish = target,
-                RadishAir = radishAir,
+                Prey = _prey,
                 Reach = _tuning.Reach,
+                AllSources = _allSources,
                 Hits = Hits.AsArray(),
                 HitCounts = HitCounts.AsArray(),
                 Velocities = _velocities,
@@ -248,10 +279,8 @@ namespace RadishRampage
                 Flow = _flow,
                 Tuning = _tuning,
                 Stats = _stats,
-                Target = target,
+                Prey = _prey,
                 SpeedScale = speedScale,
-                GazeWithin = gazeWithin,
-                GazeSlows = gazeSlows,
                 Dt = dt,
                 Time = _time,
                 Kinds = _kinds,
@@ -292,6 +321,7 @@ namespace RadishRampage
             _kindStarts.Dispose();
             _cellStarts.Dispose();
             _byCell.Dispose();
+            _prey.Dispose();
             _touches.Dispose();
             _clanged.Dispose();
             Hits.Dispose();
@@ -354,9 +384,9 @@ namespace RadishRampage
             [ReadOnly] public NativeArray<float2> Positions;
             [ReadOnly] public NativeArray<int> CellStarts;
             [ReadOnly] public NativeArray<int> ByCell;
-            public float2 Radish;
-            public float RadishAir;
+            [ReadOnly] public NativeArray<Prey> Prey;
             public float Reach;
+            public int AllSources;
             [ReadOnly] public NativeArray<HitCircle> Hits;
             public NativeArray<int> HitCounts;
             public NativeArray<float2> Velocities;
@@ -373,7 +403,7 @@ namespace RadishRampage
             {
                 Clanged[0] = false;
                 for (int i = 0; i < Hits.Length; i++) Strike(i);
-                Touches[0] = RadishAir < JumpClearance && AnyoneTouching();
+                for (int i = 0; i < Prey.Length; i++) Touches[i] = !Prey[i].IsGone && Prey[i].Air < JumpClearance && AnyoneTouching(Prey[i].Position);
             }
 
             private void Strike(int hitIndex)
@@ -395,13 +425,13 @@ namespace RadishRampage
             {
                 float2 away = Positions[enemy] - hit.Centre;
                 float distance = math.length(away);
-                int memory = enemy * Sources + hit.Source;
+                int memory = enemy * AllSources + hit.Source;
                 EnemyStats stats = Stats[Kinds[enemy]];
                 if (Health[enemy] <= 0f || LastSerials[memory] >= hit.Serial || distance > hit.Radius + BodyRadius * stats.Size) return;
 
                 LastSerials[memory] = hit.Serial;
                 HitCounts[hitIndex]++;
-                bool clang = hit.FromWeapon && stats.Shield > 0f && Stun[enemy] <= 0f && math.dot(-away, Facing(Velocities[enemy], Radish - Positions[enemy])) > 0f;
+                bool clang = hit.FromWeapon && stats.Shield > 0f && Stun[enemy] <= 0f && math.dot(-away, Facing(Velocities[enemy], Prey[Flow.WhoseIs(Positions[enemy])].Position - Positions[enemy])) > 0f;
                 float damage = clang ? hit.Damage * (1f - stats.Shield) : hit.Damage;
                 DamageBySource[hit.Source] += math.min(damage, Health[enemy]);
                 Health[enemy] -= damage;
@@ -415,20 +445,20 @@ namespace RadishRampage
                     Velocities[enemy] = direction * hit.Push;
                 }
                 if (Health[enemy] <= 0f)
-                    Defeated.Add(new Defeat { Index = enemy, Kind = Kinds[enemy], Position = Positions[enemy] });
+                    Defeated.Add(new Defeat { Index = enemy, Kind = Kinds[enemy], Source = hit.Source, Position = Positions[enemy] });
             }
 
-            private bool AnyoneTouching()
+            private bool AnyoneTouching(float2 radish)
             {
                 float reach = Reach + TouchMargin;
-                Cells(Radish, reach, out int2 low, out int2 high);
+                Cells(radish, reach, out int2 low, out int2 high);
                 for (int z = low.y; z <= high.y; z++)
                 {
                     int end = CellStarts[z * Flow.Side + high.x + 1];
                     for (int slot = CellStarts[z * Flow.Side + low.x]; slot < end; slot++)
                     {
                         int enemy = ByCell[slot];
-                        if (Stun[enemy] <= 0f && Health[enemy] > 0f && math.distance(Positions[enemy], Radish) < reach) return true;
+                        if (Stun[enemy] <= 0f && Health[enemy] > 0f && math.distance(Positions[enemy], radish) < reach) return true;
                     }
                 }
                 return false;
@@ -459,10 +489,8 @@ namespace RadishRampage
             [ReadOnly] public FlowField Flow;
             public SwarmTuning Tuning;
             [ReadOnly] public NativeArray<EnemyStats> Stats;
-            public float2 Target;
+            [ReadOnly] public NativeArray<Prey> Prey;
             public float SpeedScale;
-            public float GazeWithin;
-            public float GazeSlows;
             public float Dt;
             public float Time;
             [ReadOnly] public NativeArray<byte> Kinds;
@@ -483,6 +511,7 @@ namespace RadishRampage
                 EnemyStats stats = Stats[Kinds[index]];
                 float2 position = Positions[index];
                 float2 velocity = Velocities[index];
+                Prey after = Prey[Flow.WhoseIs(position)];
 
                 if (Stun[index] > 0f)
                 {
@@ -493,7 +522,7 @@ namespace RadishRampage
                 else
                 {
                     float agility = stats.Trick == EnemyTrick.Roll ? RollAgility : Agility;
-                    velocity = math.lerp(velocity, WantedVelocity(index, position, stats), 1f - math.exp(-agility * Dt));
+                    velocity = math.lerp(velocity, WantedVelocity(index, position, after, stats), 1f - math.exp(-agility * Dt));
                     if (Moods[index] == EnemyMood.Charge) velocity = ChargeDirections[index] * stats.ChargeSpeed;
                 }
 
@@ -503,24 +532,25 @@ namespace RadishRampage
                 NextPositions[index] = next;
                 // Rollers have no moods, so this holds how far round they have turned instead.
                 if (stats.Trick == EnemyTrick.Roll) MoodLeft[index] += math.length(velocity) * Dt / (RollRadius * stats.Size);
-                Poses[index] = Pose(index, next, velocity, stats);
+                Poses[index] = Pose(index, next, velocity, after.Position, stats);
             }
 
-            private float2 WantedVelocity(int index, float2 position, in EnemyStats stats)
+            private float2 WantedVelocity(int index, float2 position, in Prey after, in EnemyStats stats)
             {
-                float distance = math.distance(position, Target);
-                if (stats.Trick == EnemyTrick.Charge) UpdateCharge(index, position, distance, stats);
+                float2 target = after.Position;
+                float distance = math.distance(position, target);
+                if (stats.Trick == EnemyTrick.Charge) UpdateCharge(index, position, target, distance, stats);
 
                 bool walking = Moods[index] == EnemyMood.Chase && distance > Tuning.Reach;
-                float2 ahead = walking ? Flow.DirectionFrom(position, Target) : float2.zero;
+                float2 ahead = walking ? Flow.DirectionFrom(position, target) : float2.zero;
                 float2 push = Push(index, position, ahead, out float queue);
                 // Queue behind whoever is in front. Without this the back rows crush the front ones.
-                float speed = stats.Speed * SpeedScale * (distance < GazeWithin ? 1f - GazeSlows : 1f);
+                float speed = stats.Speed * SpeedScale * (distance < after.GazeWithin ? 1f - after.GazeSlows : 1f);
                 if (stats.Trick == EnemyTrick.Roll) speed *= math.clamp(1f - math.dot(Ground.Gradient(position), ahead) * stats.RollGain, SlowestRoll, FastestRoll);
                 return ahead * speed * (1f - queue) + push * Tuning.PushSpeed;
             }
 
-            private void UpdateCharge(int index, float2 position, float distance, in EnemyStats stats)
+            private void UpdateCharge(int index, float2 position, float2 target, float distance, in EnemyStats stats)
             {
                 MoodLeft[index] -= Dt;
                 if (MoodLeft[index] > 0f) return;
@@ -531,7 +561,7 @@ namespace RadishRampage
                         if (distance < stats.ChargeRange && Flow.SeesTarget(position)) Enter(index, EnemyMood.WindUp, stats.WindUpSeconds);
                         break;
                     case EnemyMood.WindUp:
-                        ChargeDirections[index] = math.normalizesafe(Target - position, new float2(0f, 1f));
+                        ChargeDirections[index] = math.normalizesafe(target - position, new float2(0f, 1f));
                         Enter(index, EnemyMood.Charge, stats.ChargeSeconds);
                         break;
                     case EnemyMood.Charge:
@@ -580,18 +610,18 @@ namespace RadishRampage
                 return push;
             }
 
-            private Matrix4x4 Pose(int index, float2 position, float2 velocity, in EnemyStats stats)
+            private Matrix4x4 Pose(int index, float2 position, float2 velocity, float2 target, in EnemyStats stats)
             {
                 float hop = math.abs(math.sin(Time * 9f + index * 1.7f));
                 float lean = 0f;
                 float roll = 0f;
-                float2 facing = Facing(velocity, Target - position);
+                float2 facing = Facing(velocity, target - position);
 
                 if (Stun[index] > 0f)
                 {
                     hop = 0f;
                     roll = math.sin(Time * 14f + index) * 0.45f;
-                    facing = Target - position;
+                    facing = target - position;
                 }
                 else if (Moods[index] == EnemyMood.WindUp)
                 {
@@ -599,7 +629,7 @@ namespace RadishRampage
                     hop = 0f;
                     lean = -0.5f;
                     roll = math.sin(Time * 55f) * 0.12f;
-                    facing = Target - position;
+                    facing = target - position;
                 }
                 else if (Moods[index] == EnemyMood.Charge)
                 {

@@ -47,6 +47,18 @@ namespace RadishRampage.Rules
         /// </summary>
         public static float PushLeft(float seconds, float runLength) => 1f - Math.Min(1f, StampedeMinutes(seconds, runLength) / 4f);
 
+        /// <summary>How many times the usual crowd comes for this many bunnies.</summary>
+        public static float CrowdFor(int bunnies) => 1f + 0.5f * (bunnies - 1);
+
+        /// <summary>How much tougher each vegetable is.</summary>
+        public static float HealthFor(int bunnies) => 1f + 0.35f * (bunnies - 1);
+
+        /// <summary>How much tougher the boss is. Everybody throws things at him at once.</summary>
+        public static float BossHealthFor(int bunnies) => 1f + 0.8f * (bunnies - 1);
+
+        /// <summary>What a crumb is worth, so that a bigger crowd does not mean a shower of cards.</summary>
+        public static float CrumbsFor(int bunnies) => 1f / CrowdFor(bunnies);
+
         private static float StampedeMinutes(float seconds, float runLength) => Math.Max(0f, seconds - runLength) / 60f;
     }
 }

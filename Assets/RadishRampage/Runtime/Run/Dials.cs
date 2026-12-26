@@ -26,7 +26,9 @@ namespace RadishRampage
         public const int Normal = 100;
         public const int Most = 300;
 
-        private readonly int[] _percents = new int[Enum.GetValues(typeof(Dial)).Length];
+        public static readonly Dial[] All = (Dial[])Enum.GetValues(typeof(Dial));
+
+        private readonly int[] _percents = new int[All.Length];
 
         public Dials() => Reset();
 
