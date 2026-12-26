@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using RadishRampage.Rules;
+using Unity.Mathematics;
+
+namespace RadishRampage
+{
+    /// <summary>The party of the phone that plays the real run, and tells everybody else what happens in it.</summary>
+    public sealed class HostParty : Party
+    {
+        private const float TellEvery = 0.05f;
+        private const float TellEveryAtRest = 0.2f;
+        // More than this on the way means that the other phone cannot keep up, and more would only make it later.
+        private const int MostWaiting = 2;
+        private const int MostStrangers = 8;
+
+        private sealed class Guest
+        {
+            public ILink Link;
+            /// <summary>Her place among the friends, or 0 for somebody who has not said hello yet.</summary>
+            public int Player;
+            public RunNews News;
+            public float Silence;
+            public float SinceTold;
+            public bool IsPaused;
+        }
+
+        private readonly List<Guest> _guests = new List<Guest>();
+        private readonly IDoor _door;
+        private bool _changed;
+        private bool _stepping;
+
+        /// <param name="door">It belongs to the party from now on.</param>
+        public HostParty(RunContent content, string version, Friend me, IDoor door) : base(content, version)
+        {
+            _door = door;
+            Everybody.Add(me);
+        }
+
+        /// <summary>Changes where they are going to play.</summary>
+        public void GoTo(MapData map)
+        {
+            Map = map;
+            _changed = true;
+        }
+
+        /// <summary>Starts a run with everybody who is there.</summary>
+        public void Start(ulong seed, float length, MapData map, ItemSet open)
+        {
+            BackToLobby();
+            Map = map;
+            var run = new Run(Content, seed, length, Everybody[0].Assists, open, map, Everybody.Count);
+            foreach (Guest guest in _guests)
+            {
+                if (guest.Player == 0) continue;
+                run.Players[guest.Player].Assists = Everybody[guest.Player].Assists;
+                guest.News = new RunNews(Everybody.Count);
+                // It takes the other phone a while to lay out the garden, so everybody waits until it is heard again.
+                guest.Silence = Quiet;
+                guest.Link.Send(Message(Say.Start, to =>
+                {
+                    WriteLobby(to, guest);
+                    to.Write(seed);
+                    to.Write(length);
+                    (ulong weapons, ulong charms, bool fullGame) = open.Told;
+                    to.Write(weapons);
+                    to.Write(charms);
+                    to.Write(fullGame);
+                    to.Write(run.Map.Fingerprint);
+                }));
+            }
+            Begun(run);
+        }
+
+        /// <summary>Leaves the run behind, so that others can come in. Whoever left during the run is forgotten.</summary>
+        public void BackToLobby()
+        {
+            if (Run == null) return;
+            for (int player = Everybody.Count - 1; player > 0; player--)
+                if (Run.Players[player].HasLeft) Forget(player);
+            Run = null;
+            _changed = true;
+        }
+
+        /// <summary>Stops waiting for somebody.</summary>
+        public void GoOnWithout(int player)
+        {
+            Guest guest = _guests.Find(someone => someone.Player == player);
+            if (guest != null) ShowOut(guest, PartyEnd.LeftBehind);
+        }
+
+        public override void Update(float seconds)
+        {
+            while (_guests.Count(guest => guest.Player == 0) < MostStrangers && _door.Open() is ILink link) _guests.Add(new Guest { Link = link });
+            foreach (Guest guest in _guests.ToArray()) Listen(guest, seconds);
+
+            int held = Held;
+            Held = IsPaused ? 1 : 0;
+            foreach (Guest guest in _guests)
+                if (guest.Player > 0 && Run != null && (guest.IsPaused || guest.Silence >= Quiet)) Held |= 1 << guest.Player;
+            // Nobody may walk on for longer than they have to when somebody pauses.
+            _changed |= Held != held;
+
+            foreach (Guest guest in _guests)
+            {
+                if (guest.Player == 0) continue;
+                guest.SinceTold += seconds;
+                if (Run == null) TellLobby(guest);
+                else TellGarden(guest);
+            }
+            _changed = false;
+        }
+
+        private void Listen(Guest guest, float seconds)
+        {
+            guest.Silence += seconds;
+            while (guest.Link.TryReceive(out byte[] message))
+            {
+                guest.Silence = 0f;
+                if (!TryRead(message, (what, from) => Hear(guest, what, from)))
+                {
+                    Remove(guest);
+                    return;
+                }
+                // She may have been shown out for what she said.
+                if (!_guests.Contains(guest)) return;
+            }
+            if (!guest.Link.IsOpen || guest.Silence >= Lost) Remove(guest);
+        }
+
+        private void Hear(Guest guest, Say what, BinaryReader from)
+        {
+            if (what == Say.Hello && guest.Player == 0)
+            {
+                Welcome(guest, from);
+                return;
+            }
+            if (guest.Player == 0) throw new InvalidDataException();
+
+            RunPlayer player = Run?.Players[guest.Player];
+            switch (what)
+            {
+                case Say.AboutMe:
+                    Friend friend = ReadFriend(from);
+                    if (player != null)
+                    {
+                        player.Assists = friend.Assists;
+                        friend.Bunny = Everybody[guest.Player].Bunny;
+                    }
+                    Everybody[guest.Player] = friend;
+                    _changed = true;
+                    break;
+                case Say.Here:
+                    guest.IsPaused = from.ReadBoolean();
+                    break;
+                case Say.Wants:
+                    for (int count = from.ReadByte(); count > 0; count--)
+                    {
+                        (RunInput input, float dt) = ReadWish(from);
+                        // The last few of a run that is over may still come in.
+                        player?.Ask(input, dt);
+                    }
+                    break;
+                case Say.Card:
+                    int card = from.ReadByte();
+                    if (player != null && player.IsChoosing && card < player.Offers.Length) Run.Choose(player, card);
+                    break;
+                default:
+                    throw new InvalidDataException();
+            }
+        }
+
+        private void Welcome(Guest guest, BinaryReader from)
+        {
+            // The rest of the message may look different in another version.
+            if (from.ReadString() != Version) ShowOut(guest, PartyEnd.OtherVersion);
+            else if (Run != null) ShowOut(guest, PartyEnd.AlreadyPlaying);
+            else if (Everybody.Count == Run.MostPlayers) ShowOut(guest, PartyEnd.Full);
+            else
+            {
+                Everybody.Add(ReadFriend(from));
+                guest.Player = Everybody.Count - 1;
+                _changed = true;
+            }
+        }
+
+        internal static (RunInput input, float dt) ReadWish(BinaryReader from)
+        {
+            var move = from.ReadExact<float2>();
+            float dt = from.ReadSingle();
+            int buttons = from.ReadByte();
+            if (!math.all(math.isfinite(move)) || !math.isfinite(dt)) throw new InvalidDataException();
+            return (new RunInput
+            {
+                Move = math.lengthsq(move) > 1f ? math.normalize(move) : move,
+                ButtonHeld = (buttons & 1) != 0,
+                Thump = (buttons & 2) != 0,
+                Dig = (buttons & 4) != 0
+            }, math.clamp(dt, 0f, LongestStep));
+        }
+
+        private void ShowOut(Guest guest, PartyEnd why)
+        {
+            guest.Link.Send(Message(Say.Sorry, to => to.Write((byte)why)));
+            Remove(guest);
+        }
+
+        private void Remove(Guest guest)
+        {
+            guest.Link.Dispose();
+            _guests.Remove(guest);
+            if (guest.Player == 0) return;
+            if (Run != null) Run.Leave(Run.Players[guest.Player]);
+            else Forget(guest.Player);
+        }
+
+        private void Forget(int player)
+        {
+            Everybody.RemoveAt(player);
+            foreach (Guest other in _guests)
+                if (other.Player > player) other.Player--;
+            _changed = true;
+        }
+
+        private void TellLobby(Guest guest)
+        {
+            if (!_changed && guest.SinceTold < HereEvery) return;
+            guest.SinceTold = 0f;
+            guest.Link.Send(Message(Say.Lobby, to => WriteLobby(to, guest)));
+        }
+
+        private void WriteLobby(BinaryWriter to, Guest guest)
+        {
+            to.Write((byte)guest.Player);
+            to.Write((byte)Content.Maps.ToList().IndexOf(Map));
+            to.Write((byte)Everybody.Count);
+            foreach (Friend friend in Everybody) Write(to, friend);
+        }
+
+        private void TellGarden(Guest guest)
+        {
+            if (!_changed && guest.SinceTold < (IsMoving ? TellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting) return;
+            guest.SinceTold = 0f;
+            guest.Link.Send(Message(Say.Garden, to =>
+            {
+                to.Write((byte)Held);
+                Run.Tell(to, guest.News);
+            }));
+            guest.News.Clear();
+        }
+
+        public override void Begin(in RunInput input, float dt)
+        {
+            Run.Begin(input, dt);
+            _stepping = true;
+        }
+
+        public override void Finish()
+        {
+            if (!_stepping) return;
+            _stepping = false;
+            Run.Finish();
+            foreach (Guest guest in _guests)
+                if (guest.Player > 0) guest.News.Gather(Run);
+        }
+
+        public override void Choose(int card) => Run.Choose(card);
+
+        public override void Introduce(Friend me)
+        {
+            if (Run != null)
+            {
+                Run.Assists = me.Assists;
+                me.Bunny = Everybody[0].Bunny;
+            }
+            Everybody[0] = me;
+            _changed = true;
+        }
+
+        public override void Dispose()
+        {
+            foreach (Guest guest in _guests)
+            {
+                guest.Link.Send(Message(Say.GoodBye));
+                guest.Link.Dispose();
+            }
+            _guests.Clear();
+            _door.Dispose();
+        }
+    }
+}

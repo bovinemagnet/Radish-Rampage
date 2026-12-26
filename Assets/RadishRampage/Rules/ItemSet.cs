@@ -18,6 +18,11 @@ namespace RadishRampage.Rules
         /// <summary>Whether the bosses of the full game may turn up. They are never earned with Clover.</summary>
         public bool FullGame { get; }
 
+        /// <summary>Everything about it in three numbers, for telling another phone.</summary>
+        public (ulong weapons, ulong charms, bool fullGame) Told => (_weapons, _charms, FullGame);
+
+        public static ItemSet Hear(ulong weapons, ulong charms, bool fullGame) => new ItemSet(weapons, charms, fullGame);
+
         public ItemSet WithFullGame() => new ItemSet(_weapons, _charms, true);
 
         /// <summary>The first few of each kind.</summary>

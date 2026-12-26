@@ -10,7 +10,6 @@ namespace RadishRampage
     [DefaultExecutionOrder(-10)]
     public sealed class RunDriver : RabbitSource
     {
-        private const float LongestFrame = 0.05f;
         private const float SaveEverySeconds = 5f;
 
         [SerializeField] private RunContent _content;
@@ -23,6 +22,7 @@ namespace RadishRampage
         private Settings _settings;
         private Burrow _burrow;
         private HatData _hat;
+        // Below 0 once the run has been paid for.
         private float _savedAt;
 
         public Run Run => _run;
@@ -32,6 +32,18 @@ namespace RadishRampage
         public Dials Dials { get; } = new Dials();
         public bool OnTitle { get; private set; } = true;
         public bool Paused { get; private set; }
+
+        /// <summary>The friends to play with, or null when playing alone.</summary>
+        public Party Party { get; private set; }
+
+        /// <summary>True while friends are gathering, before a run or between two.</summary>
+        public bool InLobby => Party != null && Party.Run == null;
+
+        /// <summary>True when friends are in this run too.</summary>
+        public bool IsShared => Party != null && Party.Run == _run;
+
+        /// <summary>Why the last party ended without this player asking for it, until somebody has read it.</summary>
+        public PartyEnd Parted { get; set; }
 
         /// <summary>Where the full game is bought.</summary>
         public IShop Shop { get; set; } = new PretendShop();
@@ -43,7 +55,7 @@ namespace RadishRampage
         public bool Stepped { get; private set; }
 
         /// <summary>True while the run is moving, with no menu or card in the way.</summary>
-        public bool Moving => !OnTitle && !Paused && _run.Phase == RunPhase.Playing;
+        public bool Moving => !OnTitle && !Paused && (IsShared ? Party.IsMoving : _run.Phase == RunPhase.Playing);
 
         public override ref readonly RabbitState State => ref _run.Radish;
         public override float WalkSpeed => _content.Rabbit.WalkSpeed;
@@ -52,7 +64,7 @@ namespace RadishRampage
         public override bool IsLoafing => _run.IsLoafing;
         public override bool IsGrazing => _run.IsGrazing;
         public override float DigDepth => _run.DigDepth;
-        public override bool IsFlopped => _run.Phase == RunPhase.Over && _run.Hearts <= 0;
+        public override bool IsFlopped => _run.Me.IsDown || _run.Phase == RunPhase.Over && _run.Hearts <= 0;
         public override bool IsWobbling => _run.IsSafe && _run.Hearts > 0;
         public override RabbitEvents TakeEvents() => _run.TakeRadishEvents();
 
@@ -71,6 +83,12 @@ namespace RadishRampage
             _settings = Settings.Load();
             _burrow = Burrow.Load();
             _hat = _burrow.Wearing(_content);
+            TakeUpOwnRun();
+        }
+
+        /// <summary>The run that is waiting on this phone, or else a new one.</summary>
+        private void TakeUpOwnRun()
+        {
             Run saved = SavedRun.Load(_content);
             if (saved != null) Use(saved);
             else NewRun(Run.FullLength, NextMap);
@@ -83,7 +101,11 @@ namespace RadishRampage
             _camera.FaceRabbit();
         }
 
-        private void OnDestroy() => _run?.Dispose();
+        private void OnDestroy()
+        {
+            Party?.Dispose();
+            _run?.Dispose();
+        }
 
         /// <summary>Where the next run will be.</summary>
         public MapData NextMap => _burrow.HasFullGame && _settings.Map <= _content.FullGameMaps.Length ? _content.Maps.ElementAt(_settings.Map) : _content.Map;
@@ -118,7 +140,12 @@ namespace RadishRampage
         /// <summary>Another go. A family seed gives the same garden again, so two players can compare.</summary>
         public void PlayAgain()
         {
-            if (FamilySeed.Is(_run.Seed)) PlayFamily(_run.Seed);
+            if (Party is HostParty host)
+            {
+                host.BackToLobby();
+                WaitInLobby();
+            }
+            else if (FamilySeed.Is(_run.Seed)) PlayFamily(_run.Seed);
             else Play(_run.Length, _run.MapKind);
         }
 
@@ -132,12 +159,74 @@ namespace RadishRampage
         /// <summary>Leaves the run. One that is not over yet waits on the title screen, in case it was a slip.</summary>
         public void GoToTitle()
         {
-            if (_run.Phase == RunPhase.Over) NewRun(Run.FullLength, NextMap);
+            if (Party != null) LeaveParty();
+            else if (_run.Phase == RunPhase.Over) NewRun(Run.FullLength, NextMap);
             else SavedRun.WriteNow(_run);
+            ShowTitle();
+        }
+
+        private void ShowTitle()
+        {
             OnTitle = true;
             Paused = false;
             _camera.FaceRabbit();
             RunStarted?.Invoke();
+        }
+
+        /// <summary>What the others see of this player.</summary>
+        public Friend Self => new Friend { Bunny = Bunny, Hat = Array.IndexOf(_content.Hats, _hat), Assists = _settings.Assists };
+
+        /// <summary>Joins some friends, in the lobby. A run of this player's own that is waiting stays where it is.</summary>
+        public void Join(Party party)
+        {
+            if (CanCarryOn) SavedRun.WriteNow(_run);
+            Party = party;
+            party.Started += run =>
+            {
+                Use(run);
+                SetOff();
+            };
+        }
+
+        private void LeaveParty()
+        {
+            bool shared = IsShared;
+            Party.Dispose();
+            if (shared) PutSharedRunAway();
+            Party = null;
+        }
+
+        /// <summary>After a run together, when the friends stay for another.</summary>
+        private void WaitInLobby()
+        {
+            PutSharedRunAway();
+            ShowTitle();
+        }
+
+        private void PutSharedRunAway()
+        {
+            if (_savedAt >= 0f) Settle();
+            TakeUpOwnRun();
+        }
+
+        /// <summary>Hears what the others have done. Never in the middle of a step.</summary>
+        private void KeepUpWithFriends()
+        {
+            bool shared = IsShared;
+            Party.Update(Time.unscaledDeltaTime);
+            if (Party.End != PartyEnd.None)
+            {
+                Parted = Party.End;
+                GoToTitle();
+            }
+            else if (shared && Party.Run == null) WaitInLobby();
+        }
+
+        /// <summary>Takes one of the open cards.</summary>
+        public void Choose(int card)
+        {
+            if (IsShared) Party.Choose(card);
+            else _run.Choose(card);
         }
 
         /// <summary>Where the clock is on the screen, in pixels.</summary>
@@ -147,6 +236,7 @@ namespace RadishRampage
         {
             if (!Moving) return;
             Paused = true;
+            Party?.Pause(true);
             KeepZoom();
         }
 
@@ -162,6 +252,7 @@ namespace RadishRampage
         {
             if (OnTitle) _camera.Restart(_settings.CameraDistance);
             OnTitle = Paused = false;
+            Party?.Pause(false);
         }
 
         /// <summary>What the player has chosen. After changing anything, call <see cref="KeepSettings"/>.</summary>
@@ -175,12 +266,14 @@ namespace RadishRampage
         {
             _settings.Save();
             UseSettings();
+            Party?.Introduce(Self);
         }
 
         private void UseSettings()
         {
             _run.Assists = _settings.Assists;
-            _run.Tunnels = Tunnels;
+            // In a run on somebody else's phone, theirs count.
+            if (!_run.IsCopy) _run.Tunnels = Tunnels;
             _run.Ability = _content.Bunnies[Bunny].Ability;
             _input.LeftHanded = _settings.LeftHanded;
             _input.ButtonScale = _settings.ButtonPercent / 100f;
@@ -211,6 +304,7 @@ namespace RadishRampage
         {
             _burrow.Wear(hat);
             _hat = hat;
+            Party?.Introduce(Self);
         }
 
         private void NewRun(float length, MapData map) => NewRun(length, (ulong)DateTime.UtcNow.Ticks, _burrow.Open(_content), map);
@@ -218,7 +312,7 @@ namespace RadishRampage
         private void NewRun(float length, ulong seed, ItemSet open, MapData map)
         {
             // A run left waiting still pays for what was played of it.
-            if (_run != null && _run.Phase != RunPhase.Over) Settle();
+            if (_run != null && _savedAt >= 0f) Settle();
             SavedRun.Delete();
             Use(new Run(_content, seed, length, _settings.Assists, open, map));
         }
@@ -228,8 +322,10 @@ namespace RadishRampage
         {
             _burrow.Bank(_run.Clover);
             NewHats = _burrow.Award(_content, _run);
-            IsNewBest = _burrow.KeepBest(_run.Defeats);
-            Place = _burrow.KeepRun(_run.MapKind, new BestRun(_run.Defeats, (int)_run.Clock, Bunny));
+            // Four bunnies splat far more than one, so a run together would spoil the lists.
+            IsNewBest = !IsShared && _burrow.KeepBest(_run.Defeats);
+            Place = IsShared ? 0 : _burrow.KeepRun(_run.MapKind, new BestRun(_run.Defeats, (int)_run.Clock, Bunny));
+            _savedAt = -1f;
         }
 
         private void Use(Run run)
@@ -237,7 +333,7 @@ namespace RadishRampage
             Run last = _run;
             _run = run;
             UseSettings();
-            _run.Dials = Dials;
+            if (!run.IsCopy) _run.Dials = Dials;
             _savedAt = run.Clock;
             _world.Show(run.Map.Ground, run.MapKind.Look);
             run.MapKind.Look.Light();
@@ -246,15 +342,29 @@ namespace RadishRampage
 
         private void OnApplicationPause(bool leaving)
         {
-            if (!leaving || _run == null) return;
+            if (_run == null) return;
+            if (!leaving)
+            {
+                Party?.Pause(Paused);
+                return;
+            }
             // The phone may interrupt half way through a frame, while the crowd is still moving.
-            _run.Finish();
-            if (!OnTitle && _run.Phase != RunPhase.Over) SavedRun.WriteNow(_run);
+            FinishStep();
+            if (!OnTitle && !IsShared && _run.Phase != RunPhase.Over) SavedRun.WriteNow(_run);
             Pause();
+            // With a card open there is nothing to pause here, but the others must know why nobody picks.
+            Party?.Pause(true);
+        }
+
+        private void FinishStep()
+        {
+            if (IsShared) Party.Finish();
+            else _run.Finish();
         }
 
         private void Update()
         {
+            if (Party != null) KeepUpWithFriends();
             if (_input.PausePressed && !(ClosePage?.Invoke() ?? false))
             {
                 if (Paused) CarryOn();
@@ -262,16 +372,18 @@ namespace RadishRampage
             }
             if (_input.ClockTapped) Pause();
 
-            Stepped = Moving;
+            // When a run on another phone stops for cards, what happened last still has to be seen here.
+            bool lastNews = IsShared && !OnTitle && _run.Phase != RunPhase.Playing && _run.HasNews;
+            Stepped = Moving || lastNews;
             _input.Listening = Moving;
-            if (!Moving)
-            {
-                // A paw that was down when the cards opened is forgotten.
-                _paw = default;
-                return;
-            }
+            // A paw that was down when the cards opened is forgotten.
+            if (!Moving) _paw = default;
+            if (!Stepped) return;
 
-            _run.Begin(ReadInput(), math.min(Time.deltaTime, LongestFrame));
+            RunInput input = Moving ? ReadInput() : default;
+            float dt = math.min(Time.deltaTime, Party.LongestStep);
+            if (IsShared) Party.Begin(input, dt);
+            else _run.Begin(input, dt);
         }
 
         private RunInput ReadInput()
@@ -292,7 +404,7 @@ namespace RadishRampage
 
         private void LateUpdate()
         {
-            _run.Finish();
+            FinishStep();
             transform.position = _run.Radish.Position;
             if (_run.Phase == RunPhase.Over)
             {
@@ -300,10 +412,10 @@ namespace RadishRampage
                 if (_savedAt < 0f) return;
                 Settle();
                 KeepZoom();
-                SavedRun.Delete();
-                _savedAt = -1f;
+                // The one that waits on this phone is another run.
+                if (!IsShared) SavedRun.Delete();
             }
-            else if (_run.Clock - _savedAt >= SaveEverySeconds)
+            else if (!IsShared && _run.Clock - _savedAt >= SaveEverySeconds)
             {
                 _savedAt = _run.Clock;
                 SavedRun.Write(_run);

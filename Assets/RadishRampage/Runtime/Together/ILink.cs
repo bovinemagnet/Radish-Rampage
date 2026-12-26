@@ -1,0 +1,26 @@
+using System;
+
+namespace RadishRampage
+{
+    /// <summary>A way to pass messages to one other phone. They arrive whole, once and in order, or the link closes.</summary>
+    public interface ILink : IDisposable
+    {
+        /// <summary>False once either side has closed it, or it broke. What had already arrived can still be received.</summary>
+        bool IsOpen { get; }
+
+        /// <summary>How many messages have not gone out yet, because the other side is slow.</summary>
+        int Waiting { get; }
+
+        /// <summary>Never waits. Sending on a closed link does nothing.</summary>
+        void Send(byte[] message);
+
+        bool TryReceive(out byte[] message);
+    }
+
+    /// <summary>Where friends come in.</summary>
+    public interface IDoor : IDisposable
+    {
+        /// <summary>A link to the next phone that wants to come in, or null when there is none.</summary>
+        ILink Open();
+    }
+}

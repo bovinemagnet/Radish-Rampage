@@ -1,0 +1,348 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using RadishRampage.EditorTools;
+using RadishRampage.Rules;
+using Unity.Mathematics;
+using UnityEditor;
+
+namespace RadishRampage.Tests
+{
+    /// <summary>A host and some friends, from the lobby to the end of a run.</summary>
+    public class PartyTests
+    {
+        private const string Version = "1.2.3";
+        private RunContent _content;
+
+        [OneTimeSetUp]
+        public void Load() => _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+
+        private sealed class Doorstep : IDoor
+        {
+            public readonly Queue<ILink> Knocking = new Queue<ILink>();
+
+            public ILink Open() => Knocking.Count > 0 ? Knocking.Dequeue() : null;
+
+            public void Dispose() => Knocking.Clear();
+        }
+
+        /// <summary>Several phones, each with its own party, and bots for players.</summary>
+        private sealed class Family : IDisposable
+        {
+            private readonly RunContent _content;
+            private readonly Doorstep _door = new Doorstep();
+            private readonly Dictionary<Party, RunBot> _bots = new Dictionary<Party, RunBot>();
+            private readonly List<Run> _runs = new List<Run>();
+
+            public readonly HostParty Host;
+            public readonly List<GuestParty> Guests = new List<GuestParty>();
+            /// <summary>The friends' ends of the links.</summary>
+            public readonly List<MemoryLink> Links = new List<MemoryLink>();
+            public readonly List<MemoryLink> HostLinks = new List<MemoryLink>();
+
+            public Family(RunContent content, int guests = 0, int delay = 0)
+            {
+                _content = content;
+                Host = new HostParty(content, Version, new Friend { Bunny = 3, Hat = 1 }, _door);
+                Watch(Host);
+                for (int i = 0; i < guests; i++) Knock(new Friend { Bunny = i, Hat = Friend.NoHat }, delay);
+                Wait(delay * 3 + 3);
+            }
+
+            public IEnumerable<Party> Everybody => Guests.Prepend<Party>(Host);
+
+            public GuestParty Knock(Friend me, int delay = 0, string version = Version)
+            {
+                (MemoryLink near, MemoryLink far) = MemoryLink.Pair(delay);
+                _door.Knocking.Enqueue(near);
+                HostLinks.Add(near);
+                Links.Add(far);
+                var guest = new GuestParty(_content, version, me, far);
+                Guests.Add(guest);
+                Watch(guest);
+                return guest;
+            }
+
+            private void Watch(Party party) => party.Started += run =>
+            {
+                _runs.Add(run);
+                if (_bots.TryGetValue(party, out RunBot last)) last.Dispose();
+                _bots[party] = new RunBot(run) { SeekGateAt = 200f };
+            };
+
+            public void Start(float length = Run.FullLength, ulong seed = 5)
+            {
+                Host.Start(seed, length, _content.Map, Burrow.FreeItems(_content));
+                Wait(4);
+            }
+
+            /// <summary>Time goes by, and nobody touches anything.</summary>
+            public void Wait(int steps)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    foreach (Party party in Everybody) party.Update(RunBot.Dt);
+                    foreach (MemoryLink link in Links.Concat(HostLinks)) link.Tick();
+                }
+            }
+
+            public void Play(float seconds, Func<bool> until = null)
+            {
+                for (int i = 0; i < seconds / RunBot.Dt && !(until?.Invoke() ?? false); i++)
+                {
+                    foreach (Party party in Everybody)
+                    {
+                        if (party.Run == null || party.End != PartyEnd.None) continue;
+                        if (party.IsMoving) party.Begin(_bots[party].Think(), RunBot.Dt);
+                        else if (party.Run.Me.IsChoosing) party.Choose(_bots[party].PickCard());
+                        else if (party == Host && party.Run.Phase == RunPhase.Won) Host.Run.StayForStampede();
+                        party.Finish();
+                    }
+                    Wait(1);
+                }
+            }
+
+            public void Dispose()
+            {
+                foreach (Party party in Everybody) party.Dispose();
+                foreach (RunBot bot in _bots.Values) bot.Dispose();
+                foreach (Run run in _runs) run.Dispose();
+            }
+        }
+
+        [Test]
+        public void FriendsMeetInTheLobby()
+        {
+            using var family = new Family(_content, 2);
+            foreach (Party party in family.Everybody) CollectionAssert.AreEqual(new[] { 3, 0, 1 }, party.Friends.Select(friend => friend.Bunny));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, family.Everybody.Select(party => party.Me));
+            Assert.AreEqual(1, family.Guests[0].Friends[0].Hat);
+
+            family.Guests[1].Introduce(new Friend { Bunny = 2, Hat = 4 });
+            family.Host.Introduce(new Friend { Bunny = 1, Hat = Friend.NoHat });
+            family.Wait(3);
+            foreach (Party party in family.Everybody) CollectionAssert.AreEqual(new[] { 1, 0, 2 }, party.Friends.Select(friend => friend.Bunny));
+
+            family.Links[0].Dispose();
+            family.Wait(3);
+            CollectionAssert.AreEqual(new[] { 1, 2 }, family.Host.Friends.Select(friend => friend.Bunny));
+            Assert.AreEqual(1, family.Guests[1].Me, "she has moved up");
+        }
+
+        [Test]
+        public void ThereIsRoomForFourAndNobodyComesInHalfWayThrough()
+        {
+            using var family = new Family(_content, 3);
+            GuestParty fifth = family.Knock(new Friend());
+            family.Wait(3);
+            Assert.AreEqual(PartyEnd.Full, fifth.End);
+            Assert.AreEqual(4, family.Host.Friends.Count);
+
+            family.Guests[2].Dispose();
+            family.Start();
+            GuestParty late = family.Knock(new Friend());
+            family.Wait(3);
+            Assert.AreEqual(PartyEnd.AlreadyPlaying, late.End);
+        }
+
+        [Test]
+        public void AnotherVersionIsToldSo()
+        {
+            using var family = new Family(_content);
+            GuestParty old = family.Knock(new Friend(), 0, "1.2.2");
+            family.Wait(3);
+            Assert.AreEqual(PartyEnd.OtherVersion, old.End);
+            Assert.AreEqual(1, family.Host.Friends.Count);
+        }
+
+        [Test]
+        public void EverybodyStartsInTheSameGarden()
+        {
+            using var family = new Family(_content, 2);
+            family.Start(Run.QuickHopLength, 77);
+            foreach (Party party in family.Everybody)
+            {
+                Assert.AreEqual(family.Host.Run.Map.Fingerprint, party.Run.Map.Fingerprint);
+                Assert.AreEqual(Run.QuickHopLength, party.Run.Length);
+                Assert.AreEqual(3, party.Run.Players.Count);
+                Assert.AreSame(party.Run.Players[party.Me], party.Run.Me);
+                for (int i = 0; i < 3; i++) Assert.AreEqual(_content.Bunnies[party.Friends[i].Bunny].Ability, party.Run.Players[i].Ability);
+            }
+            Assert.IsTrue(family.Guests[0].Run.IsCopy);
+            Assert.IsFalse(family.Host.Run.IsCopy);
+        }
+
+        [Test]
+        public void AWholeRunAndThenAnother()
+        {
+            using var family = new Family(_content, 2, 3);
+            family.Start(Run.QuickHopLength);
+            family.Play(900f, () => family.Everybody.All(party => party.Run.Phase == RunPhase.Over));
+            Run host = family.Host.Run;
+            TestContext.WriteLine($"{host.Clock:0} s, level {host.Experience.Level}, splats {string.Join("/", host.Players.Select(player => player.Defeats))}");
+            Assert.Greater(host.Clock, 60f);
+            foreach (Party party in family.Everybody)
+            {
+                Assert.AreEqual(RunPhase.Over, party.Run.Phase);
+                Assert.AreEqual(host.Defeats, party.Run.Defeats);
+                Assert.AreEqual(host.Clover, party.Run.Clover);
+            }
+
+            family.Start(Run.QuickHopLength, 6);
+            family.Play(5f);
+            foreach (Party party in family.Everybody)
+            {
+                Assert.AreEqual(6UL, party.Run.Seed);
+                Assert.Greater(party.Run.Clock, 3f);
+            }
+        }
+
+        [Test]
+        public void OnePauseStopsEverybody()
+        {
+            using var family = new Family(_content, 2);
+            family.Start();
+            family.Play(2f);
+            family.Guests[1].Pause(true);
+            family.Wait(3);
+            float clock = family.Host.Run.Clock;
+            foreach (Party party in family.Everybody)
+            {
+                Assert.IsFalse(party.IsMoving);
+                Assert.IsTrue(party.IsHeldBy(2));
+                Assert.IsFalse(party.IsHeldBy(1));
+            }
+            family.Play(2f);
+            Assert.AreEqual(clock, family.Host.Run.Clock);
+
+            family.Guests[1].Pause(false);
+            family.Wait(3);
+            family.Play(1f);
+            Assert.Greater(family.Host.Run.Clock, clock + 0.8f);
+
+            family.Host.Pause(true);
+            family.Wait(3);
+            Assert.IsTrue(family.Guests[0].IsHeldBy(0));
+        }
+
+        [Test]
+        public void AQuietPhoneIsWaitedForUntilTheHostGoesOnWithoutIt()
+        {
+            using var family = new Family(_content, 2);
+            family.Start();
+            family.Play(2f);
+            family.Links[0].IsStuck = true;
+            family.Play(3f);
+            Assert.IsTrue(family.Host.IsHeldBy(1), "nothing has been heard for a while");
+            Assert.IsFalse(family.Host.IsMoving);
+            family.Links[0].Unstick();
+            family.Wait(3);
+            Assert.IsTrue(family.Host.IsMoving, "there she is again");
+
+            family.Links[0].IsStuck = true;
+            family.Play(3f);
+            family.Host.GoOnWithout(1);
+            family.Wait(3);
+            Assert.IsTrue(family.Host.IsMoving);
+            Assert.IsTrue(family.Host.Run.Players[1].HasLeft);
+            Assert.IsTrue(family.Guests[1].Run.Players[1].HasLeft);
+            Assert.AreNotEqual(PartyEnd.None, family.Guests[0].End);
+        }
+
+        [Test]
+        public void AFriendWhoLeavesDoesNotEndTheRun()
+        {
+            using var family = new Family(_content, 2);
+            family.Start();
+            family.Play(2f);
+            family.Guests[0].Dispose();
+            family.Play(2f);
+            Assert.IsTrue(family.Host.Run.Players[1].HasLeft);
+            Assert.AreEqual(RunPhase.Playing, family.Guests[1].Run.Phase);
+            Assert.AreEqual(2, family.Guests[1].Me, "nobody changes places in a run");
+
+            // There are two of them for the next one.
+            family.Start(Run.FullLength, 8);
+            Assert.AreEqual(2, family.Host.Run.Players.Count);
+            Assert.AreEqual(1, family.Guests[1].Me);
+        }
+
+        [Test]
+        public void WhenTheHostGoesHomeEverybodyIsTold()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(2f);
+            family.Host.Dispose();
+            family.Wait(2);
+            Assert.AreEqual(PartyEnd.HostLeft, family.Guests[0].End);
+            Assert.IsFalse(family.Guests[0].IsMoving);
+        }
+
+        [Test]
+        public void AFriendWhoIsBehindIsToldLessButMissesNothing()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(3f);
+            family.HostLinks[0].IsStuck = true;
+            int before = family.HostLinks[0].Sent, plops = family.Host.Run.Players[0].DroppingsMade;
+            family.Play(1.5f);
+            Assert.Less(family.HostLinks[0].Sent - before, 6, "no more than a few, or they would never catch up");
+            family.HostLinks[0].Unstick();
+            family.Play(1f);
+            Assert.AreEqual(family.Host.Run.Defeats, family.Guests[0].Run.Defeats, 2);
+            Assert.AreEqual(family.Host.Run.Clock, family.Guests[0].Run.Clock, 0.2f);
+        }
+
+        [Test]
+        public void RubbishIsShownTheDoorAndTheGameGoesOn()
+        {
+            using var family = new Family(_content, 2);
+            family.Start();
+            family.Play(1f);
+            family.Links[0].Send(new byte[] { 200, 1, 2, 3 });
+            family.Wait(2);
+            Assert.IsFalse(family.Links[0].IsOpen);
+            Assert.IsTrue(family.Host.Run.Players[1].HasLeft);
+            family.HostLinks[1].Send(Array.Empty<byte>());
+            family.Wait(2);
+            Assert.AreEqual(PartyEnd.LostTouch, family.Guests[1].End);
+
+            // Whatever anybody sends, nothing throws.
+            var random = new Unity.Mathematics.Random(3);
+            for (int i = 0; i < 400; i++)
+            {
+                var rubbish = new byte[random.NextInt(1, 60)];
+                for (int b = 0; b < rubbish.Length; b++) rubbish[b] = (byte)random.NextInt(b == 0 ? 12 : 256);
+                family.Knock(new Friend());
+                family.Links[^1].Send(rubbish);
+                family.HostLinks[^1].Send(rubbish);
+                Assert.DoesNotThrow(() => family.Wait(1));
+                family.Guests[^1].Dispose();
+            }
+        }
+
+        [Test]
+        public void AFriendCannotAskForMoreThanAPlayerCould()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            float2 start = family.Host.Run.Players[1].Radish.Position.xz;
+            // One step that lasts a minute, with a stick a kilometre long. Then a stick that is nowhere at all.
+            family.Links[0].Send(Wish(new float2(1000f, 0f), 60f));
+            family.Wait(3);
+            family.Play(0.2f);
+            float2 end = family.Host.Run.Players[1].Radish.Position.xz;
+            Assert.IsTrue(math.all(math.isfinite(end)));
+            Assert.Less(math.distance(start, end), 5f);
+
+            family.Links[0].Send(Wish(new float2(float.NaN, 0f), 0.02f));
+            family.Wait(2);
+            Assert.IsFalse(family.Links[0].IsOpen);
+
+            byte[] Wish(float2 move, float dt) => new byte[] { 3, 1 }.Concat(new[] { move.x, move.y, dt }.SelectMany(BitConverter.GetBytes)).Append((byte)0).ToArray();
+        }
+    }
+}
