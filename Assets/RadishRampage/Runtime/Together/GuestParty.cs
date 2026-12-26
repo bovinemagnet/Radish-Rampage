@@ -21,7 +21,7 @@ namespace RadishRampage
         private readonly ulong _key;
         private readonly ulong _ticket;
         private readonly Func<ICall> _callAgain;
-        private ILink _link;
+        private SealedLink _link;
         private ICall _call;
         private readonly List<(RunInput input, float dt)> _wants = new List<(RunInput, float)>();
         private Friend _me;
@@ -37,7 +37,7 @@ namespace RadishRampage
         public GuestParty(RunContent content, string version, Friend me, ILink link, ulong key, Func<ICall> callAgain) : base(content, version)
         {
             _me = me;
-            _link = link;
+            _link = SealedLink.AsGuest(link, key, version);
             _key = key;
             _callAgain = callAgain;
             var ticket = new byte[sizeof(ulong)];
@@ -48,8 +48,6 @@ namespace RadishRampage
 
         private void SayHello() => _link.Send(Message(Say.Hello, to =>
         {
-            to.Write(Version);
-            to.Write(_key);
             to.Write(_ticket);
             to.Write(Run?.Seed ?? 0UL);
             Write(to, _me);
@@ -71,9 +69,9 @@ namespace RadishRampage
                 Dispose();
                 return;
             }
-            if (_silence >= Lost || !_link.IsOpen && !IsIn)
+            if (_link.Refusal != PartyEnd.None || _silence >= Lost || !_link.IsOpen && !IsIn)
             {
-                End = PartyEnd.LostTouch;
+                End = _link.Refusal != PartyEnd.None ? _link.Refusal : PartyEnd.LostTouch;
                 Dispose();
                 return;
             }
@@ -106,7 +104,7 @@ namespace RadishRampage
             if (!_call.TryTake(out ILink link)) return;
             HangUp();
             _link.Dispose();
-            _link = link;
+            _link = SealedLink.AsGuest(link, _key, Version);
             _sinceCall = 0f;
             _wants.Clear();
             Run?.Me.ComeBack();

@@ -15,8 +15,10 @@ namespace RadishRampage
         // More than this on the way means that the other phone cannot keep up, and more would only make it later.
         private const int MostWaiting = 2;
         private const int MostStrangers = 8;
-        // More than a family's fingers slip, and few enough that nobody guesses one lock out of hundreds.
-        private const int MostWrong = 10;
+        // Every knock costs this phone a sum, and strangers may keep knocking.
+        private const float KnocksInASecond = 2f;
+        // Plenty for the few words that it takes to come in.
+        private const float Patience = 10f;
         // What a step counts for at least, or a phone could ask for any number that take no time at all.
         private const float ShortestStep = 0.001f;
         // Two phones never stop and start at quite the same moment. Without a little to spare, that would add up.
@@ -24,7 +26,7 @@ namespace RadishRampage
 
         private sealed class Guest
         {
-            public ILink Link;
+            public SealedLink Link;
             /// <summary>What only her phone knows. With it she gets her place again when her link has broken.</summary>
             public ulong Ticket;
             /// <summary>Her place among the friends, or 0 for somebody who has not said hello yet.</summary>
@@ -42,6 +44,7 @@ namespace RadishRampage
         private readonly ulong _key;
         private Action<BinaryWriter> _start;
         private int _wrong;
+        private float _knocks = MostStrangers;
         private bool _changed;
         private bool _stepping;
 
@@ -55,7 +58,7 @@ namespace RadishRampage
         }
 
         /// <summary>True once so many wrong words have been tried that nobody else is let in.</summary>
-        public bool IsLocked => _wrong >= MostWrong;
+        public bool IsLocked => _wrong >= GameKey.Tries(_key);
 
         /// <summary>Changes where they are going to play.</summary>
         public void GoTo(MapData map)
@@ -119,12 +122,19 @@ namespace RadishRampage
         public void GoOnWithout(int player)
         {
             Guest guest = _guests.Find(someone => someone.Player == player);
-            if (guest != null) ShowOut(guest, PartyEnd.LeftBehind);
+            if (guest == null) return;
+            guest.Link.Send(Message(Say.Sorry, to => to.Write((byte)PartyEnd.LeftBehind)));
+            Remove(guest);
         }
 
         public override void Update(float seconds)
         {
-            while (_guests.Count(guest => guest.Player == 0) < MostStrangers && _door.Open() is ILink link) _guests.Add(new Guest { Link = link });
+            _knocks = math.min(_knocks + seconds * KnocksInASecond, MostStrangers);
+            while (_knocks >= 1f && _guests.Count(guest => guest.Player == 0) < MostStrangers && _door.Open() is ILink link)
+            {
+                _knocks--;
+                _guests.Add(new Guest { Link = SealedLink.AsHost(link, _key, Version) });
+            }
             foreach (Guest guest in _guests.ToArray()) Listen(guest, seconds);
 
             int held = Held;
@@ -151,6 +161,12 @@ namespace RadishRampage
             while (guest.Link.TryReceive(out byte[] message))
             {
                 guest.Silence = 0f;
+                if (guest.Player == 0)
+                {
+                    Welcome(guest, message);
+                    if (guest.Player == 0) return;
+                    continue;
+                }
                 if (!TryRead(message, (what, from) => Hear(guest, what, from)))
                 {
                     Remove(guest);
@@ -159,21 +175,19 @@ namespace RadishRampage
                 // She may have been shown out for what she said.
                 if (!_guests.Contains(guest)) return;
             }
+            if (guest.Link.IsWrong)
+            {
+                Welcome(guest, null);
+                return;
+            }
             // Phones close every link of a game that has been put away for a few seconds. In a run her place is kept, because
             // nobody can come in later. In the lobby she comes in again like anybody else.
             bool isKept = guest.Player > 0 && Run != null;
-            if (guest.Silence >= Lost || !guest.Link.IsOpen && !isKept) Remove(guest);
+            if (guest.Silence >= (guest.Player > 0 ? Lost : Patience) || !guest.Link.IsOpen && !isKept) Remove(guest);
         }
 
         private void Hear(Guest guest, Say what, BinaryReader from)
         {
-            if (what == Say.Hello && guest.Player == 0)
-            {
-                Welcome(guest, from);
-                return;
-            }
-            if (guest.Player == 0) throw new InvalidDataException();
-
             RunPlayer player = Run?.Players[guest.Player];
             switch (what)
             {
@@ -218,28 +232,29 @@ namespace RadishRampage
             }
         }
 
-        private void Welcome(Guest guest, BinaryReader from)
+        /// <param name="hello">The first that she has said, or null when she does not know the words.</param>
+        private void Welcome(Guest guest, byte[] hello)
         {
-            if (from.ReadString() != Version)
+            ulong seed = 0;
+            Friend friend = default;
+            bool isRight = hello != null && TryRead(hello, (what, from) =>
             {
-                // The rest of the message may look different.
-                ShowOut(guest, PartyEnd.OtherVersion);
-                return;
-            }
-            ulong key = from.ReadUInt64();
-            guest.Ticket = from.ReadUInt64();
-            ulong seed = from.ReadUInt64();
-            Friend friend = ReadFriend(from);
-            Guest known = _guests.Find(someone => someone.Player > 0 && someone.Ticket == guest.Ticket);
+                if (what != Say.Hello) throw new InvalidDataException();
+                guest.Ticket = from.ReadUInt64();
+                seed = from.ReadUInt64();
+                friend = ReadFriend(from);
+            });
+            Guest known = isRight ? _guests.Find(someone => someone.Player > 0 && someone.Ticket == guest.Ticket) : null;
             if (known != null) TakeBack(known, guest, seed);
-            else if (Run != null) ShowOut(guest, PartyEnd.AlreadyPlaying);
-            else if (Everybody.Count == Run.MostPlayers) ShowOut(guest, PartyEnd.Full);
-            // Only now, so that nobody learns whether the words are right, or uses up tries, when they could not come in.
-            else if (IsLocked) ShowOut(guest, PartyEnd.Locked);
-            else if (key != _key)
+            // Whoever could not come in anyway hears the same for right words, wrong ones and rubbish, and uses up no tries.
+            // Otherwise a stranger could guess during a run for as long as she liked.
+            else if (Run != null) TurnAway(guest, PartyEnd.AlreadyPlaying);
+            else if (Everybody.Count == Run.MostPlayers) TurnAway(guest, PartyEnd.Full);
+            else if (IsLocked) TurnAway(guest, PartyEnd.Locked);
+            else if (!isRight)
             {
                 _wrong++;
-                ShowOut(guest, PartyEnd.WrongWords);
+                TurnAway(guest, PartyEnd.WrongWords);
             }
             else
             {
@@ -277,9 +292,9 @@ namespace RadishRampage
             }, math.clamp(dt, 0f, LongestStep));
         }
 
-        private void ShowOut(Guest guest, PartyEnd why)
+        private void TurnAway(Guest guest, PartyEnd why)
         {
-            guest.Link.Send(Message(Say.Sorry, to => to.Write((byte)why)));
+            guest.Link.Refuse(why);
             Remove(guest);
         }
 

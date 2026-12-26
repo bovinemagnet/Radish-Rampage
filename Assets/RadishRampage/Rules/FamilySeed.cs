@@ -21,14 +21,14 @@ namespace RadishRampage.Rules
         /// <summary>Ordinary runs take their seed from the clock, which is far past all of these.</summary>
         public static bool Is(ulong seed) => seed < Count;
 
-        /// <param name="words">Four places in <see cref="Words"/>.</param>
+        /// <param name="words">Places in <see cref="Words"/>.</param>
         public static ulong From(params int[] words) => words.Aggregate(0UL, (seed, word) => seed * (ulong)Words.Length + (ulong)word);
 
         /// <summary>The words that lead to this seed, first to last.</summary>
-        public static string Say(ulong seed)
+        public static string Say(ulong seed, int length = Length)
         {
-            var words = new string[Length];
-            for (int i = Length - 1; i >= 0; i--)
+            var words = new string[length];
+            for (int i = length - 1; i >= 0; i--)
             {
                 words[i] = Words[seed % (ulong)Words.Length];
                 seed /= (ulong)Words.Length;

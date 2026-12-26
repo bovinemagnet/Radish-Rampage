@@ -15,6 +15,11 @@ namespace RadishRampage.Tests
         /// <summary>While this is true, what is sent stays on this side.</summary>
         public bool IsStuck;
         public int Sent { get; private set; }
+        public byte[] Last { get; private set; }
+        /// <summary>What goes out in place of anything sealed, given the way to seal it.</summary>
+        public Func<Func<byte[], byte[]>, byte[]> Instead;
+
+        private Func<byte[], byte[]> _seal;
 
         private readonly Queue<byte[]> _stuck = new Queue<byte[]>();
 
@@ -32,11 +37,19 @@ namespace RadishRampage.Tests
         public void Send(byte[] message, Func<byte[], byte[]> onTheWay = null)
         {
             if (!IsOpen) return;
-            if (onTheWay != null) message = onTheWay(message);
+            if (onTheWay != null)
+            {
+                _seal = onTheWay;
+                message = Instead != null ? Instead(onTheWay) : onTheWay(message);
+            }
             Sent++;
+            Last = message;
             if (IsStuck) _stuck.Enqueue(message);
             else _other._coming.Enqueue((_other._now + Delay, message));
         }
+
+        /// <summary>Sends something that the phone on this side never would, but sealed as if it had.</summary>
+        public void SendAsIfMeant(byte[] message) => Send(message, _seal);
 
         public void Unstick()
         {

@@ -18,7 +18,15 @@ namespace RadishRampage.Tests
         private RunContent _content;
 
         [OneTimeSetUp]
-        public void Load() => _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+        public void Load()
+        {
+            _content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            // Or a step would sometimes be too early for them.
+            SealedLink.Elsewhere = work => work();
+        }
+
+        [OneTimeTearDown]
+        public void PutBack() => SealedLink.Elsewhere = SealedLink.OnAnotherThread;
 
         private sealed class Doorstep : IDoor
         {
@@ -47,13 +55,13 @@ namespace RadishRampage.Tests
             /// <summary>How many runs have begun, on all the phones.</summary>
             public int Begun => _runs.Count;
 
-            public Family(RunContent content, int guests = 0, int delay = 0)
+            public Family(RunContent content, int guests = 0, int delay = 0, ulong key = Key)
             {
                 _content = content;
-                Host = new HostParty(content, Version, new Friend { Bunny = 3, Hat = 1 }, _door, Key);
+                Host = new HostParty(content, Version, new Friend { Bunny = 3, Hat = 1 }, _door, key);
                 Watch(Host);
-                for (int i = 0; i < guests; i++) Knock(new Friend { Bunny = i, Hat = Friend.NoHat }, delay);
-                Wait(delay * 3 + 3);
+                for (int i = 0; i < guests; i++) Knock(new Friend { Bunny = i, Hat = Friend.NoHat }, delay, key: key);
+                Wait(delay * 5 + 3);
             }
 
             public IEnumerable<Party> Everybody => Guests.Prepend<Party>(Host);
@@ -65,6 +73,8 @@ namespace RadishRampage.Tests
                 Watch(guest);
                 return guest;
             }
+
+            public void KnockAndSayNothing() => Connect();
 
             private MemoryLink Connect(int delay = 0)
             {
@@ -139,6 +149,8 @@ namespace RadishRampage.Tests
             }
         }
 
+        private static int Seconds(float seconds) => (int)math.ceil(seconds / RunBot.Dt);
+
         [Test]
         public void FriendsMeetInTheLobby()
         {
@@ -203,7 +215,7 @@ namespace RadishRampage.Tests
         {
             using var family = new Family(_content, 1);
             for (ulong i = 1; i <= 30; i++) family.Knock(new Friend(), key: Key + i);
-            family.Wait(20);
+            family.Wait(Seconds(15f));
             Assert.IsTrue(family.Host.IsLocked);
             Assert.AreEqual(10, family.Guests.Count(guest => guest.End == PartyEnd.WrongWords), "after a few tries nobody is told any more");
             GuestParty late = family.Knock(new Friend());
@@ -221,9 +233,118 @@ namespace RadishRampage.Tests
             using var family = new Family(_content, 1);
             family.Start();
             for (ulong i = 1; i <= 30; i++) family.Knock(new Friend(), key: Key + i);
-            family.Wait(20);
+            family.Wait(Seconds(15f));
             Assert.AreEqual(30, family.Guests.Count(guest => guest.End == PartyEnd.AlreadyPlaying));
             Assert.IsFalse(family.Host.IsLocked, "a friend can still come in after the run");
+        }
+
+        /// <summary>Or a stranger could guess as often as she likes while nobody can come in, and come back with the right words.</summary>
+        [TestCase("playing")]
+        [TestCase("full")]
+        [TestCase("locked")]
+        public void NobodyLearnsWhetherWordsAreRightWhenTheyCouldNotComeIn(string why)
+        {
+            using var family = new Family(_content, why == "full" ? 3 : 1);
+            if (why == "playing") family.Start();
+            if (why == "locked")
+            {
+                for (ulong i = 1; i <= 10; i++) family.Knock(new Friend(), key: Key + i);
+                family.Wait(Seconds(5f));
+            }
+            byte[] expected = { 3, (byte)(why == "playing" ? PartyEnd.AlreadyPlaying : why == "full" ? PartyEnd.Full : PartyEnd.Locked) };
+            foreach (string how in new[] { "right", "wrong", "right, and then rubbish", "right, and then nothing" })
+            {
+                family.Wait(Seconds(1f));
+                GuestParty stranger = family.Knock(new Friend(), key: how == "wrong" ? Key + 99 : Key);
+                MemoryLink hers = family.Links[^1], hosts = family.HostLinks[^1];
+                if (how.EndsWith("rubbish")) hers.Instead = seal => seal(new byte[] { 0 });
+                if (how.EndsWith("nothing")) hers.Instead = seal => seal(Array.Empty<byte>());
+                family.Wait(3);
+                Assert.AreEqual(2, hosts.Sent, $"{how}: the host's number, and no");
+                CollectionAssert.AreEqual(expected, hosts.Last, how);
+                Assert.IsFalse(hosts.IsOpen, how);
+                Assert.AreEqual((PartyEnd)expected[1], stranger.End, how);
+            }
+        }
+
+        [Test]
+        public void AFriendWhoseLinkBreaksComesBackToALockedGarden()
+        {
+            using var family = new Family(_content, 1);
+            for (ulong i = 1; i <= 12; i++) family.Knock(new Friend(), key: Key + i);
+            family.Wait(Seconds(8f));
+            Assert.IsTrue(family.Host.IsLocked);
+            family.Start();
+            family.Play(2f);
+            family.IsInReach = true;
+            family.Links[0].Break();
+            family.Play(4f);
+            Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
+            Assert.IsTrue(family.Host.IsMoving && family.Guests[0].IsMoving);
+        }
+
+        /// <summary>There are 256 times as many locks there, and anybody in the world can knock.</summary>
+        [Test]
+        public void MoreWrongWordsAreForgivenOverTheInternet()
+        {
+            ulong key = GameKey.ForRoom(123, 4567);
+            using var family = new Family(_content, 1, key: key);
+            Assert.AreEqual(2, family.Host.Friends.Count);
+            for (ulong i = 1; i <= 99; i++) family.Knock(new Friend(), key: key + i);
+            family.Wait(Seconds(50f));
+            Assert.IsFalse(family.Host.IsLocked);
+            family.Knock(new Friend(), key: key - 1);
+            family.Wait(Seconds(1f));
+            Assert.IsTrue(family.Host.IsLocked);
+        }
+
+        [Test]
+        public void StrangersWhoSayNothingDoNotBlockTheDoor()
+        {
+            using var family = new Family(_content);
+            for (int i = 0; i < 30; i++) family.KnockAndSayNothing();
+            family.Wait(Seconds(3f));
+            family.Knock(new Friend());
+            family.Wait(Seconds(50f));
+            Assert.AreEqual(2, family.Host.Friends.Count);
+            Assert.IsFalse(family.Host.IsLocked);
+        }
+
+        /// <summary>Each of them costs the host's phone a sum, in the middle of a run too.</summary>
+        [Test]
+        public void KnocksAreAnsweredOneAfterTheOther()
+        {
+            int sums = 0;
+            SealedLink.Elsewhere = work =>
+            {
+                sums++;
+                work();
+            };
+            using var family = new Family(_content);
+            for (ulong i = 1; i <= 100; i++) family.Knock(new Friend(), key: Key + i);
+            sums = 0;
+            family.Wait(Seconds(10f));
+            SealedLink.Elsewhere = work => work();
+            Assert.Less(family.HostLinks.Count(link => link.Sent > 0), 32);
+            Assert.Greater(sums, 0);
+        }
+
+        [Test]
+        public void SomebodyInBetweenCanOnlyBreakALink()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(2f);
+            family.IsInReach = true;
+            foreach (MemoryLink link in new[] { family.Links[0], family.HostLinks[0] })
+            {
+                family.Links[^1].Send(new byte[] { 9, 8, 7 });
+                family.HostLinks[^1].Send(link.Last);
+                family.Play(3f);
+                Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
+                Assert.IsTrue(family.Host.IsMoving && family.Guests[0].IsMoving, "she has called again");
+            }
+            Assert.Greater(family.Links.Count, 2);
         }
 
         [Test]
@@ -496,7 +617,7 @@ namespace RadishRampage.Tests
             float2 start = family.Host.Run.Players[1].Radish.Position.xz;
             for (int i = 0; i < 20; i++)
             {
-                for (int step = 0; step < 40; step++) family.Links[^1].Send(Wish(new float2(1f, 0f), 0.05f));
+                for (int step = 0; step < 40; step++) family.Links[^1].SendAsIfMeant(Wish(new float2(1f, 0f), 0.05f));
                 family.Wait(1);
                 family.Links[^1].Break();
                 family.Play(0.05f);
@@ -557,24 +678,29 @@ namespace RadishRampage.Tests
             using var family = new Family(_content, 2);
             family.Start();
             family.Play(1f);
-            family.Links[0].Send(new byte[] { 200, 1, 2, 3 });
+            family.Links[0].SendAsIfMeant(new byte[] { 200, 1, 2, 3 });
             family.Wait(2);
             Assert.IsFalse(family.Links[0].IsOpen);
             Assert.IsTrue(family.Host.Run.Players[1].HasLeft);
-            family.HostLinks[1].Send(Array.Empty<byte>());
+            family.HostLinks[1].SendAsIfMeant(Array.Empty<byte>());
             family.Wait(2);
             Assert.AreEqual(PartyEnd.LostTouch, family.Guests[1].End);
 
             // Whatever anybody sends, nothing throws.
             var random = new Unity.Mathematics.Random(3);
-            for (int i = 0; i < 400; i++)
+            for (int i = 0; i < 200; i++)
             {
                 var rubbish = new byte[random.NextInt(1, 60)];
                 for (int b = 0; b < rubbish.Length; b++) rubbish[b] = (byte)random.NextInt(b == 0 ? 12 : 256);
                 family.Knock(new Friend());
-                family.Links[^1].Send(rubbish);
-                family.HostLinks[^1].Send(rubbish);
-                Assert.DoesNotThrow(() => family.Wait(1));
+                Assert.DoesNotThrow(() =>
+                {
+                    // Some of it is sealed by somebody who knows the words.
+                    if (i % 2 == 0) family.Wait(Seconds(0.5f));
+                    family.Links[^1].SendAsIfMeant(rubbish);
+                    family.HostLinks[^1].SendAsIfMeant(rubbish);
+                    family.Wait(Seconds(0.5f));
+                });
                 family.Guests[^1].Dispose();
             }
         }
@@ -586,14 +712,14 @@ namespace RadishRampage.Tests
             family.Start();
             float2 start = family.Host.Run.Players[1].Radish.Position.xz;
             // One step that lasts a minute, with a stick a kilometre long. Then a stick that is nowhere at all.
-            family.Links[0].Send(Wish(new float2(1000f, 0f), 60f));
+            family.Links[0].SendAsIfMeant(Wish(new float2(1000f, 0f), 60f));
             family.Wait(3);
             family.Play(0.2f);
             float2 end = family.Host.Run.Players[1].Radish.Position.xz;
             Assert.IsTrue(math.all(math.isfinite(end)));
             Assert.Less(math.distance(start, end), 5f);
 
-            family.Links[0].Send(Wish(new float2(float.NaN, 0f), 0.02f));
+            family.Links[0].SendAsIfMeant(Wish(new float2(float.NaN, 0f), 0.02f));
             family.Wait(2);
             Assert.IsFalse(family.Links[0].IsOpen);
 
@@ -607,7 +733,7 @@ namespace RadishRampage.Tests
             family.Play(1f);
             // Three minutes of running, all at once.
             byte[] sprint = Wishes(new float2(1f, 0f), 0.05f, 240);
-            for (int i = 0; i < 15; i++) family.Links[0].Send(sprint);
+            for (int i = 0; i < 15; i++) family.Links[0].SendAsIfMeant(sprint);
             float2 start = family.Host.Run.Players[1].Radish.Position.xz;
             family.Play(0.5f);
             Assert.IsTrue(family.Host.IsMoving);
@@ -625,7 +751,7 @@ namespace RadishRampage.Tests
             float2 start = family.Host.Run.Players[1].Radish.Position.xz;
             for (int i = 0; i < 30f / RunBot.Dt; i++)
             {
-                if (i % 20 == 0) family.Links[0].Send(Wishes(new float2(1f, 0f), 0.05f, 10));
+                if (i % 20 == 0) family.Links[0].SendAsIfMeant(Wishes(new float2(1f, 0f), 0.05f, 10));
                 family.Wait(1);
             }
             family.Host.Pause(false);
@@ -640,7 +766,7 @@ namespace RadishRampage.Tests
             using var family = new Family(_content, 1);
             family.Start();
             family.Play(1f);
-            for (int i = 0; i < 15; i++) family.Links[0].Send(Wishes(default, 0.05f, 240));
+            for (int i = 0; i < 15; i++) family.Links[0].SendAsIfMeant(Wishes(default, 0.05f, 240));
             family.Play(4f);
             Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
             Assert.Less(math.distance(family.Host.Run.Players[1].Radish.Position, family.Guests[0].Run.Me.Radish.Position), 1f);
@@ -676,7 +802,7 @@ namespace RadishRampage.Tests
                     Put(BitConverter.GetBytes(float.NaN), at);
                     break;
             }
-            family.HostLinks[0].Send(message);
+            family.HostLinks[0].SendAsIfMeant(message);
             Assert.DoesNotThrow(() => family.Guests[0].Update(RunBot.Dt));
             Assert.AreEqual(believed ? PartyEnd.None : PartyEnd.LostTouch, family.Guests[0].End);
             Assert.AreEqual(clover, family.Guests[0].Run.Clover, 1, "and nobody is paid for it");
