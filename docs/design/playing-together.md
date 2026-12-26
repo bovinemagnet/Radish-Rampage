@@ -74,7 +74,7 @@ They would find bunnies, hats and carrots, and no names. A real lock would need 
 ## What it changes about the promises
 
 - **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. Until the family says yes to it, the game that goes on a phone still refuses it, and has no button for playing together. Only a separate build, `PhoneBuild.AndroidTogether`, asks for it.
-- **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It has never been built or tried.
+- **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It builds, but it has never been on an iPhone.
 - **The game only talks to addresses that homes give out,** and only after somebody has tapped *Open my garden* or *Join*.
 - **Everything else stays:** no accounts, names, chat, ads or collected data, and the game still plays with no network at all.
 - The PRD says that the only connection is to the store. If the family says yes, that line and the release check need changing too.
@@ -83,7 +83,7 @@ They would find bunnies, hats and carrots, and no names. A real lock would need 
 
 - [ ] The family's yes or no to the internet permission.
 - [ ] Two real phones on one Wi-Fi network, with a person on each.
-- [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get.
+- [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
 - [ ] **Over the internet** two phones cannot usually find each other, so something in the middle has to pass messages on. Somebody has to run it. That is a choice for the family, later.

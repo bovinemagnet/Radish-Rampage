@@ -53,6 +53,10 @@ namespace RadishRampage
 
         private protected readonly List<Friend> Everybody = new List<Friend>();
 
+        // Used again for every message, because a host sends 60 long ones a second.
+        private readonly MemoryStream _message = new MemoryStream();
+        private readonly BinaryWriter _to;
+
         private protected enum Say : byte
         {
             // From a friend to the host.
@@ -74,6 +78,7 @@ namespace RadishRampage
             Content = content;
             Version = version;
             Map = content.Map;
+            _to = new BinaryWriter(_message);
         }
 
         private protected RunContent Content { get; }
@@ -134,13 +139,13 @@ namespace RadishRampage
             Started?.Invoke(run);
         }
 
-        private protected static byte[] Message(Say what, Action<BinaryWriter> more = null)
+        private protected byte[] Message(Say what, Action<BinaryWriter> more = null)
         {
-            using var stream = new MemoryStream();
-            using var to = new BinaryWriter(stream);
-            to.Write((byte)what);
-            more?.Invoke(to);
-            return stream.ToArray();
+            _message.SetLength(0);
+            _to.Write((byte)what);
+            more?.Invoke(_to);
+            _to.Flush();
+            return _message.ToArray();
         }
 
         /// <summary>False if it makes no sense.</summary>
