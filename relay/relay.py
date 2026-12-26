@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The relay of Radish Rampage: it brings phones in different homes together. It needs Python 3.8 or later, and nothing else.
+"""The relay of Radish Rampage: it brings phones in different homes together. It needs Python 3.9 or later, and nothing else.
 
     python3 relay.py [port] [address of this computer]
 

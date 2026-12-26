@@ -11,6 +11,9 @@ namespace RadishRampage.Tests
     {
         private Process _process;
 
+        // What /usr/bin/env says when there is no python3.
+        private const int NoSuchProgram = 127;
+
         private readonly string _program;
 
         /// <param name="speed">How many bytes a second go each way, if it should be slower than usual.</param>
@@ -37,16 +40,14 @@ namespace RadishRampage.Tests
 
         private void Start(int port)
         {
-            try
-            {
-                _process = Process.Start(new ProcessStartInfo("/usr/bin/env", $"python3 {_program} {port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                Assert.Ignore("The relay needs python3");
-            }
+            _process = Process.Start(new ProcessStartInfo("/usr/bin/env", $"python3 {_program} {port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
             string said = _process.StandardOutput.ReadLine();
-            Assert.IsNotNull(said, "the relay has started");
+            if (said == null)
+            {
+                _process.WaitForExit();
+                if (_process.ExitCode == NoSuchProgram) Assert.Ignore("The relay needs python3");
+                Assert.Fail("The relay has not started");
+            }
             Port = int.Parse(said.Substring(said.LastIndexOf(' ') + 1));
         }
 
