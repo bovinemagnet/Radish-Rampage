@@ -225,6 +225,20 @@ namespace RadishRampage.Tests
             }
         }
 
+        /// <summary>A line can go quiet in the middle of a word, and nobody hangs up.</summary>
+        [Test]
+        public void HalfAKnockDoesNotKeepTheDoorShut()
+        {
+            var relay = new TcpListener(IPAddress.Loopback, 0);
+            relay.Start();
+            using var door = new RelayDoor(new Relay("127.0.0.1", ((IPEndPoint)relay.LocalEndpoint).Port), () => 3);
+            using Socket line = relay.AcceptSocket();
+            line.Send(Encoding.ASCII.GetBytes("OK\nKNO"));
+            Assert.IsTrue(RealPlay.Soon(relay.Pending, 10f), "it calls again");
+            Assert.IsTrue(door.HasRoom);
+            relay.Stop();
+        }
+
         /// <summary>Says the same to everybody and hangs up.</summary>
         private sealed class Somebody : IDisposable
         {

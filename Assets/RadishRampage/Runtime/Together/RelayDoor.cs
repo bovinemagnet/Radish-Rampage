@@ -20,6 +20,7 @@ namespace RadishRampage
         // More than a host lets in at once anyway.
         private const int MostKnocks = 8;
         private const int LookEvery = 200;
+        private const int HalfALine = 2000;
         // Routers forget a line on which nothing has been said for a while, and the relay gives up on it after a minute.
         private const float SaySomethingEvery = 15f;
         private const float Silence = 30f;
@@ -89,6 +90,8 @@ namespace RadishRampage
         private void Listen(Socket line)
         {
             Stopwatch heard = Stopwatch.StartNew(), said = Stopwatch.StartNew();
+            // What the relay says comes in one piece, unless the line goes quiet in the middle of it.
+            line.ReceiveTimeout = HalfALine;
             try
             {
                 while (!IsClosed && heard.Elapsed.TotalSeconds < Silence)

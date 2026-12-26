@@ -1,6 +1,6 @@
 # Playing together
 
-**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network is built and tested on a Mac, but not yet on two real phones: see [what is left](#what-is-left). Playing over the internet is being built: see [over the internet](#over-the-internet). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
+**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. Neither has been tried on two real phones, and nothing has gone over the real internet yet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
 
 ## How it plays
 
@@ -23,7 +23,7 @@ These are first choices, made so that building could start. Any of them can chan
 
 ## How it works
 
-One phone, the host, plays the real run. The others send what their thumbs are doing, and get back what the garden looks like about 20 times a second.
+One phone, the host, plays the real run. The others send what their thumbs are doing, and get back what the garden looks like about 20 times a second, or 10 over the internet.
 
 Between two of those words a friend's phone plays on by itself. Words on a home network do not arrive evenly, so three things keep the picture steady:
 
@@ -67,15 +67,21 @@ How a friend gets in:
 
 From there on everything is as on one Wi-Fi network, with the same messages, waiting and coming back. When the host's game has been put away for a while, the relay keeps the room for it for 90 seconds.
 
+**Half as many words.** A full garden is up to 9 KB each time it is told. Over the internet the host tells it 10 times a second and not 20, because somebody may pay for it by the megabyte or have a thin line. Until the gate opens, a run comes to about 20 MB with one friend, and about 30 MB for each of three. A host with three friends sends up to 2.3 Mbit/s when the garden is full, which not every home line can. Packing the words more tightly was tried, and would save only another quarter.
+
+**A thin line.** Words that cannot get through would pile up on the way, each later than the last. So a friend's phone says when it has heard one, and the host never has more than 0.4 seconds of them on the way. On a line that carries a third of what the game wants, a word then arrives about a second late. Without that rule it was five after a quarter of a minute, and growing.
+
 **The relay is not trusted.** It cannot read what it passes on, change it or come into the garden, because [the lock](#the-lock) is between the phones. It does see the internet address of each home and when somebody plays, as anything on the internet does. It writes none of that down.
 
-**Strangers.** The relay is open to the whole internet, so it limits how many rooms and lines one address may have, how often it may knock, how much goes through a line and how long a silent one stays.
+**Strangers.** The relay is open to the whole internet, so it limits how many rooms and lines one home may have, how often it may knock, how much goes through a line and how long a silent one stays.
 
-**A grown-up decides.** Playing over the internet is off until somebody switches it on behind the sum on the page *For grown-ups*. A build that has not been given a relay's address does not even mention it. The address comes from a file that is not in the repository, `relay.txt`, because the repository is public.
+**A grown-up decides.** Playing over the internet is off until somebody switches it on under *Friends far away*, behind the sum on the page *For grown-ups*. That page says where the game then goes and what can be seen there. A phone on which it is off neither opens a garden to the internet nor calls anybody there, and a child who taps six words is told to ask a grown-up. A build that has not been given a relay's address does not even mention it. The address comes from a file that is not in the repository, `relay.txt`, because the repository is public.
+
+How to run the relay is on [its own page](../../relay/README.md).
 
 ## The game key
 
-Words from the family seed's list, tapped on the same kind of screen: four on one Wi-Fi network, and six over the internet. The friend taps whatever is on the host's screen. The four do two things:
+Words from the family seed's list, tapped on the same kind of screen: four on one Wi-Fi network, and six over the internet. The friend taps whatever is on the host's screen. The places for a fifth and a sixth word only appear when somebody taps a fifth. The four do two things:
 
 - **They say which phone to call:** the last number of the host's address. Phones on one Wi-Fi network share the rest of it, so nothing has to be looked up and nobody else is asked.
 - **They are a lock.** Each address has 625 different sets of words, and the host picks one by chance every time. A phone that does not know the words is not let in, and after ten wrong tries nobody else is.
@@ -109,13 +115,16 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - Two copies on one Mac with a pretend busy Wi-Fi between them, which holds every word up by 6 to 200 ms: the crowd changes its speed from one picture to the next by at most 0.5 m/s in 95 of 100 cases on the friend's screen, against 0.4 on the host's. Before the three things above it was 5.1, and it showed as a constant twitch.
 - Two copies of the game on one Mac, each with all its screens, for 75 seconds at 60 frames a second. A bunny was mostly 8 to 23 cm from where the other copy showed her, and never much more than a metre.
 - A pretend Android phone against a Mac, each as the host and as the friend. That is how the closing of links came to light.
+- Whole games through the real relay, on one Mac: with both screens, with every line breaking at once in the middle of a run, with rooms that are taken, with strangers at the door, and with something else listening at the relay's address.
+- The same two copies with a pretend internet in between, which holds every word up by 45 to 100 ms and now and then by 300: at 10 words a second the crowd moves as evenly as at 20. The number from above is 0.7 m/s for both.
+- The relay by itself, on three versions of Python: a stranger who walks past all the rooms, changes between thousands of addresses, says nothing, or sends rubbish.
 - Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.
 
 ## What it changes about the promises
 
 - **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. Until the family says yes to it, the game that goes on a phone still refuses it, and has no button for playing together. Only a separate build, `PhoneBuild.AndroidTogether`, asks for it.
 - **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It builds, but it has never been on an iPhone.
-- **The game only talks to addresses that homes give out,** and to the relay if a grown-up has switched that on. It does so only after somebody has tapped *Open my garden* or *Join*.
+- **The game only talks to addresses that homes give out,** and to the relay if a grown-up has switched that on. It does so only after somebody has tapped *Open my garden*, *Open it far and wide* or *Join*.
 - **Everything else stays:** no accounts, names, chat, ads or collected data, and the game still plays with no network at all.
 - The PRD says that the only connection is to the store. If the family says yes, that line and the release check need changing too.
 
@@ -126,4 +135,7 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
-- [ ] **Over the internet** two phones cannot usually find each other, so something in the middle has to pass messages on. Somebody has to run it. That is a choice for the family, later.
+- [ ] **A relay on the internet.** [Somebody has to run one](../../relay/README.md), and its address goes into `relay.txt`. That is the family's choice.
+- [ ] Two phones in two homes, one of them on mobile data. Real lines have delays, gaps and routers that no pretend one has.
+- [ ] Somebody who knows about such things to look at [the lock](#the-lock).
+- [ ] When the game goes to the stores: Apple asks about scrambling like this, and both stores ask what leaves the phone.

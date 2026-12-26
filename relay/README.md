@@ -28,7 +28,7 @@ Give it a name, not a number like 192.0.2.7: some phone companies only have the 
 
 ## How much goes through it
 
-For each friend about 10 KB a second at the start of a run, and up to 95 KB when the garden is full. A run of ten minutes comes to about 30 MB for a single friend, and about 40 MB for each of three. That is once in and once out for the relay, and the host has to send it to every friend.
+For each friend about 10 KB a second at the start of a run, and up to 95 KB when the garden is full. The eight minutes until the gate opens come to about 20 MB for a single friend, and about 30 MB for each of three. That is once in and once out for the relay, and the host has to send it to every friend.
 
 ## Limits against strangers
 
