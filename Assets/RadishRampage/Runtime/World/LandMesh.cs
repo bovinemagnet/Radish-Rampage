@@ -406,7 +406,7 @@ namespace RadishRampage
             }
 
             // Next to nothing at the ends, or the turf would stop like a cut plank.
-            float2 Reach(int point) => math.normalize(out_[point]) * (_ends.Contains(point) ? 0.05f * LipOut : LipOut);
+            float2 Reach(int point) => math.normalizesafe(out_[point]) * (_ends.Contains(point) ? 0.05f * LipOut : LipOut);
             float3 Lip(float3 at, float2 way)
             {
                 float further = 0.7f + Dice(at).x * 0.9f * _rough;

@@ -23,12 +23,18 @@ namespace RadishRampage
         private Texture2D _shade;
         private bool _isDimmed;
 
-        public ref readonly HeightField Ground => ref _ground;
-
-        private void Awake()
+        /// <summary>The test hill, unless somebody has shown a map. Drawing one takes a while, so not before it is asked for.</summary>
+        public ref readonly HeightField Ground
         {
-            _greyHill = GreyHill.Build(Allocator.Persistent);
-            Show(_greyHill);
+            get
+            {
+                if (_parts == null)
+                {
+                    _greyHill = GreyHill.Build(Allocator.Persistent);
+                    Show(_greyHill);
+                }
+                return ref _ground;
+            }
         }
 
         public void Show(in HeightField ground, in MapLook look)
@@ -78,7 +84,7 @@ namespace RadishRampage
 
         private void OnDestroy()
         {
-            _greyHill.Dispose();
+            if (_greyHill.Heights.IsCreated) _greyHill.Dispose();
             Clear();
         }
     }
