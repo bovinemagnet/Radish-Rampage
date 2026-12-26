@@ -151,7 +151,7 @@ A much newer and faster phone, with Android 17. The same test, on 24 December 20
 
 Two things keep Radish in sight.
 
-1. **The camera climbs** over a wall that is about to come between them.
+1. **The camera climbs** over a wall that is about to come between them, up to 4 m.
 2. **The wall fades** whenever some of her is still covered, and so does a boss. A hole opens round her in about a sixth of a second, and closes again behind her.
 
 How it fades:
@@ -170,17 +170,24 @@ How it fades:
 - In real play the gain is too small to see. Four runs each, with and without the second version, averaged 57.8 and 58.0 frames a second. In the stretches at 60, drawing took 15.5 ms with it and 15.8 ms without.
 - Those times are of the shader in version 1.0.0, which was Unity's Simple Lit with a hole in it. Since then it does its own light, in `Daylight.hlsl`, which the plants share. After an update of Unity's render pipeline, look at all three gardens again.
 
-The climb came first, and still does most of the work. This is how much of a run Radish's head would be behind a wall without the fading. The bot played 12 gardens of each map for up to 5 minutes, and never turned the camera, which a player can.
+The climb came first, and in version 1.0.0 it did most of the work, up to 9 m high. Beside a tall cliff that swung the camera nearly overhead and back within a second, and sometimes it jumped up by most of a metre in one frame. The hole can be relied on now, so `CameraLift` climbs less:
 
-| | A camera that climbs late | As it is now | As it is now, zoomed right out |
+- It stops at 4 m, unless the camera would be in the ground. The hole does the rest.
+- It looks 0.45 seconds ahead of her, but not past a wall that would stop her.
+- It starts before a cliff is under the camera, 2.5 m away from it, and hurries only for that.
+- It comes down slower than it goes up, so that it does not bob beside a row of rocks.
+
+The bot played three Quick Hops in each garden, and both cameras followed the same runs:
+
+| | Jumps in a minute | Fastest tilt, degrees a second | Hole open |
 | --- | --- | --- | --- |
-| The Allotment | 1.4% | 0.6% | 1.3% |
-| Compost Canyon | 1.6% | 0.6% | 1.6% |
-| The Midnight Greenhouse | 1.8% | 1.0% | 1.8% |
+| The Allotment | 2.6, now 0 | 232, now 52 | 3.8%, now 3.5% |
+| Compost Canyon | 4.6, now 0 | 184, now 57 | 7.2%, now 5.9% |
+| The Midnight Greenhouse | 3.8, now 0 | 179, now 58 | 7.6%, now 7.7% |
 
-- Only play counts. Once a run is won the game stands still, and so does whatever the camera sees.
-- The camera looks 0.3 seconds ahead of her, but not past a wall that would stop her. Looking further ahead helps no more, and keeps it higher than it needs to be.
-- The price is that it climbs more than 1.5 m about twice a minute, where it used to be once.
+- A jump is a frame in which the camera moves 12 cm further up or down than in the frame before.
+- The hole is open for longer than she is covered, because it takes a moment to close.
+- `TheCameraNeverJumpsOrTurnsOverInARealRun` plays one of those runs in each garden, from three distances.
 
 ## Score
 

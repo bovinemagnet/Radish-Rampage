@@ -80,7 +80,7 @@ namespace RadishRampage
             const int samples = 20;
             const float margin = 0.4f;
             float needed = eye.y;
-            for (float ahead = 0f; ahead < 0.31f; ahead += 0.15f)
+            for (float ahead = 0f; ahead < 0.46f; ahead += 0.15f)
             {
                 float2 on = velocity * ahead;
                 // A wall in front stops her, so she will never be there.

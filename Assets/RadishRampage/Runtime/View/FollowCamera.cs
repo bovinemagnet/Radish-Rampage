@@ -12,12 +12,9 @@ namespace RadishRampage
         [SerializeField] private RabbitSource _rabbit;
         [SerializeField] private PlayerInput _input;
         [SerializeField] private float _lookHeight = 1.4f;
-        [SerializeField] private float _groundClearance = 0.8f;
         [SerializeField] private float _heightSmoothing = 0.12f;
         [SerializeField] private float _fieldOfView = 58f;
         [SerializeField] private float _speedFieldOfView = 12f;
-        [Tooltip("Highest the camera climbs to see over a rock.")] [SerializeField] private float _mostLift = 9f;
-        [SerializeField] private float _liftSmoothing = 0.22f;
         [SerializeField] private float _zoomSmoothing = 0.08f;
         [SerializeField] private float _holeSpeed = 9f;
 
@@ -26,8 +23,7 @@ namespace RadishRampage
         private float _height;
         private float _heightSpeed;
         private float _shake;
-        private float _lift;
-        private float _liftSpeed;
+        private CameraLift _lift;
         private float _distance = CameraOrbit.Usual;
         private float _zoomSpeed;
         private float _hole;
@@ -72,7 +68,8 @@ namespace RadishRampage
             _orbit = CameraOrbit.Default;
             _orbit.Distance = _distance = distance;
             _height = _rabbit.State.Position.y;
-            _heightSpeed = _shake = _lift = _liftSpeed = _zoomSpeed = _low = 0f;
+            _heightSpeed = _shake = _zoomSpeed = _low = 0f;
+            _lift = default;
         }
 
         /// <summary>Looks Radish in the face for the title, from close by, with the sun a little to one side of the camera.</summary>
@@ -101,9 +98,7 @@ namespace RadishRampage
             math.sincos(_orbit.Pitch, out float up, out float along);
             float2 back = -_orbit.Forward * along;
             float3 eye = focus + new float3(back.x, up, back.y) * _distance;
-            float lift = math.min(CameraOrbit.Climb(_world.Ground, focus, eye, state.Velocity.xz), _mostLift);
-            _lift = Mathf.SmoothDamp(_lift, lift, ref _liftSpeed, _liftSmoothing);
-            eye.y = math.max(eye.y + _lift, _world.Ground.Height(eye.xz) + _groundClearance);
+            eye.y = _lift.Height(_world.Ground, focus, eye, state.Velocity.xz, Time.deltaTime);
             bool hidden = CameraOrbit.Hides(_world.Ground, state.Position, eye) || _bigThing != null && CameraOrbit.Hides(_bigThing.bounds, _bigThingPlace, state.Position, eye);
             _hole = Mathf.MoveTowards(_hole, hidden ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);
             SeeThroughTo(state.Position, _framesToPractise-- > 0 ? 0.01f : _hole);

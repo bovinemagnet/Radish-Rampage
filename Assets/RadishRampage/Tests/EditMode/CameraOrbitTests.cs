@@ -1,5 +1,9 @@
+using System.Linq;
 using NUnit.Framework;
+using RadishRampage.EditorTools;
+using RadishRampage.Rules;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 
 namespace RadishRampage.Tests
@@ -59,6 +63,43 @@ namespace RadishRampage.Tests
             float3 focus = new float3(0f, 1.4f, 0f), eye = new float3(0f, 4.6f, -7.3f);
 
             Assert.AreEqual(0f, CameraOrbit.Climb(ground, focus, eye, new float2(0f, speed)), 1e-3f);
+        }
+
+        /// <summary>The bot plays a Quick Hop, in the garden and with the seed where the camera used to jump the most.</summary>
+        [Test]
+        public void TheCameraNeverJumpsOrTurnsOverInARealRun([Values(0, 1, 2)] int kind, [Values(CameraOrbit.Nearest, CameraOrbit.Usual, CameraOrbit.Furthest)] float distance)
+        {
+            const float dt = 1f / 60f;
+            var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            using var run = new Run(content, 77, Run.QuickHopLength, map: content.Maps.ElementAt(kind));
+            using var bot = new RunBot(run) { SeekGateAt = 36f, ReactionSeconds = 0.12f, Twists = true };
+            CameraOrbit orbit = CameraOrbit.Default;
+            CameraLift lift = default;
+            float height = run.Radish.Position.y, heightSpeed = 0f, eyeWas = 0f, riseWas = 0f, tiltWas = 0f;
+            float hop = 0f, turn = 0f, steepest = 0f;
+            for (int i = 0; run.Clock < 120f && run.Phase != RunPhase.Over && run.Phase != RunPhase.Won;)
+            {
+                if (run.Me.IsChoosing) { run.Choose(bot.PickCard()); continue; }
+                run.Step(bot.Think(), dt);
+                float3 at = run.Radish.Position, speed = run.Radish.Velocity;
+                orbit.Drift(speed.xz, content.Rabbit.WalkSpeed, dt);
+                height = Mathf.SmoothDamp(height, at.y, ref heightSpeed, 0.12f, float.PositiveInfinity, dt);
+                var focus = new float3(at.x, height + 1.4f, at.z);
+                float3 eye = focus + new float3(-orbit.Forward.x * math.cos(orbit.Pitch), math.sin(orbit.Pitch), -orbit.Forward.y * math.cos(orbit.Pitch)) * distance;
+                eye.y = lift.Height(run.Map.Ground, focus, eye, speed.xz, dt);
+                float rise = eye.y - eyeWas, tilt = math.degrees(math.atan2(eye.y - focus.y, math.distance(eye.xz, focus.xz)));
+                if (i++ > 1)
+                {
+                    hop = math.max(hop, math.abs(rise - riseWas));
+                    turn = math.max(turn, math.abs(tilt - tiltWas) / dt);
+                    steepest = math.max(steepest, tilt);
+                }
+                (eyeWas, riseWas, tiltWas) = (eye.y, rise, tilt);
+            }
+            Debug.Log($"camera, garden {kind} from {distance} m: hops {hop:0.00} m, tilts {turn:0} degrees a second, {steepest:0} degrees at the steepest");
+            Assert.Less(hop, 0.15f, "metres further in one frame than in the one before");
+            Assert.Less(turn, 90f, "degrees a second");
+            Assert.Less(steepest, 60f, "degrees, or she is seen from straight above");
         }
 
         [Test]
