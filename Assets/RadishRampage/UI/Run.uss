@@ -20,6 +20,11 @@
     justify-content: center;
 }
 
+/* Behind words that would otherwise lie across a bunny's face */
+.dim {
+    background-color: rgba(28, 40, 30, 0.9);
+}
+
 .title-screen {
     align-items: center;
     justify-content: flex-start;
@@ -185,14 +190,16 @@
 
 .picker-row {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    align-items: center;
+    left: 50%;
+    bottom: 0;
+    height: 96px;
+    margin-left: 262px;
+    justify-content: center;
+    align-items: flex-start;
 }
 
 .picker-words {
-    align-items: center;
+    max-width: 370px;
     padding: 2px 20px 5px 20px;
     border-radius: 18px;
     background-color: rgba(28, 40, 30, 0.72);
@@ -208,6 +215,7 @@
 
 .picker-ability {
     font-size: 23px;
+    white-space: normal;
     color: rgb(255, 250, 238);
     padding: 0;
     margin: 0;
@@ -244,16 +252,25 @@
 .map-button {
     right: auto;
     left: 350px;
-    font-size: 34px;
+    top: 12px;
+    height: 74px;
+    font-size: 30px;
 }
 
-/* Under the family seed, clear of the name of the game */
+/* Above the family seed, if this game has it */
+.corner-stack {
+    position: absolute;
+    top: 20px;
+    left: 30px;
+    align-items: flex-start;
+}
+
 .together-button {
-    top: 130px;
     min-width: 0;
-    height: 76px;
-    padding: 0 20px;
-    font-size: 31px;
+    height: 86px;
+    margin: 0 0 24px 0;
+    padding: 0 24px;
+    font-size: 35px;
 }
 
 /* Who is in the lobby, and where they are going */
@@ -293,7 +310,7 @@
     margin-bottom: 6px;
     padding: 0 6px 0 14px;
     border-radius: 25px;
-    background-color: rgba(20, 30, 20, 0.5);
+    background-color: rgba(28, 40, 30, 0.72);
 }
 
 .friend-down {
@@ -379,6 +396,10 @@
 /* For grown-ups */
 .grown-ups-button {
     top: 130px;
+}
+
+.small-button {
+    margin: 0;
     min-width: 0;
     height: 60px;
     padding: 0 20px;
@@ -671,11 +692,13 @@
 }
 
 .item {
-    width: 50px;
-    height: 50px;
-    margin: 0 6px 6px 0;
-    border-radius: 12px;
-    background-color: rgba(20, 30, 20, 0.5);
+    width: 56px;
+    height: 56px;
+    margin: 0 10px 8px 0;
+    border-radius: 14px;
+    border-width: 3px;
+    border-color: rgb(40, 60, 40);
+    background-color: rgb(226, 214, 180);
 }
 
 .item-recipe {
@@ -684,13 +707,18 @@
 
 .item-level {
     position: absolute;
-    right: 0;
-    bottom: -3px;
+    right: -9px;
+    bottom: -8px;
+    width: 26px;
+    height: 26px;
     margin: 0;
-    padding: 0 3px;
-    font-size: 20px;
+    padding: 0;
+    border-radius: 13px;
+    background-color: rgb(40, 60, 40);
+    font-size: 19px;
+    -unity-text-align: middle-center;
     -unity-font-definition: url("BoldFont.asset");
-    color: rgb(255, 224, 130);
+    color: rgb(255, 255, 255);
 }
 
 .clock {
@@ -714,19 +742,29 @@
     left: 100%;
     top: 0;
     bottom: 0;
-    margin-left: 12px;
+    margin: 8px 0 8px 16px;
+    width: 48px;
+    border-radius: 24px;
+    background-color: rgb(40, 60, 40);
     flex-direction: row;
     align-items: center;
+    justify-content: center;
 }
 
 .pause-bar {
-    width: 13px;
-    height: 34px;
-    margin-right: 3px;
-    border-width: 3px;
-    border-color: rgb(40, 60, 40);
-    border-radius: 4px;
+    width: 7px;
+    height: 20px;
+    margin: 0 3px;
+    border-radius: 3px;
     background-color: rgb(255, 255, 255);
+}
+
+/* How the run is going */
+.tally {
+    align-items: flex-end;
+    padding: 4px 18px 6px 18px;
+    border-radius: 20px;
+    background-color: rgba(28, 40, 30, 0.72);
 }
 
 .hud-label {

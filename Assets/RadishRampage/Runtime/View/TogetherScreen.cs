@@ -263,7 +263,8 @@ namespace RadishRampage
         private string Names(Run run, Func<RunPlayer, bool> which)
         {
             string[] names = run.Players.Where(player => player != run.Me && !player.HasLeft && which(player)).Select(player => NameOf(player.Index)).ToArray();
-            return names.Length == 0 ? null : string.Join(" and ", names);
+            if (names.Length < 2) return names.FirstOrDefault();
+            return $"{string.Join(", ", names.Take(names.Length - 1))} and {names[names.Length - 1]}";
         }
 
         /// <summary>Shows the others' hearts beside the run.</summary>

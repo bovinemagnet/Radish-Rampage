@@ -12,12 +12,14 @@ namespace RadishRampage
         private const float LeekDistance = 14f;
         private const float ChestDistance = 45f;
         private const float Edge = 0.06f;
+        // The clock, the hearts and what she carries are along the top.
+        private const float TopEdge = 0.2f;
         /// <summary>Share of the run spent exploring before the gate is given away.</summary>
         private const float GateHint = 0.25f;
 
         private static readonly Color BossColour = new Color(1f, 0.3f, 0.25f);
-        private static readonly Color GateColour = new Color(1f, 0.82f, 0.25f);
-        private static readonly Color ChestColour = new Color(1f, 1f, 1f, 0.75f);
+        private static readonly Color GateColour = new Color(1f, 1f, 1f, 0.75f);
+        private static readonly Color ChestColour = new Color(1f, 0.79f, 0.24f);
         private static readonly Color LeekColour = new Color(1f, 0.6f, 0.2f);
         private static readonly Color FriendColour = new Color(0.55f, 0.85f, 1f);
         /// <summary>For a friend who has flopped, and for the ring to stand in.</summary>
@@ -84,6 +86,7 @@ namespace RadishRampage
             if (view.z > 0f && furthest < 0.5f) return false;
 
             float2 at = fromCentre / math.max(furthest, 1e-4f) * (0.5f - Edge) + 0.5f;
+            at.y = math.min(at.y, 1f - TopEdge);
             float2 panel = new float2(_layer.resolvedStyle.width, _layer.resolvedStyle.height);
             float2 direction = fromCentre * panel;
 

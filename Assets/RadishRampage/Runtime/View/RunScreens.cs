@@ -47,7 +47,7 @@ namespace RadishRampage
         private const float Margin = 30f;
 
         private float _overSince = -1f;
-        private float _bannerUntil;
+        private float _bannerLeft;
         private int _heartsShown = -1;
         private int _itemsShown = -1;
 
@@ -515,8 +515,11 @@ namespace RadishRampage
             ShowItems(run);
             _together.ShowFriends(run);
             if (_driver.Stepped) Announce(run);
+            // A page over the garden has its own words in the same place, and the tip waits until it has gone.
+            _banner.visible = _driver.Moving;
+            if (_driver.Moving) _bannerLeft -= Time.unscaledDeltaTime;
             // Whoever lies there has nothing else to look at.
-            _banner.EnableInClassList("banner-shown", _driver.Moving && (Time.unscaledTime < _bannerUntil || run.Me.IsDown));
+            _banner.EnableInClassList("banner-shown", _bannerLeft > 0f || run.Me.IsDown);
         }
 
         private void ShowHearts(Run run)
@@ -591,7 +594,7 @@ namespace RadishRampage
         private void Banner(string text)
         {
             _banner.text = text;
-            _bannerUntil = Time.unscaledTime + BannerSeconds;
+            _bannerLeft = BannerSeconds;
         }
 
         internal static string Clock(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
