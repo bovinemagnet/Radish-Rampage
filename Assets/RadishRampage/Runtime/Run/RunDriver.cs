@@ -60,6 +60,8 @@ namespace RadishRampage
         public override ref readonly RabbitState State => ref _run.Radish;
         public override float WalkSpeed => _content.Rabbit.WalkSpeed;
         public override float DeltaTime => Moving || OnTitle || _run.Phase == RunPhase.Over ? Time.deltaTime : 0f;
+        // Not quite into the camera, on the title.
+        public override float? Facing => OnTitle ? math.degrees(_camera.Orbit.Yaw) + 160f : null;
         public override int Bunny => math.min(_settings.Bunny, _content.Bunnies.Length - 1);
         public override bool IsLoafing => _run.IsLoafing;
         public override bool IsGrazing => _run.IsGrazing;
@@ -346,8 +348,9 @@ namespace RadishRampage
             UseSettings();
             if (!run.IsCopy) _run.Dials = Dials;
             _savedAt = run.Clock;
-            _world.Show(run.Map.Ground, run.MapKind.Look);
+            // The sun first, because the ground is shaded by it.
             run.MapKind.Look.Light();
+            _world.Show(run.Map.Ground, run.MapKind.Look);
             last?.Dispose();
         }
 

@@ -23,6 +23,7 @@ namespace RadishRampage.EditorTools
         public static void DrawAgain()
         {
             GardenArt.DrawMeshes();
+            BunnyArt.DrawCoats();
             Material garden = GardenArt.GardenMaterial();
             RunContent content = Build();
             foreach (WeaponData weapon in content.Weapons) GardenArt.Icon(weapon.name, garden);
@@ -387,11 +388,7 @@ namespace RadishRampage.EditorTools
                 content.Map.Enemies = allotment;
                 EditorUtility.SetDirty(content.Map);
             }
-            if (content.Map.Look.Ground == null)
-            {
-                content.Map.Look = LandArt.Allotment();
-                EditorUtility.SetDirty(content.Map);
-            }
+            Dress(content.Map, LandArt.Allotment);
             content.FullGameMaps = WithNew(content.FullGameMaps, new[] { Canyon(new[] { enemies[3], enemies[5], enemies[6] }, canyonBosses), Greenhouse(new[] { enemies[7], enemies[8], enemies[9] }, greenhouseBosses) });
             EditorUtility.SetDirty(content);
             AssetDatabase.SaveAssets();
@@ -512,7 +509,7 @@ namespace RadishRampage.EditorTools
             return boss;
         }
 
-        private static MapData Greenhouse(EnemyData[] enemies, BossData[] bosses) => Load<MapData>("The Midnight Greenhouse", map =>
+        private static MapData Greenhouse(EnemyData[] enemies, BossData[] bosses) => Dress(Load<MapData>("The Midnight Greenhouse", map =>
         {
             map.Title = "The Midnight Greenhouse";
             map.Start = Piece("The doormat", "........\n.1....1.\n........\n........\n....r...\n........\n.1....1.\n........", "Greenhouse");
@@ -529,8 +526,7 @@ namespace RadishRampage.EditorTools
             };
             map.Enemies = enemies;
             map.Bosses = bosses;
-            map.Look = LandArt.Greenhouse();
-        });
+        }), LandArt.Greenhouse);
 
         /// <summary>He follows, wiggles, and then jumps further than anybody else can.</summary>
         private static BossData Cat()
@@ -641,7 +637,7 @@ namespace RadishRampage.EditorTools
         }
 
         /// <summary>Passes, ledges and heaps. Everything is taller and closer together than on the Allotment.</summary>
-        private static MapData Canyon(EnemyData[] enemies, BossData[] bosses) => Load<MapData>("Compost Canyon", map =>
+        private static MapData Canyon(EnemyData[] enemies, BossData[] bosses) => Dress(Load<MapData>("Compost Canyon", map =>
         {
             map.Title = "Compost Canyon";
             map.Start = Piece("The bottom", "........\n.22..22.\n.2....1.\n...#....\n....r...\n.#....#.\n..1..1..\n........", "Canyon");
@@ -658,8 +654,16 @@ namespace RadishRampage.EditorTools
             };
             map.Enemies = enemies;
             map.Bosses = bosses;
-            map.Look = LandArt.Canyon();
-        });
+        }), LandArt.Canyon);
+
+        /// <summary>Looks from before plants had a material of their own are out of date.</summary>
+        private static MapData Dress(MapData map, Func<MapLook> look)
+        {
+            if (map.Look.Plants != null) return map;
+            map.Look = look();
+            EditorUtility.SetDirty(map);
+            return map;
+        }
 
         private static MapPieceData Piece(string name, string drawing, string folder = "Allotment") =>
             Load<MapPieceData>($"{folder}/{name}", p => p.Drawing = drawing);

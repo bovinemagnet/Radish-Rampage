@@ -73,6 +73,7 @@ namespace RadishRampage.EditorTools
                 ("_overlay", overlay),
                 ("_material", garden),
                 ("_crumbMesh", GardenArt.CrumbShape()),
+                ("_crumbMaterial", GardenArt.CrumbMaterial()),
                 ("_dropping", GardenArt.Dropping()),
                 ("_hole", GardenArt.Hole()),
                 ("_molehill", GardenArt.Molehill()),
@@ -86,14 +87,16 @@ namespace RadishRampage.EditorTools
                 ("_zed", AnimalArt.Zed()),
                 ("_heart", AnimalArt.Heart()),
                 ("_moveRing", Ring("Move ring", 0.25f)),
-                ("_salad", Salad()));
+                ("_salad", Bits("Salad", GardenArt.SaladBit(), PlainMaterial("Salad", "Universal Render Pipeline/Particles/Unlit"), 2.2f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f))),
+                // All of one flat colour, so that several of them make one cloud.
+                ("_dust", Bits("Dust", GardenArt.Puff(), PlainMaterial("Dust", "Universal Render Pipeline/Particles/Unlit"), 0f, new AnimationCurve(new Keyframe(0f, 0.4f, 0f, 5f), new Keyframe(0.3f, 1f, 0f, 0f), new Keyframe(1f, 0f, -1.8f, 0f)))));
 
             var barrow = new GameObject("Way home").AddComponent<Wheelbarrow>();
             Wire(barrow, ("_driver", driver), ("_radish", Object.FindAnyObjectByType<RabbitView>()), ("_camera", Object.FindAnyObjectByType<Camera>()),
                 ("_model", Model("Wheelbarrow", GardenArt.Wheelbarrow(), garden)));
 
             var scenery = new GameObject("Scenery").AddComponent<Scenery>();
-            Wire(scenery, ("_driver", driver), ("_camera", Object.FindAnyObjectByType<Camera>()), ("_material", garden));
+            Wire(scenery, ("_driver", driver), ("_world", Object.FindAnyObjectByType<HillWorld>()), ("_camera", Object.FindAnyObjectByType<Camera>()));
 
             BuildScreens(driver);
             Save(RunScene);
@@ -122,38 +125,39 @@ namespace RadishRampage.EditorTools
 
         private static GroundRing Ring(string name, float width)
         {
-            var line = new GameObject(name).AddComponent<LineRenderer>();
-            line.sharedMaterial = PlainMaterial("Ring", "Sprites/Default");
-            line.loop = true;
-            line.widthMultiplier = width;
-            line.shadowCastingMode = ShadowCastingMode.Off;
-            line.receiveShadows = false;
-            return line.gameObject.AddComponent<GroundRing>();
+            var ring = new GameObject(name).AddComponent<GroundRing>();
+            var painted = ring.GetComponent<MeshRenderer>();
+            painted.sharedMaterial = PlainMaterial("Ring", "Sprites/Default");
+            painted.shadowCastingMode = ShadowCastingMode.Off;
+            painted.receiveShadows = false;
+            ring.Width = width;
+            return ring;
         }
 
-        private static ParticleSystem Salad()
+        /// <summary>Little solid bits that are thrown about by code.</summary>
+        private static ParticleSystem Bits(string name, Mesh mesh, Material material, float gravity, AnimationCurve grows)
         {
-            var salad = new GameObject("Salad").AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = salad.main;
+            var bits = new GameObject(name).AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = bits.main;
             main.loop = false;
             main.playOnAwake = false;
             main.maxParticles = 1500;
-            main.gravityModifier = 2.2f;
+            main.gravityModifier = gravity;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            ParticleSystem.EmissionModule emission = salad.emission;
+            ParticleSystem.EmissionModule emission = bits.emission;
             emission.enabled = false;
-            ParticleSystem.ShapeModule shape = salad.shape;
+            ParticleSystem.ShapeModule shape = bits.shape;
             shape.enabled = false;
-            ParticleSystem.SizeOverLifetimeModule size = salad.sizeOverLifetime;
+            ParticleSystem.SizeOverLifetimeModule size = bits.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+            size.size = new ParticleSystem.MinMaxCurve(1f, grows);
 
-            var renderer = salad.GetComponent<ParticleSystemRenderer>();
+            var renderer = bits.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = GardenArt.SaladBit();
-            renderer.sharedMaterial = PlainMaterial("Salad", "Universal Render Pipeline/Particles/Unlit");
+            renderer.mesh = mesh;
+            renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
-            return salad;
+            return bits;
         }
 
         private static Material PlainMaterial(string name, string shader)
@@ -242,22 +246,19 @@ namespace RadishRampage.EditorTools
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 45f;
-            RenderSettings.fogEndDistance = 140f;
+            RenderSettings.fogStartDistance = 60f;
+            RenderSettings.fogEndDistance = 175f;
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.shadows = LightShadows.Hard;
+            sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;
             LandArt.Canyon();
             LandArt.Greenhouse();
             LandArt.Allotment().Light();
 
-            var hill = new GameObject("Hill", typeof(MeshFilter), typeof(MeshRenderer));
-            var world = hill.AddComponent<HillWorld>();
-            var hillRenderer = hill.GetComponent<MeshRenderer>();
-            hillRenderer.sharedMaterials = new[] { ground, walls };
-            hillRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            var world = new GameObject("Hill").AddComponent<HillWorld>();
+            Wire(world, ("_lawn", ground), ("_walls", walls));
 
             var input = new GameObject("Input").AddComponent<PlayerInput>();
             var radish = new GameObject("Radish").AddComponent<T>();

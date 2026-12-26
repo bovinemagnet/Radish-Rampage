@@ -31,24 +31,12 @@ namespace RadishRampage.EditorTools
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.SaveAndReimport();
 
-            var picture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Folder}/{name}.png");
-            // The shading is painted on, so the picture glows instead of being lit. The unlit shader would do that too, but casts no shadow.
-            Material coat = GardenArt.SaveMaterial($"Bunnies/{name}", m =>
-            {
-                m.SetColor("_BaseColor", Color.black);
-                m.SetTexture("_EmissionMap", picture);
-                m.SetColor("_EmissionColor", Color.white);
-                // Without this Unity turns the glow off again whenever it checks the material.
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
-                m.EnableKeyword("_EMISSION");
-            });
-
             var body = new GameObject(name);
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path), body.transform);
             model.transform.localScale *= ModelScale;
             // It has bones to bend, but no animations to play.
             Object.DestroyImmediate(model.GetComponent<Animator>());
-            model.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial = coat;
+            model.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial = Coat(name);
 
             Transform[] bones = model.GetComponentsInChildren<Transform>();
             return Save(body, HatStand(bones.Single(b => b.name == "Head"), new Vector3(0f, 1.08f, 0.13f), 10f), Bend("Ear_L_01", "Ear_L_02"), Bend("Ear_L_02", "Ear_L_03"), Bend("Ear_R_01", "Ear_R_02"), Bend("Ear_R_02", "Ear_R_03"));
@@ -64,6 +52,19 @@ namespace RadishRampage.EditorTools
                 };
             }
         }
+
+        /// <summary>Makes the material of every model again.</summary>
+        public static void DrawCoats()
+        {
+            foreach (string model in Directory.GetFiles(Folder, "*.fbx")) Coat(Path.GetFileNameWithoutExtension(model));
+        }
+
+        private static Material Coat(string name) => GardenArt.SaveMaterial($"Bunnies/{name}", m =>
+        {
+            m.shader = Shader.Find("Radish Rampage/Coat");
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Folder}/{name}.png"));
+            m.SetColor("_BaseColor", Color.white);
+        });
 
         private static BunnyBody Save(GameObject made, MeshFilter hat, params BunnyBody.Ear[] ears)
         {

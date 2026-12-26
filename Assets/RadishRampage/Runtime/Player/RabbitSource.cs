@@ -12,6 +12,9 @@ namespace RadishRampage
         /// <summary>What is on her head, or null.</summary>
         public virtual HatData Hat => null;
 
+        /// <summary>Which way she looks while she stands about, in degrees, or null for the way she last ran.</summary>
+        public virtual float? Facing => null;
+
         /// <summary>Seconds that passed for Radish this frame: 0 while a card or menu is open.</summary>
         public virtual float DeltaTime => Time.deltaTime;
         public virtual bool IsLoafing => false;

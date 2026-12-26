@@ -801,6 +801,30 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator ATipMakesRoomForTheCardsAndComesBackAfterThem()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var banner = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("banner");
+            driver.Play(Run.FullLength);
+            yield return null;
+            typeof(RunScreens).GetMethod("Banner", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(Object.FindAnyObjectByType<RunScreens>(), new object[] { "A tip!" });
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(banner.visible && banner.ClassListContains("banner-shown"));
+
+            driver.Pause();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(banner.visible, "gone at once, because the page has words in the same place");
+            // Longer than any tip is shown.
+            yield return new WaitForSecondsRealtime(3f);
+            driver.CarryOn();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(banner.visible && banner.ClassListContains("banner-shown"), "nobody has had time to read it yet");
+        }
+
+        [UnityTest]
         public IEnumerator EveryCardHasRoomForItsWords()
         {
             yield return Load("Run");
@@ -888,7 +912,9 @@ namespace RadishRampage.Tests
             Object.FindAnyObjectByType<RunDriver>().Play(Run.FullLength);
             yield return null;
 
-            Bounds drawn = world.GetComponent<MeshRenderer>().bounds;
+            MeshRenderer[] parts = world.GetComponentsInChildren<MeshRenderer>();
+            Bounds drawn = parts[0].bounds;
+            foreach (MeshRenderer part in parts) drawn.Encapsulate(part.bounds);
             Assert.Greater(math.min(drawn.extents.x, drawn.extents.z), world.Ground.HalfSize + CameraOrbit.Furthest);
         }
 
@@ -922,7 +948,7 @@ namespace RadishRampage.Tests
             yield return Load("Run");
             driver = Object.FindAnyObjectByType<RunDriver>();
             yield return null;
-            Assert.AreEqual(CameraOrbit.Usual, Away(), 0.4f, "the title looks the same for everybody");
+            Assert.AreEqual(FollowCamera.TitleDistance, Away(), 0.4f, "the title looks the same for everybody");
             driver.Play(Run.FullLength);
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(CameraOrbit.Nearest, Away(), 0.4f);

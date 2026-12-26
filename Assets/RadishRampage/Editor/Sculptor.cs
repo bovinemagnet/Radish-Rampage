@@ -9,7 +9,8 @@ namespace RadishRampage.EditorTools
     {
         Pea, White, Black, Leaf, LeekWhite, LeekGreen, Marrow, MarrowStripe,
         Carrot, Water, Mud, Gold, Wood, Red, Grey, Cream,
-        Pink, Blossom, Lilac, Radish, Spud, Terracotta, Aubergine
+        Pink, Blossom, Lilac, Radish, Spud, Terracotta, Aubergine,
+        LeafLit, LeafShade, BlossomShade, Bark, Timber, TimberShade, Denim, Pong
     }
 
     /// <summary>Builds chunky flat-shaded meshes from balls, cones and boxes.</summary>
@@ -19,7 +20,8 @@ namespace RadishRampage.EditorTools
         {
             Hex(0x5CAE40), Hex(0xF7F7EE), Hex(0x1A1F1A), Hex(0x38732E), Hex(0xEDF2D8), Hex(0x4C9A4A), Hex(0x3F7F3A), Hex(0xA9CC5B),
             Hex(0xF2832B), Hex(0x5BB9EE), Hex(0x7A5233), Hex(0xFFC93C), Hex(0xA9743F), Hex(0xE0443E), Hex(0x9AA3A8), Hex(0xF3E3C0),
-            Hex(0xF2738C), Hex(0xF9C9D2), Hex(0xB59BE8), Hex(0xE23D68), Hex(0xE9BE74), Hex(0xCB7350), Hex(0x6A4391)
+            Hex(0xF2738C), Hex(0xF9C9D2), Hex(0xB59BE8), Hex(0xE23D68), Hex(0xE9BE74), Hex(0xCB7350), Hex(0x6A4391),
+            Hex(0x8CC152), Hex(0x3F8059), Hex(0xE096B4), Hex(0x6E4C38), Hex(0xD9BC93), Hex(0xB08A63), Hex(0x4F78A8), Hex(0x86B04A)
         };
 
         /// <summary>Room for new colours. Changing this moves every colour, so every mesh must be made again.</summary>
@@ -70,6 +72,101 @@ namespace RadishRampage.EditorTools
                 Triangle(a, c, b, colour);
                 Triangle(a, d, c, colour);
             }
+            return this;
+        }
+
+        /// <summary>The round lid of a chest, lying along x. Its flat side is underneath.</summary>
+        public Sculptor Lid(Vector3 centre, float radius, float length, Swatch colour, Swatch inside)
+        {
+            const int sides = 6;
+            Vector3 left = centre + Vector3.left * length * 0.5f, right = centre + Vector3.right * length * 0.5f;
+            for (int i = 0; i < sides; i++)
+            {
+                Vector3 a = Round(i), b = Round(i + 1);
+                Triangle(left + a, right + a, left + b, colour);
+                Triangle(right + a, right + b, left + b, colour);
+                Triangle(right, right + b, right + a, colour);
+                Triangle(left, left + a, left + b, colour);
+            }
+            Vector3 front = Vector3.forward * radius;
+            Triangle(left + front, left - front, right + front, inside);
+            Triangle(right + front, left - front, right - front, inside);
+            return this;
+
+            Vector3 Round(int i) => new Vector3(0f, Mathf.Sin(i * Mathf.PI / sides), Mathf.Cos(i * Mathf.PI / sides)) * radius;
+        }
+
+        /// <summary>The pointed top of a picket.</summary>
+        public Sculptor Point(Vector3 foot, float wide, float thick, float tall, Swatch colour)
+        {
+            Vector3 x = Vector3.right * wide, z = Vector3.forward * thick, tip = foot + Vector3.up * tall;
+            Triangle(foot + x + z, tip + z, foot - x + z, colour);
+            Triangle(foot - x - z, tip - z, foot + x - z, colour);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 front = foot + x * side + z * side, back = foot + x * side - z * side;
+                Triangle(front, back, tip - z * side, colour);
+                Triangle(front, tip - z * side, tip + z * side, colour);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// A lump of leaves: a rough ball, light where the sky falls on it and dark underneath, so that it looks round even
+        /// far off. No two seeds give the same lump.
+        /// </summary>
+        public Sculptor Leaves(Vector3 centre, Vector3 radius, Swatch lit, Swatch body, Swatch shade, int seed)
+        {
+            var random = new System.Random(seed);
+            Quaternion turn = Quaternion.Euler(random.Next(360), random.Next(360), random.Next(360));
+            var dents = new Dictionary<Vector3Int, float>();
+            List<Vector3> corners = Sphere(1);
+            for (int i = 0; i < corners.Count; i += 3)
+            {
+                Vector3 a = Rough(corners[i]), b = Rough(corners[i + 1]), c = Rough(corners[i + 2]);
+                float up = Vector3.Cross(b - a, c - a).normalized.y;
+                Triangle(a, b, c, up > 0.45f ? lit : up < -0.3f ? shade : body);
+            }
+            return this;
+
+            Vector3 Rough(Vector3 corner)
+            {
+                Vector3Int key = Vector3Int.RoundToInt(corner * 100f);
+                if (!dents.TryGetValue(key, out float dent)) dents[key] = dent = 0.84f + (float)random.NextDouble() * 0.3f;
+                return centre + Vector3.Scale(turn * corner * dent, radius);
+            }
+        }
+
+        /// <summary>One leaf, petal or plank end: a flat kite. It has only one side, for the shader that draws both.</summary>
+        public Sculptor Kite(Vector3 foot, Vector3 left, Vector3 tip, Vector3 right, Swatch colour)
+        {
+            Triangle(foot, left, tip, colour);
+            Triangle(foot, tip, right, colour);
+            return this;
+        }
+
+        /// <summary>A blade of grass. It has no colour of its own: the shader gives it the colour of the lawn it grows from.</summary>
+        public Sculptor Blade(Vector3 foot, float turn, float wide, float tall, float lean)
+        {
+            Vector3 across = Quaternion.Euler(0f, turn, 0f) * Vector3.right * wide * 0.5f, over = Quaternion.Euler(0f, turn, 0f) * Vector3.forward * lean;
+            Vector3 left = foot - across, right = foot + across, bend = foot + Vector3.up * tall * 0.55f + over * 0.35f, tip = foot + Vector3.up * tall + over;
+            BladeCorner(left, 0f); BladeCorner(bend - across * 0.7f, 0.55f); BladeCorner(right, 0f);
+            BladeCorner(right, 0f); BladeCorner(bend - across * 0.7f, 0.55f); BladeCorner(bend + across * 0.7f, 0.55f);
+            BladeCorner(bend - across * 0.7f, 0.55f); BladeCorner(tip, 1f); BladeCorner(bend + across * 0.7f, 0.55f);
+            return this;
+        }
+
+        private void BladeCorner(Vector3 at, float up)
+        {
+            _vertices.Add(_place.MultiplyPoint3x4(at));
+            _uvs.Add(new Vector2(up, 2f));
+        }
+
+        /// <summary>Lets everything so far move in the breeze: nothing up to one height, and more and more up to the other.</summary>
+        public Sculptor Sway(float from, float to, float most = 1f)
+        {
+            for (int i = 0; i < _uvs.Count; i++)
+                if (_uvs[i].y < 1.5f) _uvs[i] = new Vector2(_uvs[i].x, 0.5f + 0.5f * most * Mathf.InverseLerp(from, to, _vertices[i].y));
             return this;
         }
 

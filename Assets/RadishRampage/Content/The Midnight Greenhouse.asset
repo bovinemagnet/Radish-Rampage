@@ -33,6 +33,7 @@ MonoBehaviour:
   Look:
     Ground: {fileID: 2100000, guid: 5e98ce77e8046459f9c21a52603aa018, type: 2}
     Walls: {fileID: 2100000, guid: e1e9e4332412d4dbd847008b60b53bf7, type: 2}
+    Rough: 0
     Sky: {fileID: 2100000, guid: e28e271304ff04b0fa22a7026957eb80, type: 2}
     Haze: {r: 0.49411765, g: 0.6117647, b: 0.7764706, a: 1}
     Sun: {r: 0.8, g: 0.9, b: 1, a: 1}
@@ -41,11 +42,20 @@ MonoBehaviour:
     ShadeAbove: {r: 0.52, g: 0.6, b: 0.92, a: 1}
     ShadeAround: {r: 0.52, g: 0.54, b: 0.78, a: 1}
     ShadeBelow: {r: 0.34, g: 0.36, b: 0.5, a: 1}
+    Dust: {r: 0.6627451, g: 0.7294118, b: 0.8235294, a: 1}
+    Plants: {fileID: 2100000, guid: 945d9e51279e14b9f9db0f056cc255f9, type: 2}
     Tuft: {fileID: 4300000, guid: d10d6c8872523490ebae931000555882, type: 2}
+    Tufts: 1300
     Flowers:
     - {fileID: 4300000, guid: ebe7f9114dcd448c8bf45a5067311545, type: 2}
     - {fileID: 4300000, guid: 20fe9b5e3c99941c3a55c1bee0437e7a, type: 2}
     - {fileID: 4300000, guid: fbd4a1036ece94144852fea3f6c52556, type: 2}
+    Stone: {fileID: 4300000, guid: 59a5fd50c2a1e41f9b8c2b5a5a12abf7, type: 2}
     Tree: {fileID: 4300000, guid: eb9d9ae242d784215b616f238909aa83, type: 2}
     OtherTree: {fileID: 4300000, guid: 3c8214b0b0f8c400eb4e065cd69ccedd, type: 2}
+    Behind:
+    - {fileID: 4300000, guid: 9c29fbedf24e24191aa678b48ef2787f, type: 2}
+    - {fileID: 4300000, guid: 3360d393977da45f68deea2bd690de2b, type: 2}
+    - {fileID: 4300000, guid: 07fe1d007d15349dea2e59f904e8b410, type: 2}
+    - {fileID: 4300000, guid: 0d9bcdc48ed26452292200b196aa6953, type: 2}
     Fence: {fileID: 4300000, guid: 4cd5923c5f407405e9013a4931369e14, type: 2}

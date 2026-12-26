@@ -188,6 +188,7 @@ namespace RadishRampage.EditorTools
                 Need(look.Ground != null && look.Walls != null && look.Sky != null, map, "needs a ground, walls and a sky");
                 Need(new[] { look.Ground, look.Walls }.All(land => land == null || land.shader.name == LandArt.LandShader && !ShaderUtil.ShaderHasError(land.shader)), map, "has ground or walls that cannot fade when they hide Radish");
                 Need(look.Tuft != null && look.Tree != null && look.OtherTree != null && look.Fence != null && look.Flowers.Length == 3 && look.Flowers.All(flower => flower != null), map, "needs a tuft, three flowers, two trees and a fence");
+                Need(look.Plants != null && !ShaderUtil.ShaderHasError(look.Plants.shader) && look.Stone != null && look.Behind.All(thing => thing != null), map, "needs a material for its plants, a stone, and nothing missing from what stands behind the fence");
                 Need(look.SunStrength > 0f && look.Haze.a > 0f, map, "needs a sun and a haze");
             }
 

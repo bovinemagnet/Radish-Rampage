@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace RadishRampage
@@ -17,10 +18,14 @@ namespace RadishRampage
 
         public void Look(Camera camera) => GeometryUtility.CalculateFrustumPlanes(camera, _planes);
 
-        public bool Sees(Vector3 place)
+        public Plane[] Planes => _planes;
+
+        public bool Sees(Vector3 place) => Sees(_planes, place);
+
+        public static bool Sees(ReadOnlySpan<Plane> planes, Vector3 place)
         {
             for (int i = 0; i < Sides; i++)
-                if (_planes[i].GetDistanceToPoint(place) < -Margin) return false;
+                if (planes[i].GetDistanceToPoint(place) < -Margin) return false;
             return true;
         }
     }

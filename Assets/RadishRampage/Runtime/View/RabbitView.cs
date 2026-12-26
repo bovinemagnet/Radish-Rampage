@@ -7,6 +7,7 @@ namespace RadishRampage
     public sealed class RabbitView : MonoBehaviour
     {
         private const float TwistSeconds = 0.45f;
+        private const float BreathsPerSecond = 0.45f;
 
         [SerializeField] private RabbitSource _rabbit;
         [SerializeField] private RunContent _content;
@@ -20,10 +21,20 @@ namespace RadishRampage
         private float _stretchSpeed;
         private float _earSwing;
         private float _earSpeed;
-        private float _hop;
+        private Hop _hop;
+        private float _footfall;
         private float _flop;
+        private float _nextFlick;
 
         public Transform Body => _body;
+
+        /// <summary>How hard her paws have come down since the last call: 0 not at all, 1 for a hop, more for a jump.</summary>
+        public float TakeFootfall()
+        {
+            float hard = _footfall;
+            _footfall = 0f;
+            return hard;
+        }
 
         /// <summary>Gives a body to a bunny who is not in the scene from the start.</summary>
         public static void Dress(RabbitSource rabbit, RunContent content)
@@ -46,28 +57,38 @@ namespace RadishRampage
             RabbitEvents events = _rabbit.TakeEvents();
             if ((events & RabbitEvents.Binky) != 0) _stretchSpeed = 5f;
             if ((events & RabbitEvents.Twist) != 0) _twistLeft = TwistSeconds;
-            if ((events & RabbitEvents.Landed) != 0) _stretchSpeed = -math.min(state.LandingSpeed * 0.6f, 7f);
+            if ((events & RabbitEvents.Landed) != 0)
+            {
+                _stretchSpeed = -math.min(state.LandingSpeed * 0.6f, 7f);
+                _footfall = 1f + state.LandingSpeed * 0.25f;
+            }
+            if (_hop.Step(state.Grounded && !state.Sliding && speed > 0.3f, speed, dt)) _footfall = math.max(_footfall, 1f);
 
             Spring(ref _stretch, ref _stretchSpeed, state.Sliding ? -0.3f : _rabbit.IsLoafing ? -0.38f : 0f, 260f, 18f, dt);
-            Spring(ref _earSwing, ref _earSpeed, math.clamp(speed * 3f - state.Velocity.y * 3f, -40f, 70f), 120f, 9f, dt);
+            Spring(ref _earSwing, ref _earSpeed, math.clamp(speed * 3f - (state.Velocity.y + _hop.Climb) * 3f, -40f, 70f), 120f, 9f, dt);
 
             if (speed > 0.3f)
             {
                 float wanted = math.degrees(math.atan2(state.Velocity.x, state.Velocity.z));
                 _heading = Mathf.LerpAngle(_heading, wanted, 1f - math.exp(-14f * dt));
             }
+            else if (_rabbit.Facing is { } facing) _heading = facing;
+            // Now and then an ear flicks at nothing.
+            _nextFlick -= dt;
+            if (_nextFlick < 0f)
+            {
+                if (speed < 0.3f) _earSpeed += UnityEngine.Random.Range(160f, 330f);
+                _nextFlick = UnityEngine.Random.Range(1.2f, 4.5f);
+            }
             _twistLeft = math.max(0f, _twistLeft - dt);
             float spin = 360f * math.smoothstep(0f, 1f, 1f - _twistLeft / TwistSeconds);
 
-            bool running = state.Grounded && !state.Sliding && speed > 0.3f;
-            _hop = running ? _hop + dt * (6f + speed * 1.4f) : 0f;
-            float lift = running ? math.abs(math.sin(_hop)) * 0.18f : 0f;
-
-            float tall = math.clamp(1f + _stretch, 0.45f, 1.5f);
+            float breath = math.sin(Time.time * BreathsPerSecond * math.PI2) * 0.018f;
+            float tall = math.clamp(1f + _stretch + _hop.Stretch + breath, 0.45f, 1.5f);
             float wide = 1f / math.sqrt(tall);
-            _body.localPosition = new Vector3(0f, lift, 0f);
+            _body.localPosition = new Vector3(0f, _hop.Lift, 0f);
             _body.localScale = new Vector3(wide, tall, wide);
-            float lean = state.Sliding ? -18f : math.min(speed * 1.6f, 16f);
+            float lean = state.Sliding ? -18f : math.min(speed * 1.2f, 11f) + _hop.Pitch;
             // Head down, munching.
             if (_rabbit.IsGrazing) lean += 16f + math.sin(Time.time * 17f) * 5f;
             // Over on her head with her tail in the air, and then in she goes.

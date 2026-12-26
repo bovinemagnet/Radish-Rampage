@@ -31,8 +31,13 @@ namespace RadishRampage
         private float _distance = CameraOrbit.Usual;
         private float _zoomSpeed;
         private float _hole;
+        // How much lower than usual the camera looks.
+        private float _low;
         // Both kinds of ground are drawn on the title, so that neither is new to the phone in the middle of a run.
         private int _framesToPractise = 3;
+
+        /// <summary>How far away the title looks at her from, in metres.</summary>
+        public const float TitleDistance = 5.6f;
 
         /// <summary>How far from her middle a wall in front of Radish fades, in metres.</summary>
         public const float HoleRadius = 1.4f;
@@ -62,15 +67,16 @@ namespace RadishRampage
             _orbit = CameraOrbit.Default;
             _orbit.Distance = _distance = distance;
             _height = _rabbit.State.Position.y;
-            _heightSpeed = _shake = _lift = _liftSpeed = _zoomSpeed = 0f;
+            _heightSpeed = _shake = _lift = _liftSpeed = _zoomSpeed = _low = 0f;
         }
 
-        /// <summary>Looks Radish in the face, for the title.</summary>
+        /// <summary>Looks Radish in the face for the title, from close by, with the sun a little to one side of the camera.</summary>
         public void FaceRabbit()
         {
-            Restart();
-            _orbit.Yaw = math.radians(205f);
+            Restart(TitleDistance);
+            _orbit.Yaw = math.radians(RenderSettings.sun.transform.eulerAngles.y + 35f);
             _orbit.Pitch = 0.2f;
+            _low = 0.4f;
         }
 
         /// <summary>Rattles the camera. 1 is a big thump.</summary>
@@ -86,7 +92,7 @@ namespace RadishRampage
             _orbit.Drift(state.Velocity.xz, walk, _rabbit.DeltaTime);
 
             _height = Mathf.SmoothDamp(_height, state.Position.y, ref _heightSpeed, _heightSmoothing);
-            var focus = new float3(state.Position.x, _height + _lookHeight, state.Position.z);
+            var focus = new float3(state.Position.x, _height + _lookHeight - _low, state.Position.z);
             math.sincos(_orbit.Pitch, out float up, out float along);
             float2 back = -_orbit.Forward * along;
             float3 eye = focus + new float3(back.x, up, back.y) * _distance;

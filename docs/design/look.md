@@ -17,26 +17,47 @@ Compost Canyon is the same toy box at sunset: striped walls of rotted layers, du
 | The lawn is drawn 25 m further than the garden goes | Beside the fence the camera is past it, and would see where the world stops |
 | Nothing else stands in front of Radish. Trees between her and the camera, and vegetables, chests, scarecrows and thrown things right by it, shrink away, and big thrown things start small and grow as they leave her | The crowd chases from behind, which is where the camera is |
 | [A wall that hides Radish fades](#walls), just round her | She is hardly ever out of sight, and the rest of the wall still shows where she cannot go |
-| Gold means "pick this up" | So no flower is yellow |
+| Gold means "pick this up" | So no flower is yellow, and crumbs have a little light of their own, to stay gold in the shade |
 
 ## Light
 
 | Part | Setting |
 | --- | --- |
-| Sun | Warm white, 48 degrees up, with shadows |
+| Sun | Warm white, 48 degrees up, with soft shadows |
 | Shade | Lilac-blue, never grey or black |
 | Haze | Starts at 45 m and is complete at 140 m |
-| Sky | A gradient, with hills and clouds from one picture |
+| Sky | A gradient, with a picture of the country all round and one of the clouds, which drift |
 
-These are the Allotment's. Every map has its own, under *Look* in its file, and `LandArt` paints the ground, walls and sky. The Canyon has a lower, orange sun and a peach haze.
+These are the Allotment's. Every map has its own, under *Look* in its file. `LandArt` paints the ground and walls, and `SkyArt` the country and the clouds. The Canyon has a lower, orange sun and a peach haze.
+
+- **The land knows where it is shaded.** When a run starts, `LandShade` works out how much sky every part of the garden can see, and which parts the hills and cliffs keep the sun from. It keeps both in one small picture, which the ground, the walls and the plants all read. So a hollow is darker than a hilltop, and the phone has no shadow of the land to draw.
+- **Grass is lit like the lawn it grows from.** `Plant.shader` takes a blade's colour from the ground below it. Gusts of wind wander over the garden and bend it.
+
+## The land
+
+- **Cliffs are cut in faces**, by `LandMesh`, with grass hanging over the top edge. Only what is drawn changed: Radish and the vegetables still walk on the same heights, so a seed gives the same garden as before.
+- **Nothing meets in a straight line.** The ground creeps up the foot of a cliff with a ragged edge, and a bank that runs out on the side of a hill fades into it. In the Greenhouse, soil lies in heaps on the paving, and the walls have a stone cap.
+- **Things stand on the ground, not over it.** The land is a little darker round every rock, flower and chest.
+- **A bank is only drawn as a cliff if she cannot walk up it.** So a wall never looks like a slope, nor a slope like a wall.
+- **The fence stands on a bank**, with things behind it that suit the map: trees on the Allotment, nettles and giant tools round the Canyon, and shelves, tomatoes and seed packets in the Greenhouse.
+- **The country goes all the way round.** Fields, woods and three villages for the Allotment, the same at sunset for the Canyon, and by moonlight, through the ribs of the glass, for the Greenhouse. The camera never looks more than about 23 degrees up, so that is where all of it is.
+
+## How she moves
+
+- A run is a chain of hops, in `Hop`: she crouches, pushes off, stretches, and lands. Her ears trail behind.
+- Each landing kicks up a little dust in the colour of the ground, and a slide kicks up more.
+- On the title she breathes, flicks an ear now and then, and turns nearly to the camera.
+- It is only how she is drawn. The rules never see it, and a friend's bunny does the same on every phone.
 
 ## How to change a drawing
 
-1. Change it in `GardenArt.cs`, or in `LandArt.cs` for the lawn, cliffs and sky.
+1. Change it in `GardenArt.cs`, in `LandArt.cs` for the lawn and cliffs, or in `SkyArt.cs` for the sky.
 2. For a mesh or an icon, choose *Radish Rampage > Draw the art again*. For the ground, walls or sky of a map, choose *Rebuild Run scene*.
 3. Look at it in a crowd, not only close up.
 
 A mesh or icon that the family made, and put in the data in place of ours, is never drawn over.
+
+The three friends' own pictures are never touched either. `Coat.shader` gives them the same light and the same dark edge as Radish.
 
 ## The app icon
 
@@ -59,6 +80,22 @@ Radish on pink rays, picked by the family from five drafts. `AppIcon.cs` photogr
 - It is 3.5 cm wide, so it gets thinner with distance.
 
 ## What it costs on the phone
+
+> **The look of 26 December 2026 has not been on a phone.** Every figure from a phone below is of version 1.0.0 or older. The one phone at hand was locked when it was made, so the Mac is all there is to go by.
+
+| On the Mac, with the phone's settings | Version 1.0.0 | Now |
+| --- | --- | --- |
+| Triangles in an ordinary moment, on average | 63,000 | 86,000 |
+| Triangles in the worst of those moments | 85,000 | 128,000 |
+| Separate things to draw | 48 | 71 |
+| Work for the processor in one frame | 0.51 to 0.59 ms | 0.50 to 0.51 ms |
+
+- There is more to draw: cut cliffs, about nine times as much grass on the Allotment, and the country outside the fence. This matters, because the number of shapes might be what holds the S9+ back.
+- Shadows are soft now, from a picture of 2048 x 2048 that reaches 36 m. They were tried before and turned off, to be kind to the battery. This look was made and judged with them on.
+- Which plants are in view is worked out by a Burst job, `Pick`, and rings on the ground are only made again when they change. That is what paid for the grass.
+- **If a phone turns out too slow**, take these away in this order, and measure after each: soft shadows (`Mobile_RPAsset`), then the number of tufts (`LandArt`), then the size of the shadow picture.
+
+### Version 1.0.0 and older
 
 Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than 60 frames a second.
 
@@ -87,7 +124,7 @@ Galaxy S9+, the Stampede with up to 300 enemies. The phone cannot draw more than
 - Measure with Unity closed, and wait ten minutes after closing it. Opening or closing it restarts the link to the phone, and that alone took one build from 0 to 28 long frames.
 - The benchmark now plays zoomed right out, at 12 m. Figures from before that are at 8 m.
 - A slow frame took more than 16.9 ms. The first row and the shipped one are whole 90 second runs. The rest come from trial builds that changed the settings every 20 seconds, over two runs, so small differences mean nothing.
-- The last row is there to show how much room is left. Soft shadows hardly show at this size, so they are off, which is kinder to the battery.
+- The last row is there to show how much room was left. Soft shadows were off in version 1.0.0.
 - The phone slows its graphics chip down until the work just fits, so its *GPU ms* figure stays near 16 whatever is drawn. It does not show how much room is left.
 - This phone draws the game at 1480 x 720. On a phone with a 1080p screen, 100% is as much work as the 150% row here.
 - **Not measured yet:** a 1080p phone, an older or cheaper one, an iPhone, and how warm the phone gets in half an hour of play.
@@ -119,7 +156,7 @@ Two things keep Radish in sight.
 
 How it fades:
 
-- `Land.shader` is Unity's Simple Lit with a hole in it. Every map's ground and walls use it, and the content check fails a map whose do not.
+- `Land.shader` has a hole in it. Every map's ground and walls use it, and the content check fails a map whose do not.
 - The hole is made of fine dots. A wall that was really see-through would have to be drawn after everything else.
 - It is the same size on the screen however near the camera the wall is, and it stops at the ground just in front of her feet.
 - It only opens when the ground covers some of her. Otherwise it would nibble at the hillside she runs along.
@@ -128,7 +165,7 @@ How it fades:
 - **It should cost nothing until it opens.** This rests on one frozen moment. The Galaxy S9+ drew one frozen moment, with 232 enemies, in 14.1 ms with Unity's own ground and 14.1 ms with ours. With the hole open it took 15.6 ms, which still fits in 60 frames a second. Two other frozen moments wobbled by more than that difference, because the phone kept changing its speed.
 - That is why the shader has two versions. A phone draws ground that may have holes in it more slowly all over, hole or no hole.
 - In real play the gain is too small to see. Four runs each, with and without the second version, averaged 57.8 and 58.0 frames a second. In the stretches at 60, drawing took 15.5 ms with it and 15.8 ms without.
-- After an update of Unity's render pipeline, compare the first pass with Simple Lit's again, because it is a copy.
+- Those times are of the shader in version 1.0.0, which was Unity's Simple Lit with a hole in it. Since then it does its own light, in `Daylight.hlsl`, which the plants share. After an update of Unity's render pipeline, look at all three gardens again.
 
 The climb came first, and still does most of the work. This is how much of a run Radish's head would be behind a wall without the fading. The bot played 12 gardens of each map for up to 5 minutes, and never turned the camera, which a player can.
 
@@ -146,13 +183,13 @@ The climb came first, and still does most of the work. This is how much of a run
 
 Six things, each out of 5, judged on the same six moments before and after. 3 is the least that will do. The pictures from before used the desktop graphics settings and the ones from after used the phone's.
 
-| | Before | After | What changed it |
-| --- | --- | --- | --- |
-| Colours belong together | 3 | 4 | Everything new comes from the palette |
-| One style | 2 | 4 | Radish was smooth, and cones and boxes were inside out |
-| Light and depth | 2 | 3 | Sky, haze, cool shade and trees |
-| Easy to see who is who | 2 | 4 | Paler lawn and dark edges |
-| Menus and screens | 3 | 4 | Redrawn icons, and a title that can be read |
-| Moments feel like something | 3 | 3 | Not touched |
+| | At first | Version 1.0.0 | Now | What changed it last |
+| --- | --- | --- | --- | --- |
+| Colours belong together | 3 | 4 | 4 | Everything new still comes from the palette |
+| One style | 2 | 4 | 4 | The friends have the same edge and light as Radish |
+| Light and depth | 2 | 3 | 4 | Land that shades itself, soft shadows, a country behind the fence |
+| Easy to see who is who | 2 | 4 | 4 | Not touched |
+| Menus and screens | 3 | 4 | 4 | Room round the buttons, and a dark page behind words |
+| Moments feel like something | 3 | 3 | 4 | Hops, dust, ears that trail, and vegetables that turn round instead of flipping |
 
-These are our own marks. Whether the kids like it is for them to say.
+These are our own marks, and a stranger was harder on it. Somebody who had not seen the game before looked at pictures of a slightly earlier version, and gave 4, 3, 3, 4, 3 and 2. What they found wrong has been mended since, but they have not looked again. Whether the kids like it is for them to say.

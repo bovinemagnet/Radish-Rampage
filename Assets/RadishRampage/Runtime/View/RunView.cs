@@ -26,9 +26,11 @@ namespace RadishRampage
         // Anything this near the camera hides Radish, and it is never near enough to her to matter.
         private const float CrowdTooNear = 3f;
         private const float CrowdFullSize = 5f;
+        private const float ShrineWidth = 1.2f;
+        private const float ChestWidth = 0.7f;
         // How big a thrown thing may be drawn beside Radish, and how much bigger for every metre away.
-        private const float SmallestThrown = 0.25f;
-        private const float GrowsPerMetre = 0.32f;
+        private const float ArmsLength = 0.6f;
+        private const float GrowsPerMetre = 0.45f;
 
         private static readonly Color GrassColour = new Color(0.42f, 0.72f, 0.3f);
         private static readonly Color EarthColour = new Color(0.48f, 0.32f, 0.2f);
@@ -41,6 +43,7 @@ namespace RadishRampage
         [SerializeField] private TouchOverlay _overlay;
         [SerializeField] private Material _material;
         [SerializeField] private Mesh _crumbMesh;
+        [SerializeField] private Material _crumbMaterial;
         [SerializeField] private Mesh _dropping;
         [SerializeField] private Mesh _hole;
         [SerializeField] private Mesh _molehill;
@@ -55,6 +58,7 @@ namespace RadishRampage
         [SerializeField] private GroundRing _moveRing;
         [SerializeField] private GroundRing _shrineRing;
         [SerializeField] private ParticleSystem _salad;
+        [SerializeField] private ParticleSystem _dust;
 
         private readonly Matrix4x4[] _matrices = new Matrix4x4[1023];
         private readonly Sight _sight = new Sight();
@@ -75,6 +79,7 @@ namespace RadishRampage
             public RunPlayer Player;
             /// <summary>Null for the bunny on this phone, who is in the scene already.</summary>
             public FriendRabbit Friend;
+            public RabbitView Body;
             public GroundRing Ring;
             public float RingLeft;
             public float RingReach;
@@ -102,6 +107,7 @@ namespace RadishRampage
         private void Restart()
         {
             _salad.Clear();
+            _dust.Clear();
             _roll = 0f;
             if (_bunnies != null)
                 foreach (Bunny gone in _bunnies)
@@ -114,6 +120,7 @@ namespace RadishRampage
             _bunnies = _shownRun.Players.Select(player => player == _shownRun.Me
                 ? new Bunny { Player = player, Ring = _moveRing }
                 : new Bunny { Player = player, Ring = Instantiate(_moveRing), Friend = FriendRabbit.Stand(_driver, player) }).ToArray();
+            foreach (Bunny bunny in _bunnies) bunny.Body = (bunny.IsMine ? _driver : (RabbitSource)bunny.Friend).GetComponent<RabbitView>();
         }
 
         private void LateUpdate()
@@ -142,6 +149,7 @@ namespace RadishRampage
                 DrawDroppings(bunny.Player, draw);
                 DrawTunnel(bunny, draw);
                 Weep(bunny);
+                KickUp(bunny);
             }
             DrawChests(run, draw);
             DrawShrines(run, draw);
@@ -208,25 +216,22 @@ namespace RadishRampage
             float size = planted ? 1f : projectile.Radius;
             // A bin rolls away from Radish's feet, so with Giant Seeds it hits wider than it is drawn. Any bigger hides her.
             if (weapon.Behaviour == WeaponBehaviour.Roll) size = math.min(size, 1.05f);
-            // The same goes for anything big that is right beside her. It grows as it leaves.
-            if (!print && !planted) size = math.min(size, SmallestThrown + GrowsPerMetre * math.distance(p, ((float3)_driver.State.Position).xz));
+            // The same goes for anything big that is right beside her. It leaves from an arm's length away, and grows as it goes.
+            if (!print && !planted) size = math.min(size, GrowsPerMetre * math.max(0.02f, math.distance(p, ((float3)_driver.State.Position).xz) - ArmsLength));
             float heading = print ? p.x * 97f + p.y * 53f : math.degrees(math.atan2(projectile.Velocity.x, projectile.Velocity.y));
             Quaternion turn = Quaternion.Euler(0f, heading + (planted ? 0f : projectile.Age * weapon.Spin), 0f);
 
             // Things that stay put pop up, and shrink away at the end.
             if (print || planted || weapon.Behaviour == WeaponBehaviour.Strike)
                 size *= math.max(0.01f, math.saturate((projectile.Stats.Lifetime - projectile.Age) * 2.5f) * math.saturate(projectile.Age * 10f));
-            if (print || weapon.Behaviour == WeaponBehaviour.Roll)
-            {
-                float2 gradient = _world.Ground.Gradient(p);
-                turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y)) * turn;
-            }
+            if (print || weapon.Behaviour == WeaponBehaviour.Roll) turn = Lean(p, print ? projectile.Radius : 0.5f) * turn;
             var place = new Vector3(p.x, height, p.y);
             return Matrix4x4.TRS(place, turn, Vector3.one * (size * math.max(0.01f, OutOfTheWay(place, size))));
         }
 
-        private void DrawCrumbs(Run run, in RenderParams draw)
+        private void DrawCrumbs(Run run, RenderParams draw)
         {
+            draw.material = _crumbMaterial;
             IReadOnlyList<Crumb> crumbs = run.Crumbs;
             int count = 0;
             for (int i = 0; i < crumbs.Count && count < _matrices.Length; i++)
@@ -290,6 +295,30 @@ namespace RadishRampage
             if (marks > 0) Graphics.RenderMeshInstanced(draw, leaves.Mark, 0, _matrices, marks);
         }
 
+        /// <summary>A puff or two wherever paws come down, and a ring of them under a jump.</summary>
+        private void KickUp(Bunny bunny)
+        {
+            float hard = bunny.Body.TakeFootfall();
+            if (bunny.Player.Radish.Sliding && _driver.Moving) hard = math.max(hard, 0.6f);
+            if (hard == 0f || bunny.Player.DigDepth > 0f) return;
+            RabbitState radish = bunny.Player.Radish;
+            var back = new Vector3(-radish.Velocity.x, 0f, -radish.Velocity.z);
+            int puffs = hard > 1.5f ? 11 : hard < 1f ? 1 : 3;
+            for (int i = 0; i < puffs; i++)
+            {
+                Vector3 round = Quaternion.Euler(0f, (i + UnityEngine.Random.value) * 360f / puffs, 0f) * Vector3.forward;
+                float size = UnityEngine.Random.Range(0.75f, 1.2f) * math.min(0.8f + hard * 0.2f, 1.7f);
+                _dust.Emit(new ParticleSystem.EmitParams
+                {
+                    position = bunny.Body.transform.position + round * (0.12f * hard) + Vector3.up * 0.04f,
+                    velocity = round * (0.38f * hard) + back * 0.08f + Vector3.up * (0.35f + UnityEngine.Random.value * 0.4f),
+                    startColor = _driver.Run.MapKind.Look.Dust,
+                    startSize = 0.36f * size,
+                    startLifetime = 0.36f * size
+                }, 1);
+            }
+        }
+
         /// <summary>When her eyes are watering, a tear from each eye, one after the other.</summary>
         private void Weep(Bunny bunny)
         {
@@ -346,9 +375,21 @@ namespace RadishRampage
         /// <summary>Flat on the ground, slope and all, and turned a different way in each place.</summary>
         private Matrix4x4 Lying(float2 place, float size)
         {
-            float2 gradient = _world.Ground.Gradient(place);
-            Quaternion turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-gradient.x, 1f, -gradient.y)) * Quaternion.Euler(0f, place.x * 97f + place.y * 53f, 0f);
+            Quaternion turn = Lean(place, 1f) * Quaternion.Euler(0f, place.x * 97f + place.y * 53f, 0f);
             return Matrix4x4.TRS(new Vector3(place.x, _world.Ground.Height(place), place.y), turn, Vector3.one * size);
+        }
+
+        /// <summary>How a flat thing lies on a slope. Beside a wall or on a ridge it goes by the side that is more level.</summary>
+        private Quaternion Lean(float2 place, float reach)
+        {
+            return Quaternion.FromToRotation(Vector3.up, new Vector3(-Rise(new float2(reach, 0f)), reach, -Rise(new float2(0f, reach))));
+
+            float Rise(float2 step)
+            {
+                float here = _world.Ground.Height(place);
+                float ahead = _world.Ground.Height(place + step) - here, behind = here - _world.Ground.Height(place - step);
+                return math.abs(ahead) < math.abs(behind) ? ahead : behind;
+            }
         }
 
         private void DrawChests(Run run, in RenderParams draw)
@@ -356,7 +397,7 @@ namespace RadishRampage
             for (int i = 0; i < run.Map.Chests.Length; i++)
             {
                 Vector3 place = OnGround(run.Map.Chests[i]);
-                float size = OutOfTheWay(place, 0f);
+                float size = OutOfTheWay(place, ChestWidth);
                 if (size == 0f || !_sight.Sees(place)) continue;
                 float hop = run.IsChestOpen(i) ? 0f : math.max(0f, math.sin(Time.time * 5f + i) - 0.6f) * 0.5f;
                 Graphics.RenderMesh(draw, run.IsChestOpen(i) ? _openChest : _chest, 0, StandAt(run.Map.Chests[i], hop, 1f) * Matrix4x4.Scale(Vector3.one * size));
@@ -373,7 +414,7 @@ namespace RadishRampage
                 // Shakes as it wakes, and slumps once it has been used.
                 float hop = charge > 0f && charge < 1f ? math.abs(math.sin(Time.time * 30f)) * 0.2f * charge : 0f;
                 Vector3 place = OnGround(run.Map.Shrines[i]);
-                float size = OutOfTheWay(place, 0f);
+                float size = OutOfTheWay(place, ShrineWidth);
                 if (size > 0f && _sight.Sees(place)) Graphics.RenderMesh(draw, _shrine, 0, StandAt(run.Map.Shrines[i], hop, charge >= 1f ? 0.65f : 1f) * Matrix4x4.Scale(Vector3.one * size));
             }
 
@@ -621,7 +662,7 @@ namespace RadishRampage
                 return;
             }
             float t = 1f - bunny.RingLeft / MoveRingSeconds;
-            bunny.Ring.Show(_world.Ground, place, math.lerp(0.5f, bunny.RingReach, math.sqrt(t)), new Color(1f, 0.95f, 0.6f, 1f - t * 0.7f));
+            bunny.Ring.Show(_world.Ground, place, math.lerp(0.5f, bunny.RingReach, math.sqrt(t)), new Color(1f, 0.95f, 0.6f, 1f - t * t));
         }
     }
 }
