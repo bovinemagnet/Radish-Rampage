@@ -672,11 +672,15 @@ namespace RadishRampage.Tests
             Assert.AreEqual(family.Host.Run.Clock, family.Guests[0].Run.Clock, 0.2f);
         }
 
-        /// <summary>Over the internet words can pile up where the host cannot see them, and each would reach her later than the last.</summary>
-        [Test]
-        public void NoMoreThanAFewWordsAreOnTheWayAtOnce()
+        /// <summary>
+        /// Over the internet words can pile up where the host cannot see them, and each would reach her later than the last.
+        /// There are half as many of them there, because a phone may have to pay for each.
+        /// </summary>
+        [TestCase(false, 45, 8)]
+        [TestCase(true, 30, 4)]
+        public void NoMoreThanAFewWordsAreOnTheWayAtOnce(bool far, int inThreeSeconds, int most)
         {
-            using var family = new Family(_content, 1);
+            using var family = new Family(_content, 1, key: far ? GameKey.ForRoom(1, 2) : Key);
             family.Start();
             family.Play(2f);
 
@@ -686,12 +690,13 @@ namespace RadishRampage.Tests
             family.Play(1f);
             int before = host.Sent;
             family.Play(3f);
-            Assert.Greater(host.Sent - before, 40);
+            Assert.AreEqual(inThreeSeconds, host.Sent - before, inThreeSeconds * 0.25f);
 
             host.Delay = Seconds(4f);
             before = host.Sent;
             family.Play(3f);
-            Assert.Less(host.Sent - before, 15);
+            // Some are heard that were on their way already, and news that cannot wait does not.
+            Assert.LessOrEqual(host.Sent - before, most * 2);
             Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
 
             host.Delay = friend.Delay = 0;

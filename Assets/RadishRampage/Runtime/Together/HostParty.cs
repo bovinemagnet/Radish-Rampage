@@ -11,12 +11,14 @@ namespace RadishRampage
     public sealed class HostParty : Party
     {
         private const float TellEvery = 0.05f;
+        // A full garden is 9 KB, and over the internet somebody may pay for it, or have a thin line.
+        private const float TellFarEvery = 0.1f;
         private const float TellEveryAtRest = 0.2f;
         // More than this on the way means that the other phone cannot keep up, and more would only make it later.
         private const int MostWaiting = 2;
-        // Words also pile up further on, where this phone cannot see them. These are 0.4 seconds of them, which is longer
-        // than they take to the other side of the world and back.
-        private const int MostUnheard = 8;
+        // Words also pile up further on, where this phone cannot see them. So this many seconds of them may be on the way,
+        // which is longer than they take to the other side of the world and back.
+        private const float MostUnheard = 0.4f;
         private const int MostStrangers = 8;
         // Every knock costs this phone a sum, and strangers may keep knocking.
         private const float KnocksInASecond = 2f;
@@ -47,6 +49,7 @@ namespace RadishRampage
         private readonly List<Guest> _guests = new List<Guest>();
         private readonly IDoor _door;
         private readonly ulong _key;
+        private readonly float _tellEvery;
         private Action<BinaryWriter> _start;
         private int _wrong;
         private float _knocks = MostStrangers;
@@ -59,6 +62,7 @@ namespace RadishRampage
         {
             _door = door;
             _key = key;
+            _tellEvery = GameKey.IsFar(key) ? TellFarEvery : TellEvery;
             Everybody.Add(me);
         }
 
@@ -341,7 +345,7 @@ namespace RadishRampage
 
         private void TellGarden(Guest guest, bool isLast = false)
         {
-            if (!isLast && (!_changed && guest.SinceTold < (IsMoving ? TellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting || guest.Unheard >= MostUnheard)) return;
+            if (!isLast && (!_changed && guest.SinceTold < (IsMoving ? _tellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting || guest.Unheard * _tellEvery >= MostUnheard)) return;
             guest.SinceTold = 0f;
             guest.Unheard++;
             guest.Link.Send(Message(Say.Garden, to =>

@@ -11,7 +11,16 @@ namespace RadishRampage.Tests
     {
         private Process _process;
 
-        public RealRelay() => Start(0);
+        private readonly string _program;
+
+        /// <param name="speed">How many bytes a second go each way, if it should be slower than usual.</param>
+        public RealRelay(int speed = 0)
+        {
+            string file = Path.GetFullPath("relay/relay.py");
+            _program = speed == 0 ? $"\"{file}\""
+                : $"-c \"import sys, asyncio, functools; sys.path.insert(0, '{Path.GetDirectoryName(file)}'); import relay; relay.Relay = functools.partial(relay.Relay, speed={speed}, burst=1); asyncio.run(relay.main())\"";
+            Start(0);
+        }
 
         public int Port { get; private set; }
 
@@ -30,7 +39,7 @@ namespace RadishRampage.Tests
         {
             try
             {
-                _process = Process.Start(new ProcessStartInfo("/usr/bin/env", $"python3 \"{Path.GetFullPath("relay/relay.py")}\" {port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
+                _process = Process.Start(new ProcessStartInfo("/usr/bin/env", $"python3 {_program} {port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
             }
             catch (System.ComponentModel.Win32Exception)
             {

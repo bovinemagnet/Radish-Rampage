@@ -33,9 +33,10 @@ namespace RadishRampage.Tests
             }, seconds);
         }
 
-        /// <summary>Two bots play, faster than the clock.</summary>
-        public static void Play(HostParty host, GuestParty guest, RunBot hostBot, RunBot guestBot, float seconds)
+        /// <summary>Two bots play, faster than the clock unless they are told not to.</summary>
+        public static void Play(HostParty host, GuestParty guest, RunBot hostBot, RunBot guestBot, float seconds, bool hurry = true)
         {
+            var clock = Stopwatch.StartNew();
             for (int i = 0; i < seconds / RunBot.Dt; i++)
             {
                 foreach ((Party party, RunBot bot) in new[] { ((Party)host, hostBot), (guest, guestBot) })
@@ -45,7 +46,7 @@ namespace RadishRampage.Tests
                     else if (party.Run.Me.IsChoosing) party.Choose(bot.PickCard());
                     party.Finish();
                 }
-                Thread.Sleep(1);
+                Thread.Sleep(hurry ? 1 : Math.Max(1, (int)((i + 1) * RunBot.Dt * 1000f - clock.ElapsedMilliseconds)));
             }
         }
     }

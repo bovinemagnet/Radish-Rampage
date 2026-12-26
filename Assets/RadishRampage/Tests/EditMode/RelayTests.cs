@@ -85,6 +85,32 @@ namespace RadishRampage.Tests
             Assert.Less(math.distance(real.Players[1].Radish.Position, copy.Me.Radish.Position), 3f);
         }
 
+        /// <summary>Too thin a line has to make the words fewer. If it made them wait, each would be later than the last.</summary>
+        [Test]
+        public void AThinLineMakesNoWordMuchLater()
+        {
+            using var relay = new RealRelay(2500);
+            var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            RelayDoor door = OpenDoor(relay.Address, Room);
+            ulong key = GameKey.ForRoom(door.Room, 77);
+            using var host = new HostParty(content, "1", new Friend { Hat = Friend.NoHat }, door, key);
+            using ICall call = relay.Address.Call(Room, 60f);
+            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, Take(call), key, () => relay.Address.Call(Room, 60f));
+            Assert.IsTrue(RealPlay.Listen(host, guest, () => guest.IsIn));
+            host.Start(9, Run.FullLength, content.Map, Burrow.FreeItems(content));
+            Assert.IsTrue(RealPlay.Listen(host, guest, () => guest.Run != null && host.IsMoving));
+            using Run real = host.Run, copy = guest.Run;
+            using var hostBot = new RunBot(real);
+            using var guestBot = new RunBot(copy);
+            RealPlay.Play(host, guest, hostBot, guestBot, 14f, false);
+            Assert.Greater(real.Clock, 9f, "and nobody has to wait for her all the time");
+            host.Pause(true);
+            var late = Stopwatch.StartNew();
+            // A copy plays on by itself, and only stops at the same moment once it has heard the last word.
+            Assert.IsTrue(RealPlay.Listen(host, guest, () => guest.IsHeldBy(0) && copy.Clock == real.Clock, 40f));
+            Assert.Less(late.Elapsed.TotalSeconds, 2.5);
+        }
+
         [Test]
         public void ThreeFriendsHaveALineEach()
         {
