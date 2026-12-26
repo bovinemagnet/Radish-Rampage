@@ -1,6 +1,6 @@
 # Playing together
 
-**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. Neither has been tried on two real phones, and nothing has gone over the real internet yet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0.
+**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. Neither has been tried on two real phones, and nothing has gone over the real internet yet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0. It is in version 1.1.0, which nobody has on a phone yet.
 
 ## How it plays
 
@@ -132,15 +132,16 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 
 ## What it changes about the promises
 
-- **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. Until the family says yes to it, the game that goes on a phone still refuses it, and has no button for playing together. Only a separate build, `PhoneBuild.AndroidTogether`, asks for it.
+- **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. The family said yes to it on 27 December 2026, so version 1.1.0 is built with `PhoneBuild.AndroidTogether`, which asks for it. Android gives it when the game is installed and asks nobody. `PhoneBuild.AndroidRun` still refuses it, and has no button for playing together.
 - **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It builds, but it has never been on an iPhone.
 - **The game only talks to addresses that homes give out,** and to the relay if a grown-up has switched that on. It does so only after somebody has tapped *Open my garden*, *Open it far and wide* or *Join*.
 - **Everything else stays:** no accounts, names, chat, ads or collected data, and the game still plays with no network at all.
-- The PRD says that the only connection is to the store. If the family says yes, that line and the release check need changing too.
+- The PRD says that the only connection is to the store. That line and the release check still have to be changed to match.
 
 ## What is left
 
-- [ ] The family's yes or no to the internet permission.
+- [x] The family's yes or no to the internet permission: yes, on 27 December 2026.
+- [ ] Version 1.1.0 on the family's phones.
 - [ ] Two real phones on one Wi-Fi network, with a person on each.
 - [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
