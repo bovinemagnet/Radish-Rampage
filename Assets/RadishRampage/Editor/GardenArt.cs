@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace RadishRampage.EditorTools
@@ -1363,7 +1364,15 @@ namespace RadishRampage.EditorTools
                 Object.DestroyImmediate(shape);
             }
             bounds.SetMinMax(new Vector3(bounds.min.x, bunny.Hat.transform.position.y - 0.7f, bounds.min.z), bounds.max);
-            return Photograph(name, bunny.gameObject, bounds, true);
+            // Softer than for a thing, with more light from all round, so that nobody has a dirty chin.
+            var lamp = new GameObject("Portrait lamp").AddComponent<Light>();
+            (lamp.type, lamp.intensity, lamp.transform.rotation) = (LightType.Directional, 0.45f, Quaternion.Euler(50f, 30f, 0f));
+            (AmbientMode mode, Color light) = (RenderSettings.ambientMode, RenderSettings.ambientLight);
+            (RenderSettings.ambientMode, RenderSettings.ambientLight) = (AmbientMode.Flat, new Color(0.8f, 0.8f, 0.84f));
+            Texture2D picture = Photograph(name, bunny.gameObject, bounds, true);
+            (RenderSettings.ambientMode, RenderSettings.ambientLight) = (mode, light);
+            Object.DestroyImmediate(lamp.gameObject);
+            return picture;
         }
 
         /// <param name="shrinks">Drawn much smaller than it is, so it needs smaller copies to stay smooth.</param>
