@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using RadishRampage.Rules;
@@ -25,6 +26,7 @@ namespace RadishRampage
         private readonly bool[] _wasDown = new bool[Run.MostPlayers];
         private LocalCall _call;
         private ulong _key;
+        private IReadOnlyList<IPAddress> _hosts;
         private string _shownLobby;
         private string _shownFriends;
         private float _waitingSince = -1f;
@@ -155,7 +157,8 @@ namespace RadishRampage
                 _joinHint.text = "Looking for your friend...";
                 _words.SetEnabled(false);
                 _key = key;
-                _call = new LocalCall(LocalNetwork.WhereIs(GameKey.HostOf(key), mine), CallSeconds);
+                _hosts = LocalNetwork.WhereIs(GameKey.HostOf(key), mine);
+                _call = new LocalCall(_hosts, CallSeconds);
             }
         }
 
@@ -164,7 +167,8 @@ namespace RadishRampage
             if (_call.TryTake(out ILink link))
             {
                 HangUp();
-                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key));
+                IReadOnlyList<IPAddress> hosts = _hosts;
+                _driver.Join(new GuestParty(_driver.Content, Application.version, _driver.Self, link, _key, () => new LocalCall(hosts, Party.Lost)));
                 _open(null);
             }
             else if (_call.HasFailed)

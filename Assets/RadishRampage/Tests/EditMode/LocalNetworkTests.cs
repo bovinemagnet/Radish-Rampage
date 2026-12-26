@@ -179,7 +179,7 @@ namespace RadishRampage.Tests
             using var call = new LocalCall(Here, 5f, door.Port);
             ILink link = null;
             Assert.IsTrue(Soon(() => call.TryTake(out link)));
-            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link, 1);
+            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link, 1, () => new LocalCall(Here, 5f, door.Port));
             Assert.IsTrue(Soon(() =>
             {
                 host.Update(0.002f);

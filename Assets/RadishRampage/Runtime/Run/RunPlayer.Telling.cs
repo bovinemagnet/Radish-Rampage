@@ -31,9 +31,21 @@ namespace RadishRampage
         private readonly Queue<(RunInput input, float dt)> _untold = new Queue<(RunInput, float)>();
         private RabbitEvents _moves;
         private int _picked;
+        private bool _isBack;
 
         /// <summary>How many times her player has asked for something that has been done.</summary>
         internal int LastAsked { get; private set; }
+
+        /// <summary>
+        /// The link between her phone and the host broke, and there is a new one. Whatever was on its way is lost, so both
+        /// sides forget about it, and the next word from the host counts for everything.
+        /// </summary>
+        internal void ComeBack()
+        {
+            _asked.Clear();
+            _untold.Clear();
+            _isBack = true;
+        }
 
         internal void GatherInto(RunNews.OfOne news)
         {
@@ -106,6 +118,11 @@ namespace RadishRampage
             _wantsToMove = (state & Is.Moving) != 0;
 
             int done = from.ReadInt32();
+            if (mine && _isBack)
+            {
+                LastAsked = done;
+                _picked = 0;
+            }
             // The host has done these, so they are in what it says now.
             if (mine)
                 for (int i = LastAsked - done; _untold.Count > math.max(0, i);) _untold.Dequeue();
@@ -154,7 +171,8 @@ namespace RadishRampage
                 _assists = assists;
                 Hearts = hearts;
                 Loadout = loadout;
-                bool more = cards.Length > 0 && _cardsToOpen.Count == 0;
+                bool more = cards.Length > 0 && (_cardsToOpen.Count == 0 || _isBack);
+                _isBack = false;
                 _cardsToOpen.Clear();
                 foreach (int card in cards) _cardsToOpen.Enqueue(card);
                 if (more) OpenCards();

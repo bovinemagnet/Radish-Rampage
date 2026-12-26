@@ -17,6 +17,13 @@ namespace RadishRampage
         bool TryReceive(out byte[] message);
     }
 
+    /// <summary>An attempt to reach a host.</summary>
+    public interface ICall : IDisposable
+    {
+        /// <summary>Hands over the link once somebody has answered. It belongs to whoever takes it.</summary>
+        bool TryTake(out ILink link);
+    }
+
     /// <summary>Where friends come in.</summary>
     public interface IDoor : IDisposable
     {

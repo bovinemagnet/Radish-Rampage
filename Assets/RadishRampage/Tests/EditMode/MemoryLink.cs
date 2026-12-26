@@ -53,5 +53,13 @@ namespace RadishRampage.Tests
         }
 
         public void Dispose() => IsOpen = _other.IsOpen = false;
+
+        /// <summary>Nobody has hung up, but the link is gone, and so is everything that was on its way.</summary>
+        public void Break()
+        {
+            _coming.Clear();
+            _other._coming.Clear();
+            Dispose();
+        }
     }
 }

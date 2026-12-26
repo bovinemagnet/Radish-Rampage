@@ -42,6 +42,10 @@ namespace RadishRampage.Tests
             /// <summary>The friends' ends of the links.</summary>
             public readonly List<MemoryLink> Links = new List<MemoryLink>();
             public readonly List<MemoryLink> HostLinks = new List<MemoryLink>();
+            /// <summary>Whether a phone that calls the host again gets through.</summary>
+            public bool IsInReach;
+            /// <summary>How many runs have begun, on all the phones.</summary>
+            public int Begun => _runs.Count;
 
             public Family(RunContent content, int guests = 0, int delay = 0)
             {
@@ -56,14 +60,36 @@ namespace RadishRampage.Tests
 
             public GuestParty Knock(Friend me, int delay = 0, string version = Version, ulong key = Key)
             {
+                var guest = new GuestParty(_content, version, me, Connect(delay), key, () => new Redial(this));
+                Guests.Add(guest);
+                Watch(guest);
+                return guest;
+            }
+
+            private MemoryLink Connect(int delay = 0)
+            {
                 (MemoryLink near, MemoryLink far) = MemoryLink.Pair(delay);
                 _door.Knocking.Enqueue(near);
                 HostLinks.Add(near);
                 Links.Add(far);
-                var guest = new GuestParty(_content, version, me, far, key);
-                Guests.Add(guest);
-                Watch(guest);
-                return guest;
+                return far;
+            }
+
+            private sealed class Redial : ICall
+            {
+                private readonly Family _family;
+
+                public Redial(Family family) => _family = family;
+
+                public bool TryTake(out ILink link)
+                {
+                    link = _family.IsInReach ? _family.Connect() : null;
+                    return link != null;
+                }
+
+                public void Dispose()
+                {
+                }
             }
 
             private void Watch(Party party) => party.Started += run =>
@@ -306,6 +332,177 @@ namespace RadishRampage.Tests
             Assert.IsTrue(family.Host.Run.Players[1].HasLeft);
             Assert.IsTrue(family.Guests[1].Run.Players[1].HasLeft);
             Assert.AreNotEqual(PartyEnd.None, family.Guests[0].End);
+        }
+
+        [Test]
+        public void AFriendWhoseLinkBreaksHasHerPlaceAgain()
+        {
+            using var family = new Family(_content, 2);
+            family.Start();
+            family.Play(3f);
+            // Her last steps never arrive.
+            family.Links[0].IsStuck = true;
+            family.Play(0.5f);
+            family.Links[0].Break();
+            family.Play(0.1f);
+            float clock = family.Host.Run.Clock;
+            family.Play(20f);
+            Assert.AreEqual(clock, family.Host.Run.Clock, "everybody waits for her");
+            Assert.IsTrue(family.Host.IsHeldBy(1));
+            Assert.IsTrue(family.Guests[1].IsHeldBy(1));
+            Assert.IsFalse(family.Guests[0].IsMoving);
+            Assert.AreEqual(PartyEnd.None, family.Guests[0].End);
+
+            family.IsInReach = true;
+            family.Play(0.2f);
+            Assert.IsTrue(family.Everybody.All(party => party.IsMoving), "there she is again");
+            RunPlayer real = family.Host.Run.Players[1], copy = family.Guests[0].Run.Me;
+            // The host does the last that she asked for, and she asks for no more.
+            family.Wait(5);
+            family.Host.Begin(default, RunBot.Dt);
+            family.Host.Finish();
+            family.Wait(20);
+            Assert.Less(math.distance(real.Radish.Position, copy.Radish.Position), 1e-3f, "and nothing is done twice");
+            family.Play(4f);
+            Assert.Greater(family.Host.Run.Clock, clock + 3f);
+            Assert.AreEqual(family.Host.Run.Clock, family.Guests[0].Run.Clock, 0.2f);
+            Assert.AreEqual(3, family.Host.Friends.Count);
+            Assert.AreEqual(3, family.Begun, "it is still the same run");
+        }
+
+        [Test]
+        public void StepsThatWereStillWaitingWhenTheLinkBrokeAreForgotten()
+        {
+            using var family = new Family(_content, 1) { IsInReach = true };
+            family.Start();
+            family.Play(1f);
+            // Her last steps get to the host, but it stands still already.
+            family.Host.Pause(true);
+            family.Play(0.2f);
+            family.Links[0].Break();
+            family.Wait(4);
+            family.Host.Pause(false);
+            family.Play(0.5f);
+            family.Wait(5);
+            family.Host.Begin(default, RunBot.Dt);
+            family.Host.Finish();
+            family.Wait(20);
+
+            // One more step that the host has not heard of. Her own phone has to keep it in mind.
+            GuestParty guest = family.Guests[0];
+            family.Links[^1].IsStuck = true;
+            float3 before = guest.Run.Me.Radish.Position;
+            guest.Begin(new RunInput { Move = new float2(1f, 0f) }, 0.05f);
+            guest.Finish();
+            float3 ahead = guest.Run.Me.Radish.Position;
+            Assert.Greater(math.distance(before, ahead), 0.05f);
+            family.Wait(20);
+            Assert.Less(math.distance(ahead, guest.Run.Me.Radish.Position), 1e-3f);
+        }
+
+        [Test]
+        public void ACardThatWasPickedAsTheLinkBrokeIsPickedAgain()
+        {
+            using var family = new Family(_content, 1) { IsInReach = true };
+            family.Start();
+            GuestParty guest = family.Guests[0];
+            family.Play(60f, () => guest.Run.Me.IsChoosing);
+            guest.Choose(1);
+            family.Links[0].Break();
+            Assert.IsFalse(guest.Run.Me.IsChoosing);
+            family.Wait(4);
+            RunPlayer real = family.Host.Run.Players[1];
+            Assert.IsTrue(real.IsChoosing && guest.Run.Me.IsChoosing);
+            CollectionAssert.AreEqual(real.Offers, guest.Run.Me.Offers);
+            float clock = family.Host.Run.Clock;
+            family.Play(3f);
+            Assert.Greater(family.Host.Run.Clock, clock);
+            CollectionAssert.AreEqual(real.Loadout.Weapons, guest.Run.Me.Loadout.Weapons);
+            CollectionAssert.AreEqual(real.Loadout.Charms, guest.Run.Me.Loadout.Charms);
+        }
+
+        [Test]
+        public void ALinkThatOnlyLooksOpenIsReplaced()
+        {
+            using var family = new Family(_content, 1) { IsInReach = true };
+            family.Start();
+            family.Play(2f);
+            family.Links[0].IsStuck = family.HostLinks[0].IsStuck = true;
+            family.Play(8f);
+            Assert.IsTrue(family.Host.IsMoving && family.Guests[0].IsMoving);
+            Assert.IsFalse(family.Links[0].IsOpen, "the old one is put away");
+            Assert.AreEqual(2, family.Links.Count, "one new link was enough");
+            Assert.IsFalse(family.Host.Run.Players[1].HasLeft);
+        }
+
+        [Test]
+        public void AFriendWhoMissedTheStartIsToldAgain()
+        {
+            using var family = new Family(_content, 1);
+            family.Host.Start(5, Run.FullLength, _content.Map, Burrow.FreeItems(_content));
+            family.Links[0].Break();
+            family.Wait(5);
+            Assert.IsNull(family.Guests[0].Run);
+            family.IsInReach = true;
+            family.Play(3f);
+            Assert.AreEqual(5, family.Guests[0].Run.Seed);
+            Assert.IsTrue(family.Host.IsMoving && family.Guests[0].IsMoving);
+        }
+
+        [Test]
+        public void NobodyIsWaitedForLongerThanAMinute()
+        {
+            using var family = new Family(_content, 2);
+            family.Start();
+            family.Play(2f);
+            family.Links[0].Break();
+            family.Play(59f);
+            Assert.IsFalse(family.Host.Run.Players[1].HasLeft);
+            family.Play(2f);
+            Assert.IsTrue(family.Host.Run.Players[1].HasLeft);
+            Assert.IsTrue(family.Host.IsMoving);
+            Assert.AreEqual(PartyEnd.LostTouch, family.Guests[0].End);
+
+            // Nor when the host does not want to.
+            family.Links[1].Break();
+            family.Play(1f);
+            family.Host.GoOnWithout(2);
+            family.IsInReach = true;
+            family.Play(1f);
+            Assert.IsTrue(family.Host.IsMoving);
+            Assert.AreEqual(PartyEnd.AlreadyPlaying, family.Guests[1].End);
+        }
+
+        [Test]
+        public void ALinkThatBreaksInTheLobbyIsMadeAgain()
+        {
+            using var family = new Family(_content, 2);
+            family.Links[0].Break();
+            family.Wait(3);
+            Assert.AreEqual(2, family.Host.Friends.Count, "nobody starts a run with somebody who is not there");
+            family.IsInReach = true;
+            family.Wait(5);
+            CollectionAssert.AreEqual(new[] { 3, 1, 0 }, family.Host.Friends.Select(friend => friend.Bunny));
+            Assert.AreEqual(2, family.Guests[0].Me);
+            Assert.AreEqual(1, family.Guests[1].Me);
+        }
+
+        [Test]
+        public void ComingBackGivesNobodyMoreTime()
+        {
+            using var family = new Family(_content, 1) { IsInReach = true };
+            family.Start();
+            family.Play(1f);
+            float2 start = family.Host.Run.Players[1].Radish.Position.xz;
+            for (int i = 0; i < 20; i++)
+            {
+                for (int step = 0; step < 40; step++) family.Links[^1].Send(Wish(new float2(1f, 0f), 0.05f));
+                family.Wait(1);
+                family.Links[^1].Break();
+                family.Play(0.05f);
+            }
+            // Two seconds may have been saved up before, and a rabbit runs about 7 metres in one.
+            Assert.Less(math.distance(start, family.Host.Run.Players[1].Radish.Position.xz), 30f);
         }
 
         [Test]

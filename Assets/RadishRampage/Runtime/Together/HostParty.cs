@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -24,6 +25,8 @@ namespace RadishRampage
         private sealed class Guest
         {
             public ILink Link;
+            /// <summary>What only her phone knows. With it she gets her place again when her link has broken.</summary>
+            public ulong Ticket;
             /// <summary>Her place among the friends, or 0 for somebody who has not said hello yet.</summary>
             public int Player;
             public RunNews News;
@@ -37,6 +40,7 @@ namespace RadishRampage
         private readonly List<Guest> _guests = new List<Guest>();
         private readonly IDoor _door;
         private readonly ulong _key;
+        private Action<BinaryWriter> _start;
         private int _wrong;
         private bool _changed;
         private bool _stepping;
@@ -66,27 +70,36 @@ namespace RadishRampage
             BackToLobby();
             Map = map;
             var run = new Run(Content, seed, length, Everybody[0].Assists, open, map, Everybody.Count);
+            _start = to =>
+            {
+                to.Write(seed);
+                to.Write(length);
+                (ulong weapons, ulong charms, bool fullGame) = open.Told;
+                to.Write(weapons);
+                to.Write(charms);
+                to.Write(fullGame);
+                to.Write(run.Map.Fingerprint);
+            };
             foreach (Guest guest in _guests)
             {
                 if (guest.Player == 0) continue;
                 run.Players[guest.Player].Assists = Everybody[guest.Player].Assists;
                 guest.News = new RunNews(Everybody.Count);
-                // It takes the other phone a while to lay out the garden, so everybody waits until it is heard again.
-                guest.Silence = Quiet;
                 guest.Time = Quiet;
-                guest.Link.Send(Message(Say.Start, to =>
-                {
-                    WriteLobby(to, guest);
-                    to.Write(seed);
-                    to.Write(length);
-                    (ulong weapons, ulong charms, bool fullGame) = open.Told;
-                    to.Write(weapons);
-                    to.Write(charms);
-                    to.Write(fullGame);
-                    to.Write(run.Map.Fingerprint);
-                }));
+                TellStart(guest);
             }
             Begun(run);
+        }
+
+        private void TellStart(Guest guest)
+        {
+            // It takes the other phone a while to lay out the garden, so everybody waits until it is heard again.
+            guest.Silence = Quiet;
+            guest.Link.Send(Message(Say.Start, to =>
+            {
+                WriteLobby(to, guest);
+                _start(to);
+            }));
         }
 
         /// <summary>Leaves the run behind, so that others can come in. Whoever left during the run is forgotten.</summary>
@@ -117,7 +130,7 @@ namespace RadishRampage
             int held = Held;
             Held = IsPaused ? 1 : 0;
             foreach (Guest guest in _guests)
-                if (guest.Player > 0 && Run != null && (guest.IsPaused || guest.Silence >= Quiet)) Held |= 1 << guest.Player;
+                if (guest.Player > 0 && Run != null && (guest.IsPaused || guest.Silence >= Quiet || !guest.Link.IsOpen)) Held |= 1 << guest.Player;
             // Nobody may walk on for longer than they have to when somebody pauses.
             _changed |= Held != held;
 
@@ -146,7 +159,10 @@ namespace RadishRampage
                 // She may have been shown out for what she said.
                 if (!_guests.Contains(guest)) return;
             }
-            if (!guest.Link.IsOpen || guest.Silence >= Lost) Remove(guest);
+            // Phones close every link of a game that has been put away for a few seconds. In a run her place is kept, because
+            // nobody can come in later. In the lobby she comes in again like anybody else.
+            bool isKept = guest.Player > 0 && Run != null;
+            if (guest.Silence >= Lost || !guest.Link.IsOpen && !isKept) Remove(guest);
         }
 
         private void Hear(Guest guest, Say what, BinaryReader from)
@@ -173,6 +189,9 @@ namespace RadishRampage
                     break;
                 case Say.Here:
                     guest.IsPaused = from.ReadBoolean();
+                    break;
+                case Say.GoodBye:
+                    Remove(guest);
                     break;
                 case Say.Wants:
                     for (int count = from.ReadByte(); count > 0; count--)
@@ -201,23 +220,47 @@ namespace RadishRampage
 
         private void Welcome(Guest guest, BinaryReader from)
         {
-            // The rest of the message may look different in another version.
-            if (from.ReadString() != Version) ShowOut(guest, PartyEnd.OtherVersion);
+            if (from.ReadString() != Version)
+            {
+                // The rest of the message may look different.
+                ShowOut(guest, PartyEnd.OtherVersion);
+                return;
+            }
+            ulong key = from.ReadUInt64();
+            guest.Ticket = from.ReadUInt64();
+            ulong seed = from.ReadUInt64();
+            Friend friend = ReadFriend(from);
+            Guest known = _guests.Find(someone => someone.Player > 0 && someone.Ticket == guest.Ticket);
+            if (known != null) TakeBack(known, guest, seed);
             else if (Run != null) ShowOut(guest, PartyEnd.AlreadyPlaying);
             else if (Everybody.Count == Run.MostPlayers) ShowOut(guest, PartyEnd.Full);
             // Only now, so that nobody learns whether the words are right, or uses up tries, when they could not come in.
             else if (IsLocked) ShowOut(guest, PartyEnd.Locked);
-            else if (from.ReadUInt64() != _key)
+            else if (key != _key)
             {
                 _wrong++;
                 ShowOut(guest, PartyEnd.WrongWords);
             }
             else
             {
-                Everybody.Add(ReadFriend(from));
+                Everybody.Add(friend);
                 guest.Player = Everybody.Count - 1;
                 _changed = true;
             }
+        }
+
+        /// <summary>Gives somebody whose link broke her place again, on the new one.</summary>
+        /// <param name="seed">Of the run that she is in, or 0.</param>
+        private void TakeBack(Guest guest, Guest caller, ulong seed)
+        {
+            guest.Link.Dispose();
+            guest.Link = caller.Link;
+            guest.Silence = 0f;
+            _guests.Remove(caller);
+            _changed = true;
+            if (Run == null) return;
+            Run.Players[guest.Player].ComeBack();
+            if (seed != Run.Seed) TellStart(guest);
         }
 
         internal static (RunInput input, float dt) ReadWish(BinaryReader from)

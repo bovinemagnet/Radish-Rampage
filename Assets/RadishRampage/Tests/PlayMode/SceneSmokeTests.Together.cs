@@ -82,6 +82,8 @@ namespace RadishRampage.Tests
             }
         }
 
+        private static ICall CallHere() => new LocalCall(new[] { IPAddress.Loopback }, 60f);
+
         private static void NeedsANetwork()
         {
             if (LocalNetwork.Homes().Count == 0) Assert.Ignore("This machine is on no network at home");
@@ -95,7 +97,7 @@ namespace RadishRampage.Tests
             using var call = new LocalCall(new[] { IPAddress.Loopback }, 5f);
             ILink link = null;
             Assert.IsTrue(System.Threading.SpinWait.SpinUntil(() => call.TryTake(out link), 5000));
-            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link, key));
+            return OtherPhone.With(new GuestParty(driver.Content, Application.version, me, link, key, CallHere));
         }
 
         [UnityTest]
@@ -288,7 +290,7 @@ namespace RadishRampage.Tests
             {
                 ILink link = null;
                 yield return Until(() => call.TryTake(out link), "the door opens");
-                driver.Join(new GuestParty(content, Application.version, driver.Self, link, key));
+                driver.Join(new GuestParty(content, Application.version, driver.Self, link, key, CallHere));
             }
             yield return Until(() => driver.Party.Friends.Count == 2, "she is in");
             host.Start(5, Run.FullLength, content.Map, Burrow.FreeItems(content));

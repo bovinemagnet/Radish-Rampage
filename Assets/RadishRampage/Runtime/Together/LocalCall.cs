@@ -11,7 +11,7 @@ namespace RadishRampage
     /// Tries to reach a host on the same network. It keeps trying for a while, because an iPhone refuses the first
     /// time and only then asks its owner whether the game may look for other phones.
     /// </summary>
-    public sealed class LocalCall : IDisposable
+    public sealed class LocalCall : ICall
     {
         private const int OneTry = 2000;
         private const int BetweenTries = 400;
@@ -37,7 +37,6 @@ namespace RadishRampage
             }
         }
 
-        /// <summary>Hands over the link once somebody has answered. It belongs to whoever takes it.</summary>
         public bool TryTake(out ILink link)
         {
             lock (_lock)

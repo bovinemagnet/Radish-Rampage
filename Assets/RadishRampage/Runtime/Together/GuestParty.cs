@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using RadishRampage.Rules;
 using Unity.Mathematics;
 
@@ -12,28 +14,46 @@ namespace RadishRampage
         private const float WantsEvery = 0.03f;
         // How far the run may be ahead of this phone's own clock, which misses a little whenever the game is put away.
         private const float Ahead = 60f;
+        // After this long without a word the link may be broken, even if this phone has not noticed.
+        private const float Doubt = 5f;
+        private const float BetweenCalls = 1f;
 
-        private readonly ILink _link;
+        private readonly ulong _key;
+        private readonly ulong _ticket;
+        private readonly Func<ICall> _callAgain;
+        private ILink _link;
+        private ICall _call;
         private readonly List<(RunInput input, float dt)> _wants = new List<(RunInput, float)>();
         private Friend _me;
         private float _silence;
+        private float _sinceCall = BetweenCalls;
         private float _sinceHere;
         private float _sinceWants;
         private float _sinceStart;
 
         /// <param name="link">To the host.</param>
         /// <param name="key">What the player was told.</param>
-        public GuestParty(RunContent content, string version, Friend me, ILink link, ulong key) : base(content, version)
+        /// <param name="callAgain">Tries to reach the same host once more, when the link has broken.</param>
+        public GuestParty(RunContent content, string version, Friend me, ILink link, ulong key, Func<ICall> callAgain) : base(content, version)
         {
             _me = me;
             _link = link;
-            _link.Send(Message(Say.Hello, to =>
-            {
-                to.Write(version);
-                to.Write(key);
-                Write(to, me);
-            }));
+            _key = key;
+            _callAgain = callAgain;
+            var ticket = new byte[sizeof(ulong)];
+            RandomNumberGenerator.Fill(ticket);
+            _ticket = BitConverter.ToUInt64(ticket, 0);
+            SayHello();
         }
+
+        private void SayHello() => _link.Send(Message(Say.Hello, to =>
+        {
+            to.Write(Version);
+            to.Write(_key);
+            to.Write(_ticket);
+            to.Write(Run?.Seed ?? 0UL);
+            Write(to, _me);
+        }));
 
         /// <summary>True once the host has let this phone in.</summary>
         public bool IsIn => Everybody.Count > 0;
@@ -48,21 +68,56 @@ namespace RadishRampage
                 _silence = 0f;
                 if (!TryRead(message, Hear)) End = PartyEnd.LostTouch;
                 if (End == PartyEnd.None) continue;
-                _link.Dispose();
+                Dispose();
                 return;
             }
-            if (!_link.IsOpen || _silence >= Lost)
+            if (_silence >= Lost || !_link.IsOpen && !IsIn)
             {
                 End = PartyEnd.LostTouch;
-                _link.Dispose();
+                Dispose();
                 return;
             }
-            if (Run != null && _silence >= Quiet) Held |= 1;
+            KeepInTouch(seconds);
+            if (Run != null && (_silence >= Quiet || !_link.IsOpen)) Held |= 1;
 
             _sinceHere += seconds;
             if (_sinceHere >= HereEvery) SayHere();
             _sinceWants += seconds;
             if (_sinceWants >= WantsEvery) SendWants();
+        }
+
+        /// <summary>
+        /// Calls the host again when the link has broken. Phones close every link of a game that has been put away for a
+        /// few seconds, on either side.
+        /// </summary>
+        private void KeepInTouch(float seconds)
+        {
+            _sinceCall += seconds;
+            if (_link.IsOpen && _silence < Doubt)
+            {
+                HangUp();
+                return;
+            }
+            if (_call == null)
+            {
+                if (_sinceCall < (_link.IsOpen ? Doubt : BetweenCalls)) return;
+                _call = _callAgain();
+            }
+            if (!_call.TryTake(out ILink link)) return;
+            HangUp();
+            _link.Dispose();
+            _link = link;
+            _sinceCall = 0f;
+            _wants.Clear();
+            Run?.Me.ComeBack();
+            SayHello();
+            SayHere();
+        }
+
+        private void HangUp()
+        {
+            _call?.Dispose();
+            _call = null;
         }
 
         private void Hear(Say what, BinaryReader from)
@@ -181,6 +236,12 @@ namespace RadishRampage
             _link.Send(Message(Say.Here, to => to.Write(IsPaused)));
         }
 
-        public override void Dispose() => _link.Dispose();
+        public override void Dispose()
+        {
+            HangUp();
+            // Or the host would think that the link has broken, and wait.
+            _link.Send(Message(Say.GoodBye));
+            _link.Dispose();
+        }
     }
 }

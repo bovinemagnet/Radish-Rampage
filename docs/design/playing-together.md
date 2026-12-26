@@ -37,6 +37,8 @@ The rules do not know about the network. `Run` holds a list of players, and a te
 
 **Waiting.** Nobody plays on while somebody picks a card, pauses, answers the door or has not been heard for 2 seconds. Everybody sees who they are waiting for, and the host can go on without them. After a minute without a word, a phone is out.
 
+**When a link breaks.** Recent Android phones close every link of a game that has been put away for a few seconds, for instance to read a message. So a broken link is not a goodbye. The friend's phone calls the host again by itself, for up to a minute, and has its place in the run back when it gets through. In the lobby it just comes in again. Leaving on purpose says goodbye, so nobody waits then.
+
 **Whose things.** A shared run is played by the host's rules: its map, its tunnel settings, its sliders, and the weapons and charms that the host has unlocked. Everybody is paid the same Clover.
 
 ## The game key
@@ -57,6 +59,7 @@ One thing is left as it is: a host that has been tampered with could give its fr
 What is sent is not scrambled, and that goes for the four words too. So the words keep out somebody who taps *Join* and guesses. They do not keep out somebody on the same Wi-Fi network who knows how to listen in or to pretend to be the host. That person could:
 
 - take a place in the garden, which the host sees in the lobby before the run starts
+- take over the place of a friend whose link has broken
 - use up the ten tries, so that the host has to open the garden again.
 
 They would find bunnies, hats and carrots, and no names. A real lock would need longer words or much more code, so it has been left out while the game only plays at home. Playing over the internet does need one.
@@ -65,6 +68,7 @@ They would find bunnies, hats and carrots, and no names. A real lock would need 
 
 - Whole runs with bots, over a pretend network that takes a fifth of a second there and back: both phones end with the same splats, clock and Clover.
 - Two copies of the game on one Mac, each with all its screens, for 75 seconds at 60 frames a second. A bunny was mostly 8 to 23 cm from where the other copy showed her, and never much more than a metre.
+- A pretend Android phone against a Mac, each as the host and as the friend. That is how the closing of links came to light.
 - Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.
 
 ## What it changes about the promises

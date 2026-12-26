@@ -47,8 +47,8 @@ namespace RadishRampage
 
         // After this long without a word, everybody waits.
         private protected const float Quiet = 2f;
-        // After this long, nobody waits any more.
-        private protected const float Lost = 60f;
+        /// <summary>After this long, nobody waits any more.</summary>
+        public const float Lost = 60f;
         private protected const float HereEvery = 0.5f;
 
         private protected readonly List<Friend> Everybody = new List<Friend>();
