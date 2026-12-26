@@ -16,6 +16,8 @@ namespace RadishRampage
         private const int MostStrangers = 8;
         // What a step counts for at least, or a phone could ask for any number that take no time at all.
         private const float ShortestStep = 0.001f;
+        // Two phones never stop and start at quite the same moment. Without a little to spare, that would add up.
+        private const float Spare = 1.1f;
 
         private sealed class Guest
         {
@@ -25,8 +27,8 @@ namespace RadishRampage
             public RunNews News;
             public float Silence;
             public float SinceTold;
-            /// <summary>How many seconds of steps she may still ask for. It fills up as time goes by, so nobody lives faster than the clock.</summary>
-            public float Time = Quiet;
+            /// <summary>How many seconds of steps she may still ask for. It fills up while the run moves, so nobody lives faster than the clock.</summary>
+            public float Time;
             public bool IsPaused;
         }
 
@@ -62,6 +64,7 @@ namespace RadishRampage
                 guest.News = new RunNews(Everybody.Count);
                 // It takes the other phone a while to lay out the garden, so everybody waits until it is heard again.
                 guest.Silence = Quiet;
+                guest.Time = Quiet;
                 guest.Link.Send(Message(Say.Start, to =>
                 {
                     WriteLobby(to, guest);
@@ -119,7 +122,7 @@ namespace RadishRampage
         private void Listen(Guest guest, float seconds)
         {
             guest.Silence += seconds;
-            guest.Time = math.min(guest.Time + seconds, Quiet);
+            if (IsMoving) guest.Time = math.min(guest.Time + seconds * Spare, Quiet);
             while (guest.Link.TryReceive(out byte[] message))
             {
                 guest.Silence = 0f;
@@ -200,10 +203,9 @@ namespace RadishRampage
 
         internal static (RunInput input, float dt) ReadWish(BinaryReader from)
         {
-            var move = from.ReadExact<float2>();
-            float dt = from.ReadSingle();
+            float2 move = from.ReadPair();
+            float dt = from.ReadNumber();
             int buttons = from.ReadByte();
-            if (!math.all(math.isfinite(move)) || !math.isfinite(dt)) throw new InvalidDataException();
             return (new RunInput
             {
                 Move = math.lengthsq(move) > 1f ? math.normalize(move) : move,

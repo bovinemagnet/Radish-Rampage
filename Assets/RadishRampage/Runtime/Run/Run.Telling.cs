@@ -121,14 +121,14 @@ namespace RadishRampage
             for (int i = 0; i < _chestsOpened.Length; i++) _chestsOpened[i] = from.ReadBoolean();
             for (int i = 0; i < _shrineCharge.Length; i++) _shrineCharge[i] = from.ReadShare(1f);
             NativeArray<float> damage = _swarm.DamageBySource;
-            for (int source = 0; source < _bossDamage.Length; source++) damage[source] = from.ReadSingle();
+            for (int source = 0; source < _bossDamage.Length; source++) damage[source] = from.ReadNumber();
 
             if (from.ReadBoolean())
             {
                 BossBeaten = from.ReadBoolean();
-                float mostHealth = from.ReadSingle();
+                float mostHealth = from.ReadNumber();
                 Boss ??= new Boss(BossKind.Stats, Gate, mostHealth, mostHealth);
-                Boss.Hear(from);
+                Boss.Hear(from, _ground.HalfSize);
             }
 
             foreach (RunPlayer player in _players) player.Hear(from, _heard.Players[player.Index], _ground.HalfSize);

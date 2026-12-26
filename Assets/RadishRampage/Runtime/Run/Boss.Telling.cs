@@ -28,24 +28,25 @@ namespace RadishRampage
             to.Write((byte)_ringSpent);
         }
 
-        internal void Hear(BinaryReader from)
+        internal void Hear(BinaryReader from, float halfSize)
         {
-            var place = from.ReadExact<float2>();
+            float2 place = from.ReadPair();
+            Wire.MustBeIn(place, halfSize);
             bool walked = math.distance(place, _heardAt) < Nudged;
             _drift = walked && _sinceHeard > 0f ? (place - _heardAt) / _sinceHeard : float2.zero;
             _heardAt = place;
             _sinceHeard = 0f;
             Position = math.distance(place, Position) < Nudged ? math.lerp(Position, place, 0.5f) : place;
-            Heading = from.ReadExact<float2>();
-            Air = from.ReadSingle();
-            Health = from.ReadSingle();
+            Heading = from.ReadPair();
+            Air = from.ReadNumber();
+            Health = from.ReadNumber();
             Mood = (BossMood)from.ReadByte();
-            MoodLeft = from.ReadSingle();
+            MoodLeft = from.ReadNumber();
             _move = from.ReadByte();
             if (_move >= _stats.Moves.Length) throw new InvalidDataException();
             Done = from.ReadByte();
-            RingCentre = from.ReadExact<float2>();
-            RingRadius = from.ReadSingle();
+            RingCentre = from.ReadPair();
+            RingRadius = from.ReadNumber();
             _ringSpent = from.ReadByte();
         }
 

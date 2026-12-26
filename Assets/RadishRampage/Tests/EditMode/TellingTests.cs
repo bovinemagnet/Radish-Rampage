@@ -240,6 +240,38 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void NumbersThatAreNoneNeverReachTheGame()
+        {
+            using var pair = new Pair(_content, 3, 0, 1, Run.QuickHopLength);
+            for (int i = 0; i < 400f / RunBot.Dt && pair.Friend.Boss == null; i++) pair.Step();
+            for (int i = 0; i < 5f / RunBot.Dt || pair.Host.Phase != RunPhase.Playing; i++) pair.Step();
+            Assert.IsNotNull(pair.Friend.Boss);
+            byte[] whole = Pair.Tell(pair.Host, new RunNews(2));
+            float[] bad = { float.NaN, float.PositiveInfinity, 1e38f, -1e38f };
+            var random = new Unity.Mathematics.Random(5);
+            int believed = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                var rubbish = (byte[])whole.Clone();
+                // Most of a message is about the crowd, and most of the numbers come before that.
+                int at = random.NextInt((i & 1) == 0 ? 700 : rubbish.Length - 4);
+                BitConverter.GetBytes(bad[i / 2 % bad.Length]).CopyTo(rubbish, at);
+                using (var from = new BinaryReader(new MemoryStream(rubbish)))
+                    if (pair.Friend.Hear(from, 2000f))
+                    {
+                        believed++;
+                        if (pair.Friend.Phase == RunPhase.Playing) pair.Friend.Step(new RunInput { Move = new float2(1f, 0f) }, RunBot.Dt);
+                        foreach (RunPlayer player in pair.Friend.Players) Assert.Less(math.cmax(math.abs(player.Radish.Position)), 500f, $"byte {at}");
+                        if (pair.Friend.Boss != null) Assert.Less(math.cmax(math.abs(pair.Friend.Boss.Position)), 500f, $"byte {at}");
+                        for (int v = 0; v < pair.Friend.Swarm.Count; v++) Assert.IsTrue(math.all(math.isfinite(pair.Friend.Swarm.Positions[v])), $"byte {at}");
+                    }
+                using var good = new BinaryReader(new MemoryStream(whole));
+                Assert.IsTrue(pair.Friend.Hear(good));
+            }
+            TestContext.WriteLine($"{believed} believed, {whole.Length} bytes");
+        }
+
+        [Test]
         public void AWholeRunTogetherOverASlowNetwork([Values(1, 2)] int seed)
         {
             // A fifth of a second there and back, and 15 messages a second.

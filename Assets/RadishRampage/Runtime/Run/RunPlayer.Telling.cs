@@ -25,6 +25,8 @@ namespace RadishRampage
             Moving = 64
         }
 
+        private const float Furthest = 1000f;
+
         // Only on a copy: what was asked for that the host had not heard yet when it last told how she is.
         private readonly Queue<(RunInput input, float dt)> _untold = new Queue<(RunInput, float)>();
         private RabbitEvents _moves;
@@ -111,13 +113,17 @@ namespace RadishRampage
 
             RabbitEvents toShow = _radish.Events;
             _radish = from.ReadExact<RabbitState>();
-            if (!math.all(math.isfinite(_radish.Position)) || !math.all(math.isfinite(_radish.Velocity))) throw new InvalidDataException();
+            Wire.MustBeIn(_radish.Position.xz, halfSize);
+            // Nobody hops higher or runs faster than this, whatever they have found.
+            bool sane = math.abs(_radish.Position.y) < Furthest && math.all(math.abs(_radish.Velocity) < Furthest)
+                                                            && math.isfinite(_radish.LandingSpeed + _radish.HeldSeconds + _radish.AirSeconds + _radish.EarlyJumpLeft);
+            if (!sane) throw new InvalidDataException();
             _radish.Events = toShow;
-            _facing = from.ReadExact<float2>();
-            _thumpCharge = from.ReadSingle();
-            _digging = from.ReadSingle();
-            _caveInLeft = from.ReadSingle();
-            _slowed = from.ReadSingle();
+            _facing = from.ReadPair();
+            _thumpCharge = from.ReadNumber();
+            _digging = from.ReadNumber();
+            _caveInLeft = from.ReadNumber();
+            _slowed = math.saturate(from.ReadNumber());
             _safe = from.ReadHalf();
             _stillFor = from.ReadHalf();
             _inOneSpot = from.ReadHalf();

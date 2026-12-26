@@ -106,6 +106,7 @@ namespace RadishRampage
         {
             ulong seed = from.ReadUInt64();
             float length = from.ReadSingle();
+            if (length != Run.FullLength && length != Run.QuickHopLength) throw new InvalidDataException();
             ItemSet open = ItemSet.Hear(from.ReadUInt64(), from.ReadUInt64(), from.ReadBoolean());
             ulong fingerprint = from.ReadUInt64();
             var run = new Run(Content, seed, length, _me.Assists, open, Map, Everybody.Count, Me);

@@ -40,7 +40,20 @@ namespace RadishRampage
         /// <summary>Good to about one part in a thousand.</summary>
         public static void WriteHalf(this BinaryWriter to, float value) => to.Write((ushort)math.f32tof16(value));
 
-        public static float ReadHalf(this BinaryReader from) => math.f16tof32(from.ReadUInt16());
+        public static float ReadHalf(this BinaryReader from) => Checked(math.f16tof32(from.ReadUInt16()));
+
+        /// <summary>Not a number, or no end of it, would spread through the whole garden.</summary>
+        public static float ReadNumber(this BinaryReader from) => Checked(from.ReadSingle());
+
+        public static float2 ReadPair(this BinaryReader from) => new float2(from.ReadNumber(), from.ReadNumber());
+
+        private static float Checked(float number) => math.isfinite(number) ? number : throw new InvalidDataException();
+
+        /// <summary>For a place that was not written by <see cref="WritePlace"/>, which could be anywhere.</summary>
+        public static void MustBeIn(float2 place, float halfSize)
+        {
+            if (!math.all(math.abs(place) <= halfSize)) throw new InvalidDataException();
+        }
 
         public static void WriteHalf(this BinaryWriter to, float2 value)
         {

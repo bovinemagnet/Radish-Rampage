@@ -362,6 +362,25 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void NobodySavesUpStepsDuringAPause()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(1f);
+            family.Host.Pause(true);
+            float2 start = family.Host.Run.Players[1].Radish.Position.xz;
+            for (int i = 0; i < 30f / RunBot.Dt; i++)
+            {
+                if (i % 20 == 0) family.Links[0].Send(Wishes(new float2(1f, 0f), 0.05f, 10));
+                family.Wait(1);
+            }
+            family.Host.Pause(false);
+            family.Play(0.5f);
+            Assert.IsTrue(family.Host.IsMoving);
+            Assert.Less(math.distance(start, family.Host.Run.Players[1].Radish.Position.xz), 7f * 3.5f);
+        }
+
+        [Test]
         public void AFriendWhoAskedForTooMuchIsStillWhereSheThinksSheIs()
         {
             using var family = new Family(_content, 1);
