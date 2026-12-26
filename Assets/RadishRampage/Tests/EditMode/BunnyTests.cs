@@ -54,6 +54,9 @@ namespace RadishRampage.Tests
                         bounds.Encapsulate(part.bounds);
                         Assert.AreEqual(ShadowCastingMode.On, part.shadowCastingMode, bunny.Title);
                         Assert.GreaterOrEqual(part.sharedMaterial.FindPass("ShadowCaster"), 0, bunny.Title);
+                        // The dark edge is a shell that is turned inside out. With both its sides in the shadow it would shade the face.
+                        Assert.IsTrue(part.sharedMaterial.HasProperty("_Cull"), bunny.Title);
+                        Assert.AreEqual((float)CullMode.Back, part.sharedMaterial.GetFloat("_Cull"), bunny.Title);
                     }
                     Assert.AreEqual(0f, bounds.min.y, 0.12f, $"{bunny.Title}'s feet");
                     Assert.That(bounds.max.y, Is.InRange(1f, 2f), $"{bunny.Title}'s height");

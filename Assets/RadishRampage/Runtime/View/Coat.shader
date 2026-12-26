@@ -9,6 +9,8 @@ Shader "Radish Rampage/Coat"
         _Ink("Edges and eyes", Color) = (0.1, 0.12, 0.1, 1)
         _Edge("The picture's colour for the edge", Color) = (0.259, 0.165, 0.18, 1)
         _Thicker("Metres to add to the edge", Float) = 0.016
+        // Unity's passes below ask for this. Without it they draw both sides, and the edge would shade the face.
+        [HideInInspector] _Cull("Which sides are left out", Float) = 2
     }
 
     SubShader
