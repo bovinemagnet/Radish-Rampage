@@ -203,14 +203,15 @@ namespace RadishRampage
         {
             // The rest of the message may look different in another version.
             if (from.ReadString() != Version) ShowOut(guest, PartyEnd.OtherVersion);
+            else if (Run != null) ShowOut(guest, PartyEnd.AlreadyPlaying);
+            else if (Everybody.Count == Run.MostPlayers) ShowOut(guest, PartyEnd.Full);
+            // Only now, so that nobody learns whether the words are right, or uses up tries, when they could not come in.
             else if (IsLocked) ShowOut(guest, PartyEnd.Locked);
             else if (from.ReadUInt64() != _key)
             {
                 _wrong++;
                 ShowOut(guest, PartyEnd.WrongWords);
             }
-            else if (Run != null) ShowOut(guest, PartyEnd.AlreadyPlaying);
-            else if (Everybody.Count == Run.MostPlayers) ShowOut(guest, PartyEnd.Full);
             else
             {
                 Everybody.Add(ReadFriend(from));

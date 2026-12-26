@@ -190,6 +190,17 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void KnockingWhenNobodyCanComeInTellsNothingAndCountsForNothing()
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            for (ulong i = 1; i <= 30; i++) family.Knock(new Friend(), key: Key + i);
+            family.Wait(20);
+            Assert.AreEqual(30, family.Guests.Count(guest => guest.End == PartyEnd.AlreadyPlaying));
+            Assert.IsFalse(family.Host.IsLocked, "a friend can still come in after the run");
+        }
+
+        [Test]
         public void EverybodyStartsInTheSameGarden()
         {
             using var family = new Family(_content, 2);
