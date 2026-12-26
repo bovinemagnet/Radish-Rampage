@@ -240,6 +240,31 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
+        public IEnumerator ABossInFrontOfRadishIsSeenThrough()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            driver.Play(Run.FullLength);
+            yield return null;
+            float2 gate = driver.Run.Gate;
+            Put(driver, gate);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(driver.Run.GateOpen);
+
+            float widest = 0f;
+            for (float waited = 0f; waited < 1f; waited += Time.deltaTime)
+            {
+                // As far on as he is, seen from the camera.
+                Put(driver, driver.Run.Boss.Position + ((float3)Camera.main.transform.forward).xz * 3f);
+                yield return null;
+                if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                widest = math.max(widest, Shader.GetGlobalVector("_Radish").w);
+            }
+            Assert.AreEqual(FollowCamera.HoleRadius, widest, 0.01f);
+        }
+
+        [UnityTest]
         public IEnumerator AnArrowPointsAtTheBossOnlyWhileHeIsOffTheScreen()
         {
             yield return Load("Run");
@@ -250,11 +275,11 @@ namespace RadishRampage.Tests
 
             // On the gate's doorstep, which lets him out. Then well away from him.
             float2 gate = driver.Run.Gate;
-            Put(gate);
+            Put(driver, gate);
             yield return null;
             yield return null;
             Assert.IsTrue(driver.Run.GateOpen);
-            Put(gate - math.normalize(gate) * 20f);
+            Put(driver, gate - math.normalize(gate) * 20f);
 
             // Right round on the spot, a bit more than once.
             int on = 0, off = 0;
@@ -287,14 +312,14 @@ namespace RadishRampage.Tests
             }
             Assert.Greater(on, 0);
             Assert.Greater(off, 0);
+        }
 
-            void Put(float2 at)
-            {
-                FieldInfo field = typeof(RunPlayer).GetField("_radish", BindingFlags.Instance | BindingFlags.NonPublic);
-                var radish = (RabbitState)field.GetValue(driver.Run.Me);
-                radish.Position = new float3(at.x, driver.Run.Map.Ground.Height(at), at.y);
-                field.SetValue(driver.Run.Me, radish);
-            }
+        private static void Put(RunDriver driver, float2 at)
+        {
+            FieldInfo field = typeof(RunPlayer).GetField("_radish", BindingFlags.Instance | BindingFlags.NonPublic);
+            var radish = (RabbitState)field.GetValue(driver.Run.Me);
+            radish.Position = new float3(at.x, driver.Run.Map.Ground.Height(at), at.y);
+            field.SetValue(driver.Run.Me, radish);
         }
 
         [UnityTest]

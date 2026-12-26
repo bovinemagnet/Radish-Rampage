@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace RadishRampage.Tests
 {
-    /// <summary>Draws each map's own ground and walls as a slab, and looks for the bright sky behind it.</summary>
+    /// <summary>Draws each map's own ground and walls, and what a boss is painted with, as a slab, and looks for the bright sky behind it.</summary>
     public class SeeThroughTests
     {
         private const int Size = 65;
@@ -15,7 +15,7 @@ namespace RadishRampage.Tests
         private static readonly Color Behind = Color.magenta;
 
         private static IEnumerable<Material> Land() =>
-            AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Maps.SelectMany(map => new[] { map.Look.Ground, map.Look.Walls });
+            AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Maps.SelectMany(map => new[] { map.Look.Ground, map.Look.Walls }).Append(AssetDatabase.LoadAssetAtPath<Material>("Assets/RadishRampage/Art/Boss.mat"));
 
         private Camera _eye;
 
@@ -65,6 +65,23 @@ namespace RadishRampage.Tests
             Assert.AreEqual(0, Clear(Draw(land, 4f, 0f)), "no hole at all");
         }
 
+        /// <summary>His dark edge is a shell that is turned inside out, so through a hole in his front only, she would stand before a black wall.</summary>
+        [Test]
+        public void TheHoleGoesRightThroughABossWhoStandsAroundHer([Values(6.2f, 7.4f, 8.4f)] float away)
+        {
+            foreach (BossData boss in AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath).Maps.SelectMany(map => map.Bosses).Distinct())
+            {
+                var him = new GameObject(boss.name, typeof(MeshFilter), typeof(MeshRenderer));
+                him.GetComponent<MeshFilter>().sharedMesh = boss.Mesh;
+                him.transform.position = new Vector3(0f, 0f, away);
+                him.transform.localScale = Vector3.one * boss.Stats.Radius;
+                Texture2D picture = Draw(him, AssetDatabase.LoadAssetAtPath<Material>("Assets/RadishRampage/Art/Boss.mat"), FollowCamera.HoleRadius, 4f);
+
+                foreach (float across in new[] { -0.4f, 0f, 0.4f })
+                    Assert.IsTrue(ShowsBehind(picture, across, 0.9f), $"{boss.name}, {across} across");
+            }
+        }
+
         [TestCaseSource(nameof(Land))]
         public void TheGroundIsOnlySlowToDrawWhileSomethingFades(Material land)
         {
@@ -111,12 +128,17 @@ namespace RadishRampage.Tests
 
         private Texture2D Draw(Material land, float away, float radius, float height = 0.7f)
         {
-            const int layer = 31;
             GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            slab.layer = layer;
             slab.transform.position = new Vector3(0f, 0f, away + 0.05f);
             slab.transform.localScale = new Vector3(60f, 60f, 0.1f);
-            slab.GetComponent<MeshRenderer>().sharedMaterial = land;
+            return Draw(slab, land, radius, height);
+        }
+
+        private Texture2D Draw(GameObject thing, Material paint, float radius, float height)
+        {
+            const int layer = 31;
+            thing.layer = layer;
+            thing.GetComponent<MeshRenderer>().sharedMaterial = paint;
             _eye.transform.position = new Vector3(0f, height, 0f);
             _eye.transform.LookAt(Radish + new Vector3(0f, 0.7f, 0f));
             _eye.cullingMask = 1 << layer;
@@ -140,7 +162,7 @@ namespace RadishRampage.Tests
             {
                 RenderTexture.active = null;
                 _eye.targetTexture = null;
-                Object.DestroyImmediate(slab);
+                Object.DestroyImmediate(thing);
                 Object.DestroyImmediate(target);
             }
         }

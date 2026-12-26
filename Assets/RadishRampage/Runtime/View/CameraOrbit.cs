@@ -1,4 +1,5 @@
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace RadishRampage
 {
@@ -54,6 +55,20 @@ namespace RadishRampage
                 }
                 return false;
             }
+        }
+
+        /// <summary>Whether a big thing covers any of Radish, seen from the camera.</summary>
+        /// <param name="shape">The box round the thing's mesh, before it is put in its place.</param>
+        public static bool Hides(in Bounds shape, in Matrix4x4 place, float3 feet, float3 eye)
+        {
+            Matrix4x4 back = place.inverse;
+            Vector3 from = back.MultiplyPoint3x4(eye);
+            for (float high = 0.5f; high < 1.2f; high += 0.6f)
+            {
+                Vector3 towards = back.MultiplyPoint3x4(feet + new float3(0f, high, 0f)) - from;
+                if (shape.IntersectRay(new Ray(from, towards), out float distance) && distance < towards.magnitude) return true;
+            }
+            return false;
         }
 
         /// <summary>

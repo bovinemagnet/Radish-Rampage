@@ -152,14 +152,17 @@ A much newer and faster phone, with Android 17. The same test, on 24 December 20
 Two things keep Radish in sight.
 
 1. **The camera climbs** over a wall that is about to come between them.
-2. **The wall fades** whenever some of her is still covered. A hole opens round her in about a sixth of a second, and closes again behind her.
+2. **The wall fades** whenever some of her is still covered, and so does a boss. A hole opens round her in about a sixth of a second, and closes again behind her.
 
 How it fades:
 
-- `Land.shader` has a hole in it. Every map's ground and walls use it, and the content check fails a map whose do not.
+- The hole is in `Hole.hlsl`. `Land.shader` uses it for every map's ground and walls, and the content check fails a map whose do not. `Boss.shader` uses it for the bosses, and is Unity's Simple Lit in everything else, so that a boss is lit like his crowd.
 - The hole is made of fine dots. A wall that was really see-through would have to be drawn after everything else.
 - It is the same size on the screen however near the camera the wall is, and it stops at the ground just in front of her feet.
-- It only opens when the ground covers some of her. Otherwise it would nibble at the hillside she runs along.
+- It only opens when something covers some of her. Otherwise it would nibble at the hillside she runs along.
+- What counts is the cliff that is drawn, whose rocks and turf stick out up to half a metre further than the ground that everybody walks on. `LandMesh.Top` knows how far. Before it did, something of her was hidden behind solid rock for 0.51% of play, and now it is 0.07%. The bot played 6 Quick Hops for that, in two gardens of each map.
+- A boss who stands around her has a hole right through him. With one in his front only, she would stand before the inside of his dark edge, which is black.
+- Before bosses had a hole, one covered most of her for a twentieth of every boss fight, for up to 0.8 seconds at a time.
 - While she digs, it shows the mound of earth above her. She is never below the ground's surface, so it never opens onto the sky.
 - **It opens when it should.** The bot played 12 gardens of each map for up to 5 minutes, digging 130 tunnels. The hole opened one to four times a minute. Even zoomed right out, all of her was hidden with the hole less than half open for under 0.1% of play.
 - **It should cost nothing until it opens.** This rests on one frozen moment. The Galaxy S9+ drew one frozen moment, with 232 enemies, in 14.1 ms with Unity's own ground and 14.1 ms with ours. With the hole open it took 15.6 ms, which still fits in 60 frames a second. Two other frozen moments wobbled by more than that difference, because the phone kept changing its speed.

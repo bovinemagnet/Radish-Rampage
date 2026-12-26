@@ -33,6 +33,8 @@ namespace RadishRampage
         private float _hole;
         // How much lower than usual the camera looks.
         private float _low;
+        private Mesh _bigThing;
+        private Matrix4x4 _bigThingPlace;
         // Both kinds of ground are drawn on the title, so that neither is new to the phone in the middle of a run.
         private int _framesToPractise = 3;
 
@@ -60,6 +62,9 @@ namespace RadishRampage
             if (radius > 0f) Shader.EnableKeyword(SeeThroughKeyword);
             else Shader.DisableKeyword(SeeThroughKeyword);
         }
+
+        /// <summary>A thing big enough to hide Radish, and where it is in this frame. Null for none.</summary>
+        public void LookPast(Mesh thing, Matrix4x4 place) => (_bigThing, _bigThingPlace) = (thing, place);
 
         /// <summary>Goes back to the starting angle, for a new run, this far away.</summary>
         public void Restart(float distance = CameraOrbit.Usual)
@@ -99,7 +104,8 @@ namespace RadishRampage
             float lift = math.min(CameraOrbit.Climb(_world.Ground, focus, eye, state.Velocity.xz), _mostLift);
             _lift = Mathf.SmoothDamp(_lift, lift, ref _liftSpeed, _liftSmoothing);
             eye.y = math.max(eye.y + _lift, _world.Ground.Height(eye.xz) + _groundClearance);
-            _hole = Mathf.MoveTowards(_hole, CameraOrbit.Hides(_world.Ground, state.Position, eye) ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);
+            bool hidden = CameraOrbit.Hides(_world.Ground, state.Position, eye) || _bigThing != null && CameraOrbit.Hides(_bigThing.bounds, _bigThingPlace, state.Position, eye);
+            _hole = Mathf.MoveTowards(_hole, hidden ? HoleRadius : 0f, _holeSpeed * Time.deltaTime);
             SeeThroughTo(state.Position, _framesToPractise-- > 0 ? 0.01f : _hole);
             _shake = math.max(0f, _shake - Time.deltaTime * 2.5f);
             float rattle = _shake * _shake * 0.5f;

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace RadishRampage.Tests
 {
@@ -77,6 +78,21 @@ namespace RadishRampage.Tests
                 using HeightField ground = TestGround.From(height);
                 return CameraOrbit.Hides(ground, float3.zero, new float3(0f, 4.6f, -7.3f));
             }
+        }
+
+        [Test]
+        public void ABossCoversHerOnlyWhenHeStandsBetweenHerAndTheCamera()
+        {
+            Assert.IsTrue(Hidden(new Vector3(0f, 0f, -3f), 0f), "in front of her");
+            Assert.IsFalse(Hidden(new Vector3(0f, 0f, 4f), 0f), "behind her");
+            Assert.IsFalse(Hidden(new Vector3(4f, 0f, -3f), 0f), "to one side");
+            Assert.IsFalse(Hidden(new Vector3(0f, 0f, -12f), 0f), "behind the camera");
+            Assert.IsFalse(Hidden(new Vector3(2.4f, 0f, -3f), 0f), "just past his side");
+            Assert.IsTrue(Hidden(new Vector3(2.4f, 0f, -3f), 90f), "but not past his nose, when he turns");
+
+            // Half as wide as he is long, and twice as big as he was made.
+            static bool Hidden(Vector3 place, float turned) => CameraOrbit.Hides(new Bounds(new Vector3(0f, 0.75f, 0f), new Vector3(1f, 1.5f, 3f)),
+                Matrix4x4.TRS(place, Quaternion.Euler(0f, turned, 0f), Vector3.one * 2f), float3.zero, new float3(0f, 4.6f, -7.3f));
         }
 
         [Test]

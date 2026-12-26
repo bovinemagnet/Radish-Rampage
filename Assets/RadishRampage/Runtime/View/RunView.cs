@@ -66,6 +66,9 @@ namespace RadishRampage
         private float _roll;
         private float _nextBossEarth;
         private MeshFilter _bossShape;
+        // On the title a speck of him is drawn with and without a hole, so that neither is new to the phone in the middle of
+        // a run. The camera begins with the hole. See FollowCamera.
+        private int _framesToPractise = 6;
         // Seconds of play, so that nobody trots on the spot while the cards are open.
         private float _bossClock;
         private BossMood _lastMood;
@@ -448,8 +451,15 @@ namespace RadishRampage
             BossData kind = run.BossKind;
             bool there = boss != null && (boss.Mood != BossMood.Defeated || kind.Nap != null);
             _boss.gameObject.SetActive(there);
+            _camera.LookPast(null, default);
             if (!there)
             {
+                if (_framesToPractise-- > 0)
+                {
+                    _boss.gameObject.SetActive(true);
+                    _boss.localScale = Vector3.one * 0.001f;
+                    _boss.position = _eye.transform.position + _eye.transform.forward;
+                }
                 _bossRing.Hide();
                 return;
             }
@@ -508,6 +518,8 @@ namespace RadishRampage
             Vector3 foot = new Vector3(p.x, _world.Ground.Height(p) + boss.Air, p.y);
             _boss.SetPositionAndRotation(foot + middle - turn * middle, turn);
             _boss.localScale = new Vector3(boss.Radius / math.sqrt(squash), boss.Radius * squash, boss.Radius / math.sqrt(squash));
+
+            _camera.LookPast(pose, _boss.localToWorldMatrix);
 
             if (boss.Mood == BossMood.Defeated) Snore(_boss.TransformPoint(new Vector3(0f, 1.3f, 0.9f)), boss.Radius);
 

@@ -1424,6 +1424,17 @@ namespace RadishRampage.EditorTools
             });
         }
 
+        /// <summary>Like the garden, but a boss in front of Radish has a hole in him.</summary>
+        public static Material BossMaterial()
+        {
+            Texture palette = GardenMaterial().GetTexture("_BaseMap");
+            return SaveMaterial("Boss", m =>
+            {
+                m.shader = Shader.Find("Radish Rampage/Boss");
+                m.SetTexture("_BaseMap", palette);
+            });
+        }
+
         /// <summary>Crumbs have a little light of their own, so that gold is still gold in the shade.</summary>
         public static Material CrumbMaterial() => SaveMaterial("Crumb", m =>
         {

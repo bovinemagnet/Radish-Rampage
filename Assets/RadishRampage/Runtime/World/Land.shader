@@ -40,12 +40,11 @@ Shader "Radish Rampage/Land"
             #pragma multi_compile_fragment _FOG_ANALYTIC _FOG_VOLUMETRIC
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Daylight.hlsl"
+            #include "Hole.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_Detail); SAMPLER(sampler_Detail);
             TEXTURE2D(_Foot);
-            // Where Radish's feet are, and how wide the hole is across her, in metres. No width, no hole.
-            float4 _Radish;
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -94,24 +93,6 @@ Shader "Radish Rampage/Land"
                 return output;
             }
 
-            // 0 where the ground is solid, and 1 where it has gone.
-            half Gone(float3 place)
-            {
-                const float middle = 0.7;
-                float3 eye = GetCameraPositionWS();
-                float3 feet = _Radish.xyz - eye, from = place - eye;
-                float far = max(length(feet.xz), 0.01);
-                float along = dot(from.xz, feet.xz) / far;
-                // Where a line from the camera through this place goes by her, on an upright plane that she
-                // stands in. That keeps the hole the same size on the screen, however near the camera the wall is.
-                float3 past = from * (far / max(along, 0.01)) - feet;
-                half near = saturate((_Radish.w - distance(past, float3(0, middle, 0))) * 1.5);
-                // The ground she stands on stays, from just in front of her, and so does everything behind her.
-                const float front = 0.45;
-                half above = saturate((from.y * (far - front) / max(along, 0.01) - feet.y) * 5.0);
-                return along < far - 0.2 ? near * above : 0;
-            }
-
             // Bare where paws have worn it, in patches with ragged edges.
             half Worn(half4 land, half detail)
             {
@@ -120,10 +101,7 @@ Shader "Radish Rampage/Land"
 
             half4 Fragment(Varyings input) : SV_Target0
             {
-                // Fine dots, because a see-through wall would have to be drawn after everything else.
-            #ifdef _SEE_THROUGH
-                clip(InterleavedGradientNoise(input.positionCS.xy, 0) - Gone(input.world));
-            #endif
+                CutHole(input.positionCS.xy, input.world);
                 half3 colour = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
                 half sunny = 1, open;
                 half3 shade = input.shade;
