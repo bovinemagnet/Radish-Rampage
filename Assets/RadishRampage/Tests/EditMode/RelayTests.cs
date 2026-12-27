@@ -171,7 +171,8 @@ namespace RadishRampage.Tests
             nowhere.Start();
             int port = ((IPEndPoint)nowhere.LocalEndpoint).Port;
             nowhere.Stop();
-            foreach (Relay relay in new[] { new Relay("127.0.0.1", port), new Relay("nowhere.invalid", port) })
+            // Nobody ever answers from the last one, as when the relay's computer is switched off.
+            foreach (Relay relay in new[] { new Relay("127.0.0.1", port), new Relay("nowhere.invalid", port), new Relay("192.0.2.1", port) })
             {
                 using RelayDoor door = OpenDoor(relay, Room);
                 Assert.IsTrue(door.HasFailed);

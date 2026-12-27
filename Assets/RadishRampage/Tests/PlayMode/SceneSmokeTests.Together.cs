@@ -526,13 +526,17 @@ namespace RadishRampage.Tests
         [UnityTest]
         public IEnumerator AGardenIsOpenToAFriendFarAway()
         {
-            using var relay = new RealRelay();
-            OurRelay.Address = relay.Address;
+            OurRelay.Address = new Relay("127.0.0.1", 1);
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
             VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             driver.Settings.FarFriends = true;
             yield return Submit("title-together");
+            yield return Submit("together-far");
+            yield return Until(() => root.Q<Label>("together-hint").text.Contains("is the relay switched on"), "nobody has started the relay");
+
+            using var relay = new RealRelay();
+            OurRelay.Address = relay.Address;
             yield return Submit("together-far");
             yield return Until(() => driver.InLobby, "the relay has a room");
             yield return null;

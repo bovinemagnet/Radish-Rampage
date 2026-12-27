@@ -173,7 +173,7 @@ namespace RadishRampage
             else if (_door.HasFailed)
             {
                 HangUp();
-                _startHint.text = "The gate to the internet will not open just now. Is this phone online?";
+                _startHint.text = "The gate to the internet will not open. Is this phone online, and is the relay switched on?";
             }
         }
 
