@@ -19,6 +19,7 @@ On Windows the last line is `.\relay -local`. To make the file for another compu
 It says that it is listening and who may call, and nothing after that. It writes nothing down about who calls. Close its window, or press Ctrl-C, to stop it. Every game that goes through it then waits. Phones call again by themselves for up to a minute, so it can be restarted during a game.
 
 - **The computer has to stay awake.** On a Mac, `caffeinate -i ./relay -local` sees to that while the lid is open. On Windows and Linux it is in the power settings.
+- **A file from another computer** is not trusted at first. On a Mac, try to open it once, and then choose *Open Anyway* in *System Settings*, [*Privacy & Security*](https://support.apple.com/en-gb/102445). Windows may say that it has protected the computer: *More info*, *Run anyway*. The file that `go build` makes on the same computer does not have this.
 - **The firewall may ask** whether the relay may take calls. Say yes, for private networks. On Windows only an administrator's yes counts. After a no, it [does not ask again](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules) until the rules that this made are deleted.
 
 ## Settings
@@ -44,15 +45,17 @@ A private network such as [Tailscale](https://tailscale.com) lets phones reach t
 3. In the same menu, *Disable key expiry* for the computer and the phones. Otherwise each drops out after 180 days until somebody signs in again.
 4. Start the relay with `-local`, and switch Tailscale on on the phones that play. On Android, *App split tunneling* in Tailscale can take in the game only, so that all other apps stay as they are.
 
-Everything in such a network can reach everything else to begin with. If a child's phone should only reach the relay, give the phone the tag `player`, and put this in *Access controls* in place of the rule that lets everybody do everything. `100.64.0.9` stands for the computer's address in Tailscale:
+Everything in such a network can reach everything else to begin with. If the children should only reach the relay, their phones need a login of their own in Tailscale. Then put this in *Access controls*, in place of the rule that lets everybody do everything. `100.64.0.9` stands for the computer's address in Tailscale, and has to be changed if another computer takes over:
 
-    "tagOwners": {"tag:player": ["autogroup:admin"]},
     "grants": [
-        {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
-        {"src": ["tag:player"], "dst": ["100.64.0.9"], "ip": ["tcp:47626"]}
+        {"src": ["parent@example.com"], "dst": ["*"], "ip": ["*"]},
+        {"src": ["child@example.com"], "dst": ["100.64.0.9"], "ip": ["tcp:47626"]}
+    ],
+    "tests": [
+        {"src": "child@example.com", "accept": ["100.64.0.9:47626"], "deny": ["100.64.0.9:22"]}
     ]
 
-The old rule really has to go, because [rules only ever add to each other](https://tailscale.com/docs/reference/syntax/grants).
+The old rule really has to go, because [rules only ever add to each other](https://tailscale.com/docs/reference/syntax/grants). This is put together from Tailscale's pages, and nobody has tried it either. The `tests` are there so that Tailscale itself checks it.
 
 ## Tell the game
 
