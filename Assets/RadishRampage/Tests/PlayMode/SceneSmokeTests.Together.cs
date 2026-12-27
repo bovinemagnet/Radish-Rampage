@@ -228,8 +228,19 @@ namespace RadishRampage.Tests
             Assert.IsFalse(IsShown(root.Q("lobby-start")), "that is for the host");
             Assert.IsFalse(IsShown(root.Q("lobby-key")));
 
+            // The host's phone needs a while to lay out its garden. She has hers by then, and nobody is having a rest.
             host.Start(5, Run.QuickHopLength, content.Map, Burrow.FreeItems(content));
-            yield return Until(() => driver.Moving, "off they go");
+            other.IsStuck = true;
+            yield return Until(() => driver.IsShared, "her garden is there");
+            for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
+            {
+                yield return null;
+                Assert.IsFalse(driver.Moving, "not before the host");
+                Assert.IsFalse(IsShown(root.Q("waiting")), "a slow start is no news");
+            }
+            yield return Until(() => IsShown(root.Q("waiting")), "but a very slow one is");
+            other.IsStuck = false;
+            yield return Until(() => driver.Moving && !IsShown(root.Q("waiting")), "off they go");
             Assert.IsTrue(driver.Run.IsCopy);
             Assert.AreEqual(1, Object.FindAnyObjectByType<FriendRabbit>().Bunny);
             float3 start = driver.State.Position;

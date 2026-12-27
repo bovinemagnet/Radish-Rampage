@@ -16,6 +16,8 @@ namespace RadishRampage
         private const float CallSeconds = 12f;
         // Shorter waits than this are not worth a page.
         private const float PatienceSeconds = 0.4f;
+        // At the start nobody has a rest. The others lay out their gardens, which takes a slow phone a while.
+        private const float PatienceAtTheStart = 3f;
 
         private readonly RunDriver _driver;
         private readonly Texture2D _heart;
@@ -100,7 +102,7 @@ namespace RadishRampage
             bool waits = _driver.IsShared && !_driver.Paused && ShowWaiting(run);
             if (!waits) _waitingSince = -1f;
             else if (_waitingSince < 0f) _waitingSince = Time.unscaledTime;
-            return waits && Time.unscaledTime - _waitingSince >= PatienceSeconds ? _waiting : null;
+            return waits && Time.unscaledTime - _waitingSince >= (run.Clock > 0f ? PatienceSeconds : PatienceAtTheStart) ? _waiting : null;
         }
 
         /// <summary>Fills in a page that has just opened.</summary>

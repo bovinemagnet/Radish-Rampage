@@ -343,9 +343,9 @@ namespace RadishRampage
             foreach (Friend friend in Everybody) Write(to, friend);
         }
 
-        private void TellGarden(Guest guest, bool isLast = false)
+        private void TellGarden(Guest guest, bool cannotWait = false)
         {
-            if (!isLast && (!_changed && guest.SinceTold < (IsMoving ? _tellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting || guest.Unheard * _tellEvery >= MostUnheard)) return;
+            if (!cannotWait && (!_changed && guest.SinceTold < (IsMoving ? _tellEvery : TellEveryAtRest) || guest.Link.Waiting > MostWaiting || guest.Unheard * _tellEvery >= MostUnheard)) return;
             guest.SinceTold = 0f;
             guest.Unheard++;
             guest.Link.Send(Message(Say.Garden, to =>
@@ -382,6 +382,19 @@ namespace RadishRampage
             }
             Everybody[0] = me;
             _changed = true;
+        }
+
+        public override void Pause(bool paused)
+        {
+            bool isNew = paused && !IsPaused;
+            base.Pause(paused);
+            if (!isNew || Run == null) return;
+            // When this phone is put away there is no next Update to say it in, and the others would play on without the host.
+            // It may also happen half way through a step.
+            Finish();
+            Held |= 1;
+            foreach (Guest guest in _guests)
+                if (guest.Player > 0) TellGarden(guest, true);
         }
 
         public override void Dispose()

@@ -486,6 +486,46 @@ namespace RadishRampage.Tests
             Assert.IsTrue(family.Guests[0].IsHeldBy(0));
         }
 
+        /// <summary>A phone that is put away stops the game at once, so there is no next update to say it in.</summary>
+        [Test]
+        public void AHostThatIsPutAwaySaysSoAtOnce([Values] bool manyWordsAreOnTheWay)
+        {
+            using var family = new Family(_content, 1);
+            family.Start();
+            family.Play(2f);
+            if (manyWordsAreOnTheWay)
+            {
+                family.Links[0].Delay = Seconds(1.5f);
+                family.Play(1f);
+            }
+            int before = family.HostLinks[0].Sent;
+            family.Host.Begin(default, RunBot.Dt);
+            family.Host.Pause(true);
+            family.Host.Pause(true);
+            Assert.AreEqual(1, family.HostLinks[0].Sent - before, "once is enough");
+
+            // The host's phone does nothing from here on.
+            GuestParty friend = family.Guests[0];
+            friend.Update(RunBot.Dt);
+            Assert.IsTrue(friend.IsHeldBy(0));
+            Assert.IsFalse(friend.IsMoving, "or the garden would jump back when the host is there again");
+        }
+
+        /// <summary>The host's phone tells everybody to start before it lays out the garden itself, which may take a second.</summary>
+        [Test]
+        public void NobodySetsOffBeforeTheHost()
+        {
+            using var family = new Family(_content, 1);
+            family.Host.Start(5, Run.FullLength, _content.Map, Burrow.FreeItems(_content));
+            GuestParty friend = family.Guests[0];
+            for (int i = 0; i < Seconds(1f); i++) friend.Update(RunBot.Dt);
+            Assert.AreEqual(5, friend.Run.Seed);
+            Assert.IsFalse(friend.IsMoving);
+            family.Wait(3);
+            Assert.IsTrue(family.Host.IsMoving);
+            Assert.IsTrue(friend.IsMoving);
+        }
+
         [Test]
         public void AQuietPhoneIsWaitedForUntilTheHostGoesOnWithoutIt()
         {

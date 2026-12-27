@@ -185,7 +185,8 @@ namespace RadishRampage
             run.FollowHost();
             _wants.Clear();
             _sinceStart = 0f;
-            Held = 0;
+            // The host is still laying out its own garden. Its first word about it says who is ready.
+            Held = 1;
             Begun(run);
         }
 
