@@ -155,6 +155,9 @@ crashlytics-build.properties
 /relay/relay
 /relay/relay.exe
 
+# Where and for whom this family runs it
+/relay/.env
+
 # Where this family's relay is. It is nobody else's business.
 /relay.txt
 /[Aa]ssets/RadishRampage/Resources/relay.txt*

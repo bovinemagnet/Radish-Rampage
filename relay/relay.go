@@ -1,6 +1,6 @@
 // The relay of Radish Rampage: it brings phones in different homes together.
 //
-//	relay [-speed bytes] [-burst bytes] [port] [address of this computer]
+//	relay [-port number] [-ip address of this computer] [-local]
 //
 // Phones cannot call each other over the internet, so both call here. Every call begins with one line:
 //
@@ -22,11 +22,11 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
-	"flag"
 	"fmt"
 	"net"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -36,7 +36,6 @@ import (
 )
 
 const (
-	usualPort   = "47626"
 	allRooms    = 400
 	longestLine = 100
 	chunk       = 16 * 1024
@@ -48,6 +47,9 @@ const (
 var isToken = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 type limits struct {
+	// Hangs up on everybody who calls from the internet.
+	local bool
+
 	// For the first line of a call, and for everything that the relay says itself.
 	first time.Duration
 	// For a host to come to the door.
@@ -96,6 +98,15 @@ func households(address netip.Addr) []household {
 	return []household{{home, 1}, {block, 4}}
 }
 
+// Phone companies give these out, and so does Tailscale.
+var shared = netip.MustParsePrefix("100.64.0.0/10")
+
+// isLocal is true for addresses that nobody has on the internet: those of a home, or of a private network like Tailscale.
+func isLocal(address netip.Addr) bool {
+	address = address.Unmap()
+	return address.IsLoopback() || address.IsPrivate() || address.IsLinkLocalUnicast() || shared.Contains(address)
+}
+
 type room struct {
 	who   []household
 	token string
@@ -140,15 +151,22 @@ func newRelay(usual limits) *relay {
 }
 
 // listen without an address listens on all of them, old and new.
-func listen(port, address string) (net.Listener, error) {
-	kind := "tcp"
-	if only, err := netip.ParseAddr(address); err == nil {
-		kind = "tcp6"
+func listen(port uint, only netip.Addr) (net.Listener, error) {
+	kind, address := "tcp", ""
+	if only.IsValid() {
+		kind, address = "tcp6", only.String()
 		if only.Is4() {
 			kind = "tcp4"
 		}
 	}
-	return net.Listen(kind, net.JoinHostPort(address, port))
+	return net.Listen(kind, net.JoinHostPort(address, fmt.Sprint(port)))
+}
+
+// tcpLine is a *net.TCPConn, or in the tests one that seems to come from somewhere else.
+type tcpLine interface {
+	net.Conn
+	SetReadBuffer(int) error
+	SetWriteBuffer(int) error
 }
 
 func (r *relay) serve(door net.Listener) {
@@ -162,15 +180,16 @@ func (r *relay) serve(door net.Listener) {
 			time.Sleep(100 * time.Millisecond)
 			continue
 		}
-		go r.call(line.(*net.TCPConn))
+		go r.call(line.(tcpLine))
 	}
 }
 
-func (r *relay) call(line *net.TCPConn) {
+func (r *relay) call(line tcpLine) {
 	defer line.Close()
 	address, _ := line.RemoteAddr().(*net.TCPAddr)
-	who := households(address.AddrPort().Addr())
-	if !r.mayCall(who) {
+	from := address.AddrPort().Addr()
+	who := households(from)
+	if r.usual.local && !isLocal(from) || !r.mayCall(who) {
 		return
 	}
 	defer r.hasCalled(who)
@@ -519,27 +538,26 @@ func seconds(count float64) time.Duration {
 }
 
 func main() {
-	most := usual
-	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "relay [-speed bytes] [-burst bytes] [port] [address of this computer]")
-		flag.PrintDefaults()
+	var folder string
+	program, err := os.Executable()
+	if err == nil {
+		folder = filepath.Dir(program)
 	}
-	flag.Float64Var(&most.speed, "speed", usual.speed, "how many `bytes` a second one line carries")
-	flag.Float64Var(&most.burst, "burst", usual.burst, "how many `bytes` a line carries before that counts")
-	flag.Parse()
-	if flag.NArg() > 2 || !(most.speed > 0) {
-		flag.Usage()
-		os.Exit(2)
+	how, err := readSettings(os.Args[1:], folder)
+	var door net.Listener
+	if err == nil {
+		door, err = listen(how.port, how.ip)
 	}
-	port, address := flag.Arg(0), flag.Arg(1)
-	if port == "" {
-		port = usualPort
-	}
-	door, err := listen(port, address)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	fmt.Println("Listening on port", door.Addr().(*net.TCPAddr).Port)
-	newRelay(most).serve(door)
+	if how.local {
+		fmt.Println("For the local network only, or a private one such as Tailscale")
+	}
+	if how.file != "" {
+		fmt.Println("As it says in", how.file)
+	}
+	newRelay(how.limits).serve(door)
 }

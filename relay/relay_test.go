@@ -693,7 +693,11 @@ func TestItListensOnEveryAddressOrOnOne(t *testing.T) {
 		only, address string
 		answers       bool
 	}{{"", "127.0.0.1", true}, {"", "::1", true}, {"127.0.0.1", "127.0.0.1", true}, {"127.0.0.1", "::1", false}, {"::1", "::1", true}, {"0.0.0.0", "127.0.0.1", true}, {"0.0.0.0", "::1", false}, {"::", "::1", true}, {"::", "127.0.0.1", false}} {
-		door, err := listen("0", c.only)
+		var only netip.Addr
+		if c.only != "" {
+			only = netip.MustParseAddr(c.only)
+		}
+		door, err := listen(0, only)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -725,7 +729,7 @@ func program(arguments ...string) *exec.Cmd {
 
 // The game's own tests read this line, and slow the relay down like this.
 func TestItStartsAndSaysWhere(t *testing.T) {
-	relay := program("-speed", "20000", "-burst", "1", "0", "127.0.0.1")
+	relay := program("-speed", "20000", "-burst", "1", "-port", "0", "-ip", "127.0.0.1")
 	out, err := relay.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -752,7 +756,7 @@ func TestItStartsAndSaysWhere(t *testing.T) {
 }
 
 func TestItSaysWhatIsWrong(t *testing.T) {
-	for _, arguments := range [][]string{{"nonsense"}, {"0", "nowhere.invalid"}, {"0", "127.0.0.1", "more"}, {"-speed", "0", "0"}} {
+	for _, arguments := range [][]string{{"nonsense"}, {"-port", "nonsense"}, {"-port", "70000"}, {"-port", "0", "-ip", "nowhere.invalid"}, {"-port", "0", "-ip", "192.0.2.7"}, {"-port", "0", "more"}, {"-port", "0", "-speed", "0"}} {
 		relay := program(arguments...)
 		var wrong bytes.Buffer
 		relay.Stderr = &wrong

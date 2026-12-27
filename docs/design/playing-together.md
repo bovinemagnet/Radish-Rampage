@@ -73,7 +73,7 @@ From there on everything is as on one Wi-Fi network, with the same messages, wai
 
 **The relay is not trusted.** Without guessing the words it cannot read what it passes on, change it or come into a garden, because [the lock](#the-lock) is between the phones. Whoever runs it has [a few more guesses](#how-many-guesses) than a stranger. It does see the internet address of each home and when somebody plays, as anything on the internet does. It writes none of that down.
 
-**Strangers.** The relay is open to the whole internet, so it limits how many rooms and lines one home may have, how often it may knock, how much it may pass on and how long a silent line stays.
+**Strangers.** At home the relay is started with `-local`, and hangs up on everybody who does not call from the home or from a private network such as Tailscale. Without that it is open to the whole internet, so it limits how many rooms and lines one home may have, how often it may knock, how much it may pass on and how long a silent line stays.
 
 **A grown-up decides.** Playing over the internet is off until somebody switches it on under *Friends far away*, behind the sum on the page *For grown-ups*. That page says where the game then goes and what can be seen there. A phone on which it is off neither opens a garden to the internet nor calls anybody there, and a child who taps six words is told to ask a grown-up. A build that has not been given a relay's address does not even mention it. The address comes from a file that is not in the repository, `relay.txt`, because the repository is public.
 

@@ -53,7 +53,7 @@ namespace RadishRampage.Tests
 
         private void Start(int port)
         {
-            _process = Process.Start(new ProcessStartInfo(_program, $"{_limits}{port} 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
+            _process = Process.Start(new ProcessStartInfo(_program, $"{_limits}-port {port} -ip 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true });
             string said = _process.StandardOutput.ReadLine();
             Assert.IsNotNull(said, "The relay has not started");
             Port = int.Parse(said.Substring(said.LastIndexOf(' ') + 1));
