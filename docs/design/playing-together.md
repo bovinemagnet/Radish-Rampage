@@ -128,6 +128,7 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - The pretend Android phone against a Mac through the relay, over that pretend internet, each as the host and as the friend: switched on behind the sum, joined by six words, turned away for a wrong one. The game was put away for 18 seconds in the middle of a run and carried on. The relay was switched off for six seconds and forgot everything, and two seconds after it was back, both played on. The sums of the lock take that phone 43 ms, and the Mac 6 ms. The relay was an earlier version in Python then. With the one in Go this was done again, with the phone as the friend: a second after the relay was back, both played on.
 - The same two copies with a pretend internet in between, which holds every word up by 45 to 100 ms and now and then by 300: at 10 words a second the crowd moves as evenly as at 20. The number from above is 0.7 m/s for both.
 - The relay by itself, with everything watched for two things touching the same number at once: a stranger who walks past all the rooms, changes between thousands of addresses, says nothing, or sends rubbish, and forty gardens with friends coming and going.
+- The same tests on Windows, macOS and Linux, on GitHub's computers, every time the relay changes.
 - Ten full gardens with four players each, through one relay on this Mac: it needs 1% of one processor core and 9 MB of memory, and holds a word up by 0.3 ms.
 - Version 1.1.0 installed over 1.0.0 on the pretend phone: the chosen bunny and the Clover are still there, and a run left half finished in the old version carries on in the new one.
 - Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.
@@ -148,7 +149,7 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
-- [ ] **A relay on the internet.** [Somebody has to run one](../../relay/README.md), and its address goes into `relay.txt`. That is the family's choice.
+- [ ] **The relay on a computer at home,** with the phones in [one private network](../../relay/README.md#friends-in-another-home) with it. The family chose that on 27 December 2026. Its name goes into `relay.txt`, and nobody has tried it with real phones yet.
 - [ ] Two phones in two homes, one of them on mobile data. Real lines have delays, gaps and routers that no pretend one has.
 - [ ] Somebody who knows about such things to look at [the lock](#the-lock).
 - [ ] When the game goes to the stores: Apple asks about scrambling like this, and both stores ask what leaves the phone.

@@ -87,7 +87,10 @@ func readFile(path string, flags *flag.FlagSet) (map[string]string, error) {
 		if line = strings.TrimSpace(line); line == "" {
 			continue
 		}
-		name, value, _ := strings.Cut(line, "=")
+		name, value, says := strings.Cut(line, "=")
+		if !says {
+			return nil, fmt.Errorf("%s, line %d: there is no = in %q", path, n+1, line)
+		}
 		if name = strings.TrimSpace(name); !known[name] {
 			return nil, fmt.Errorf("%s, line %d: there is no setting called %q", path, n+1, name)
 		}

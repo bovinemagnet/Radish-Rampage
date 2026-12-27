@@ -88,6 +88,7 @@ func TestASettingThatMakesNoSenseIsNotPassedOver(t *testing.T) {
 	for file, says := range map[string]string{
 		"RELAY_LOCAL=yes please":         "RELAY_LOCAL",
 		"# ours\nRELAY_LOCAL true":       "line 2",
+		"RELAY_PORT=9000\nRELAY_LOCAL":   "line 2",
 		"RELAY_LOCL=true":                "RELAY_LOCL",
 		"RELAY_PORT=one":                 "RELAY_PORT",
 		"RELAY_PORT=-1":                  "RELAY_PORT",
@@ -208,10 +209,29 @@ func TestTheFileBesideTheProgramCounts(t *testing.T) {
 		all = append(all, lines.Text())
 	}
 	if len(all) != 3 || !strings.HasPrefix(all[0], "Listening on port ") || all[0] == "Listening on port 47626" ||
-		!strings.Contains(all[1], "local") || !strings.HasSuffix(all[2], ".env") {
+		!strings.HasPrefix(all[1], "For the local network only") || !strings.HasSuffix(all[2], ".env") {
 		t.Fatalf("%q", all)
 	}
 	place{T: t, address: "127.0.0.1:" + strings.TrimPrefix(all[0], "Listening on port ")}.open(7, token)
+}
+
+func TestItSaysWhenEverybodyMayCall(t *testing.T) {
+	relay := program("-port", "0", "-ip", "127.0.0.1")
+	out, err := relay.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := relay.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer relay.Wait()
+	defer relay.Process.Kill()
+	defer time.AfterFunc(3*time.Second, func() { relay.Process.Kill() }).Stop()
+	lines := bufio.NewScanner(out)
+	lines.Scan()
+	if lines.Scan(); !strings.Contains(lines.Text(), "everybody") {
+		t.Fatalf("%q", lines.Text())
+	}
 }
 
 func TestAMistakeInTheFileStopsTheProgram(t *testing.T) {

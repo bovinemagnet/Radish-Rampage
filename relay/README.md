@@ -16,7 +16,7 @@ The relay is a single file that needs nothing else. [Go](https://go.dev) 1.24 or
 
 On Windows the last line is `.\relay -local`. To make the file for another computer, say which: `GOOS=windows GOARCH=amd64 go build`, or `GOOS=linux`, and `GOARCH=arm64` for a Raspberry Pi.
 
-It says that it is listening, and nothing after that. It writes nothing down about who calls. Close its window, or press Ctrl-C, to stop it. Every game that goes through it then waits. Phones call again by themselves for up to a minute, so it can be restarted during a game.
+It says that it is listening and who may call, and nothing after that. It writes nothing down about who calls. Close its window, or press Ctrl-C, to stop it. Every game that goes through it then waits. Phones call again by themselves for up to a minute, so it can be restarted during a game.
 
 - **The computer has to stay awake.** On a Mac, `caffeinate -i ./relay -local` sees to that while the lid is open. On Windows and Linux it is in the power settings.
 - **The firewall may ask** whether the relay may take calls. Say yes, for private networks. On Windows only an administrator's yes counts. After a no, it [does not ask again](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules) until the rules that this made are deleted.

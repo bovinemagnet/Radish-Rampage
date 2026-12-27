@@ -555,6 +555,8 @@ func main() {
 	fmt.Println("Listening on port", door.Addr().(*net.TCPAddr).Port)
 	if how.local {
 		fmt.Println("For the local network only, or a private one such as Tailscale")
+	} else {
+		fmt.Println("For everybody who can reach this computer. With -local it is for the local network only")
 	}
 	if how.file != "" {
 		fmt.Println("As it says in", how.file)
