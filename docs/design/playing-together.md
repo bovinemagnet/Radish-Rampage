@@ -139,7 +139,7 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - **An iPhone** asks its owner whether the game may look for other phones, and only the phone that joins has to ask. `PhoneBuild.IPhoneTogether` says why. It builds, but it has never been on an iPhone.
 - **The game only talks to addresses that homes give out,** and to the relay if a grown-up has switched that on. It does so only after somebody has tapped *Open my garden*, *Open it far and wide* or *Join*.
 - **Everything else stays:** no accounts, names, chat, ads or collected data, and the game still plays with no network at all.
-- The PRD says that the only connection is to the store. That line and the release check still have to be changed to match.
+- **The PRD** used to allow a connection to the store and nothing else. Since 27 December 2026 it also allows phones to play together, at home or through the relay, and so does its release check.
 
 ## What is left
 

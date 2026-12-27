@@ -49,7 +49,7 @@ These lines of the PRD have no number, so they are easy to miss.
 | Sliders work in the middle of a run | `SlidersChangeTheRunBeingPlayedAndTheNextOne` | |
 | A missing mesh, sound or number fails the build | Tests | |
 | Saves are on the device, versioned, and survive a crash | Tests | |
-| No analytics, ads or accounts | [Unity's diagnostics are refused](milestone-5.md#nothing-leaves-the-phone), the packages are gone, and the Android build has no internet permission | The network recording |
+| No analytics, ads or accounts | [Unity's diagnostics are refused](milestone-5.md#nothing-leaves-the-phone), and the packages are gone. Version 1.0.0 has no internet permission on Android. Version 1.1.0 asks for it, but only to [play together](playing-together.md#what-it-changes-about-the-promises) | The network recording |
 | One codebase for both shops | The Android build, and [an iPhone build](milestone-5.md#the-iphone-build) that has only run on a simulated iPhone | A real iPhone |
 | Credits by nickname | `TheCreditsAndWhatTheGameIsMadeOfOpenFromSettings` | [The nicknames](milestone-4.md#how-to-change-the-credits), and who thought of what |
 | 10 things in the game began as a child's idea | | The children's ideas |
@@ -84,7 +84,18 @@ The mid-range phone and the iPhone wait until after v1.0.0, which is for the Gal
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
 - [ ] Two fingers pinching to zoom, tried by the children. So far only tests have done it. If a stray finger zooms by mistake, the game remembers that too
 - [ ] A 20-minute session of the finished game that never drops below the target. The Galaxy S9+ failed [one on the cable](milestone-3.md#a-20-minute-session) and [one off it](milestone-3.md#with-no-cable), and heat was not the reason in either. The family accepted its small dips for v1.0.0 on 25 December 2026
-- [ ] The network traffic of the final build, recorded on both kinds of phone. [What the Android build already refuses](milestone-5.md#nothing-leaves-the-phone) helps, but does not replace it
+- [ ] The network traffic of the final build, recorded on both kinds of phone. [What version 1.0.0 refuses on Android](milestone-5.md#nothing-leaves-the-phone) helps, but does not replace it. Version 1.1.0 cannot refuse it, so there the recording is the only proof
+
+## Playing together
+
+This is new in version 1.1.0, which is built but on no family phone yet. So far it has only been tried on a Mac and a pretend Android phone. [Its own page](playing-together.md#what-is-left) has the full list.
+
+- [ ] Version 1.1.0 on every phone that plays, because both sides need the same version
+- [ ] Two real phones on one Wi-Fi network, with a person on each
+- [ ] The phone that opened the garden is put away for a few seconds in the middle of a run. The friend's game should wait, and then carry on without jumping back
+- [ ] The speed on the Galaxy S9+ as the host
+- [ ] The relay on a computer at home, and then two phones in two homes
+- [ ] An iPhone on either side
 
 ## Shops
 

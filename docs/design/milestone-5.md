@@ -45,11 +45,11 @@ A real shop needs these first, and they are for the family to set up:
 - [ ] The price
 - [ ] A one-time product in each store, with Family Sharing switched on for iOS
 
-Then one class that talks to the stores takes the place of `PretendShop`. Check whichever store package it uses for data collection before adding it. The store purchase is the only network traffic the PRD allows.
+Then one class that talks to the stores takes the place of `PretendShop`. Check whichever store package it uses for data collection before adding it. Apart from [playing together](playing-together.md#what-it-changes-about-the-promises), the store purchase is the only network traffic the PRD allows.
 
 ## Nothing leaves the phone
 
-The game never uses the network, but Unity does two things of its own that have to be stopped.
+Version 1.0.0 never uses the network, and later versions only do for [playing together](playing-together.md#what-it-changes-about-the-promises). But Unity does two things of its own that have to be stopped.
 
 **It collects diagnostics.** From Unity 6.7, a project that is linked to Unity's cloud collects diagnostics from its players [unless it is told not to](https://docs.unity.com/en-us/cloud/developer-data/configure-diagnostics-editor). This project was linked until 24 December 2026. The *off* in `UnityConnectSettings.asset` is an older switch. In spite of it, the editor reported collecting as on, and built the code for it into every app.
 
@@ -66,9 +66,9 @@ The game never uses the network, but Unity does two things of its own that have 
 
 The engine still holds a few names of parts that mention diagnostics. The part that does the collecting is no longer among the ones the iPhone app starts up, and Android's classes for it are gone.
 
-**It asks Android for the internet**, in every app it builds. `NoInternet.cs` takes that out of every Android build, and the phone itself then stops the game from sending anything.
+**It asks Android for the internet**, in every app it builds. `NoInternet.cs` takes that out of every Android build except the one for playing together, and the phone itself then stops the game from sending anything.
 
-A package could still ask for it again, so check each finished build. There must be no `INTERNET` in the answer:
+A package could still ask for it again, so check each finished build. Only the one for playing together may have `INTERNET` in the answer:
 
 ```bash
 aapt2 dump permissions Builds/radish-run.apk

@@ -51,7 +51,7 @@ adb install -r Builds/radish-run.apk
 ## Constraints that shape code
 
 - **Performance:** 60 fps with 300 enemies on a mid-range phone, and 30 fps with 150 on the oldest supported (proposed: iPhone 11, Android 10 with 4 GB).
-- **Child safety:** no analytics, ads, accounts, chat or data collection. The game is fully playable offline and the store purchase is the only permitted network traffic. Check any new package or SDK against this.
+- **Child safety:** no analytics, ads, accounts, chat or data collection. The game is fully playable offline. The only permitted network traffic is the store purchase and playing together: after a player chooses it on one Wi-Fi network, and through the relay only once a grown-up has switched that on. Check any new package or SDK against this.
 - **Purchases:** the single unlock, and any outside link, appears only on the gated "For grown-ups" page, never during or straight after a run. Clover is earned, never sold.
 - **Saves:** on the device, versioned and crash-safe. A force-quit loses no more than 10 seconds of a run.
 - **Controls:** landscape, two thumbs, at most two on-screen buttons. Weapons fire on their own. The project uses the Input System package only, so the legacy `UnityEngine.Input` API does not work.

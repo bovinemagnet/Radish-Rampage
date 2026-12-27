@@ -194,7 +194,7 @@ The hard problem is hundreds of moving enemies in 3D on a phone. The enemy syste
 | Oldest supported phone | 30 frames per second with 150 enemies. Proposed floor: iPhone 11, and Android 10 with 4 GB of memory |
 | Heat | A 20-minute session never drops below the frame target |
 | Start-up | Icon to playing in under 10 seconds on the mid-range phone |
-| Network | Fully playable offline. The only connection is to the store, for the purchase |
+| Network | Fully playable offline. The only connections are to the store, for the purchase, and, from version 1.1, between phones whose players chose to play together: on one Wi-Fi network, or through the family’s own relay once a grown-up has switched that on |
 | Saves | On the device, versioned, written so a crash cannot corrupt them |
 
 ### Build approach
@@ -218,7 +218,7 @@ The simplest way to meet the children’s rules on both stores is to collect not
 | Google applies [its Families policy](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) when children are part of the audience | Declare children in the target audience and send no device or advertising identifiers |
 | Google requires [an accurate privacy policy](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) | A one-page policy saying nothing is collected, true of the final build |
 
-**Release check:** record the network traffic of the final build. Anything other than the store purchase blocks the release.
+**Release check:** record the network traffic of the final build. Anything other than the store purchase, and playing together after somebody has chosen it, blocks the release.
 
 **The kids’ own privacy:** credits use nicknames only. A parent approves any recorded voice before it ships.
 
