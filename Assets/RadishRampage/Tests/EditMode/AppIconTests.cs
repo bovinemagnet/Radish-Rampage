@@ -31,6 +31,25 @@ namespace RadishRampage.Tests
         }
 
         [Test]
+        public void EveryIconOnAComputerIsOurs()
+        {
+            Texture2D[] icons = PlayerSettings.GetIcons(NamedBuildTarget.Standalone, IconKind.Application);
+            Assert.IsNotEmpty(icons);
+            Assert.IsTrue(icons.All(icon => icon != null && icon.name == "App Icon Mac"));
+        }
+
+        /// <summary>A Mac does not cut out a shape of its own, as a phone does. This is the one that Apple's template has.</summary>
+        [Test]
+        public void TheIconOnAMacHasRoundCornersAndRoomAroundIt()
+        {
+            Texture2D mac = Read("App Icon Mac.png");
+            Assert.AreEqual((1024, 1024), (mac.width, mac.height));
+            Assert.AreEqual(1f, mac.GetPixel(512, 512).a);
+            foreach ((int x, int y) in new[] { (50, 512), (512, 50), (512, 974), (974, 512), (112, 112), (911, 911) }) Assert.AreEqual(0f, mac.GetPixel(x, y).a, $"{x}, {y}");
+            foreach ((int x, int y) in new[] { (110, 512), (512, 110), (512, 913), (913, 512), (170, 170), (853, 853) }) Assert.AreEqual(1f, mac.GetPixel(x, y).a, $"{x}, {y}");
+        }
+
+        [Test]
         public void HerEarsFitOnAPhoneWithRoundIcons()
         {
             Texture2D front = Read("App Icon Front.png");

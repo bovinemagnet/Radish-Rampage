@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
@@ -8,12 +9,14 @@ using Object = UnityEngine.Object;
 
 namespace RadishRampage.EditorTools
 {
-    /// <summary>The picture on a phone's home screen: Radish herself, in front of pink rays.</summary>
+    /// <summary>The picture on a phone's home screen, or in a Mac's Dock: Radish herself, in front of pink rays.</summary>
     public static class AppIcon
     {
         // What the shops see. Android's layers are half as wide again, because a phone slides them about and cuts its own shape out of the middle.
         private const int Size = 1024;
         private const int LayerSize = Size * 3 / 2;
+        // A Mac's icon has its shape drawn in already, with room around it. These are from Apple's template.
+        private const float MacShare = 824f / 1024f, MacCorner = 185f / 1024f;
         private const int Rays = 12;
         private static readonly Color Dark = new Color32(224, 69, 123, 255);
         private static readonly Color Light = new Color32(240, 113, 155, 255);
@@ -44,9 +47,29 @@ namespace RadishRampage.EditorTools
             }
 
             Use(Save("App Icon", Size, whole, TextureFormat.RGB24),
+                Save("App Icon Mac", Size, ForMac(whole), TextureFormat.RGBA32),
                 Save("App Icon Back", LayerSize, rays, TextureFormat.RGB24),
                 Save("App Icon Front", LayerSize, radish, TextureFormat.RGBA32),
                 Save("App Icon One Colour", LayerSize, oneColour, TextureFormat.RGBA32));
+        }
+
+        private static Color[] ForMac(Color[] whole)
+        {
+            var picture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            picture.SetPixels(whole);
+            var mac = new Color[whole.Length];
+            for (int i = 0; i < mac.Length; i++)
+            {
+                var fromMiddle = new Vector2(i % Size + 0.5f - Size / 2f, i / Size + 0.5f - Size / 2f);
+                Vector2 at = fromMiddle / (Size * MacShare) + Vector2.one * 0.5f;
+                mac[i] = picture.GetPixelBilinear(at.x, at.y);
+                // How far it is past the edge of the shape, in dots.
+                Vector2 past = new Vector2(Mathf.Abs(fromMiddle.x), Mathf.Abs(fromMiddle.y)) - Vector2.one * (Size * (MacShare / 2f - MacCorner));
+                float outside = Vector2.Max(past, Vector2.zero).magnitude + Mathf.Min(Mathf.Max(past.x, past.y), 0f) - Size * MacCorner;
+                mac[i].a = Mathf.Clamp01(0.5f - outside);
+            }
+            Object.DestroyImmediate(picture);
+            return mac;
         }
 
         private static Color Ray(float x, float y)
@@ -113,8 +136,9 @@ namespace RadishRampage.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        private static void Use(Texture2D whole, params Texture2D[] layers)
+        private static void Use(Texture2D whole, Texture2D mac, params Texture2D[] layers)
         {
+            PlayerSettings.SetIcons(NamedBuildTarget.Standalone, PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Application).Select(_ => mac).ToArray(), IconKind.Application);
             foreach (NamedBuildTarget phone in new[] { NamedBuildTarget.Android, NamedBuildTarget.iOS })
             {
                 foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(phone))

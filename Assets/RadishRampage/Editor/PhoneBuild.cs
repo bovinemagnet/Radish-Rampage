@@ -70,7 +70,7 @@ namespace RadishRampage.EditorTools
             Build(BuildTarget.Android, BuildTargetGroup.Android, scene, output, defines);
         }
 
-        private static void Build(BuildTarget target, BuildTargetGroup group, string scene, string output, params string[] defines)
+        internal static void Build(BuildTarget target, BuildTargetGroup group, string scene, string output, params string[] defines)
         {
             NoDiagnostics.Refuse();
             GardenMusic.BringIn();
