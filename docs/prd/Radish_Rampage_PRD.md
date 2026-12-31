@@ -16,7 +16,7 @@ Version 1 succeeds if the family finishes it, the kids can point at things in it
 | It ships on both stores | Approved on the App Store and Google Play from one codebase |
 | It is safe for children | No ads, accounts, chat or data collection |
 
-**Out of scope for v1:** multiplayer, online leaderboards, accounts, ads, consumable purchases, seasonal events, tablet-specific layouts, and PC or console versions.
+**Out of scope for v1:** multiplayer, online leaderboards, accounts, ads, consumable purchases, seasonal events, tablet-specific layouts, and PC or console versions. The family has [a version for its own Mac](../design/mac.md) since 1 January 2027, which is not for release.
 
 ## Hero and world
 

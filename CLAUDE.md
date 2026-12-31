@@ -36,6 +36,7 @@ adb install -r Builds/radish-run.apk
 ```
 
 - Every APK has the same application ID, so installing one replaces the last.
+- For the family's Mac, use `-buildTarget OSXUniversal` and `MacBuild.Together`, which writes `Builds/mac/Radish Rampage.app`. The words and buttons that differ from a phone go through `Desk.Is`.
 - For an iPhone, use `-buildTarget iOS` and `PhoneBuild.IPhoneRun`, which writes an Xcode project. Always name the target: `NoDiagnostics.cs` refuses a build for a platform that is not the active one.
 - Scenes, meshes, materials and icons are generated: change `SceneBuilder.cs` or `GardenArt.cs` and use the *Radish Rampage* menu, or the change is lost at the next rebuild. Files in `Assets/RadishRampage/Content` are never overwritten, so tune numbers there.
 

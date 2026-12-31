@@ -1,0 +1,70 @@
+# On a Mac
+
+**State:** asked for on 1 January 2027, and built the same day. It is the same game as on the phones, version 1.1.0, for the family's own Mac. The [PRD](../prd/Radish_Rampage_PRD.md) leaves computers out of version 1, so nothing here is needed for a release.
+
+## How to build it
+
+With the editor closed:
+
+```bash
+unity run . -- -buildTarget OSXUniversal -executeMethod RadishRampage.EditorTools.MacBuild.Together -logFile Logs/build-mac.log
+open "Builds/mac/Radish Rampage.app"
+```
+
+*Radish Rampage > Build Run with friends for Mac* in the editor's menu does the same, once macOS is chosen in the *Build Profiles* window.
+
+- The full game is free in it, and it has the family's sliders, as in the family's build for Android.
+- **It is for the Mac that built it.** Nobody at Apple has seen or signed it, so another Mac will refuse to open it at first. Giving it to other people needs an Apple developer account.
+- macOS asks once whether the game may look for friends on the network. Unity has no setting for the reason that the question gives, so `MacBuild.SayWhy` writes it into the finished app and signs the app again.
+
+## The keys
+
+| Key | What it does | On a phone |
+| --- | --- | --- |
+| WASD or the arrows | Run | Left thumb |
+| Space | Jump, again in the air to twist, hold on the ground to slide | The big button |
+| F | Thump, hold on the ground to dig and let go to come up | The paw |
+| Drag with the right mouse button | Look round | Drag on the right half |
+| Mouse wheel | Zoom | Pinch |
+| Esc, or a click on the clock | Pause | A tap on the clock |
+| Mouse, or WASD, the arrows and Enter | Pick a card or a button | A tap |
+
+Bluetooth controllers go the same way as on a phone.
+
+## What is not the same as on a phone
+
+- **The words.** The game says *Click* and *F* where a phone says *Tap* and *the paw*. All of that is in `Desk.cs`.
+- **No button to jump with.** The paw stays, small and in the corner, because it shows how full the Thump is. It has an F on it.
+- **No *Buttons* in Settings,** because there are none to move or to make bigger.
+- **A window** that can be pulled to any shape, or fill the screen. In one that is narrower than any phone, the words and buttons get smaller, so that they still fit. On the title they keep their place around the bunny.
+- **Closing the game saves the run.** A phone puts a game away first, and that is when it saves. A computer just closes it.
+- **The icon** has round corners and room around it, because macOS does not cut them out itself.
+
+The picture is made with the phones' graphics settings. The game's look was made with those, and Unity's settings for computers change the light and the shadows. `MacBuildTests` checks that both get the same.
+
+In the editor the game acts as it does on a phone. A test that is about a computer sets `Desk.Is`.
+
+## What was tried
+
+On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished app played by itself with a pretend keyboard and mouse, and with saves of its own.
+
+- **Every key in the table,** each with what it should do: running, jumping, twisting, sliding, thumping, digging, looking round, pausing and carrying on. The wheel was tried the day before, in a rougher version.
+- **Every page** in windows of nine shapes, from square to very wide, by the same tests that check the phones.
+- **Closing it in the middle of a run,** at 9.403 seconds. Opened again, it offered to carry on, and did so at 9.403 seconds.
+- **Speed:** 59.7 frames a second with 300 enemies, in the window that it opens with (2560x1440 dots). 99 of 100 frames took less than 17.6 ms.
+- **Two copies in one garden,** through the real pages. When the host's window was closed, the friend read "The host has gone home" within a second.
+- **What it sends:** nothing, until somebody opens or joins a garden. Its connections were looked at four times a second for a whole run, and there were none. The Mac's own log had none either. Unity keeps a few numbers of its own among the game's settings, but they stayed on the Mac.
+
+## What is left
+
+- [ ] A person at the keyboard, and children above all.
+- [ ] A trackpad. Looking round needs two fingers held down and dragged, which may be awkward.
+- [ ] A real controller.
+- [ ] A Mac and a real phone in one garden. They speak the same version, and a pretend Android phone has played with a Mac before, but not with this build.
+- [ ] Going to another window in the middle of a run, and coming back. The game should pause and save, as on a phone.
+- [ ] The whole screen on a very sharp display. Only a window has been timed.
+- [ ] A Mac with an Intel chip. The app has the code for one, but nobody has run it.
+
+## Saves
+
+They are in `~/Library/Application Support/Radish Rampage/Radish Rampage`. The editor uses the same folder, so a run that is left waiting in one is waiting in the other.
