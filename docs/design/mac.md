@@ -51,7 +51,7 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 - **Every key in the table,** each with what it should do: running, jumping, twisting, sliding, thumping, digging, looking round, pausing and carrying on. The wheel was tried the day before, in a rougher version.
 - **Every page** in windows of nine shapes, from square to very wide, by the same tests that check the phones.
 - **Closing it in the middle of a run,** at 9.403 seconds. Opened again, it offered to carry on, and did so at 9.403 seconds.
-- **Speed:** 59.7 frames a second with 300 enemies, in the window that it opens with (2560x1440 dots). 99 of 100 frames took less than 17.6 ms.
+- **Speed:** 59.7 frames a second with 300 enemies, in the window that it opens with (2560x1440 dots). It was the same on the whole of a 6016x3384 screen. Both times 99 of 100 frames took less than 17.6 ms.
 - **Two copies in one garden,** through the real pages. When the host's window was closed, the friend read "The host has gone home" within a second.
 - **What it sends:** nothing, until somebody opens or joins a garden. Its connections were looked at four times a second for a whole run, and there were none. The Mac's own log had none either. Unity keeps a few numbers of its own among the game's settings, but they stayed on the Mac.
 
@@ -62,7 +62,6 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 - [ ] A real controller.
 - [ ] A Mac and a real phone in one garden. They speak the same version, and a pretend Android phone has played with a Mac before, but not with this build.
 - [ ] Going to another window in the middle of a run, and coming back. The game should pause and save, as on a phone.
-- [ ] The whole screen on a very sharp display. Only a window has been timed.
 - [ ] A Mac with an Intel chip. The app has the code for one, but nobody has run it.
 
 ## Saves
