@@ -88,12 +88,13 @@ The mid-range phone and the iPhone wait until after v1.0.0, which is for the Gal
 
 ## Playing together
 
-This is new in version 1.1.0, which is built but on no family phone yet. So far it has only been tried on a Mac and a pretend Android phone. [Its own page](playing-together.md#what-is-left) has the full list.
+This is new in version 1.1.0. On 31 December 2026 two real phones [played together by themselves](playing-together.md#on-two-real-phones), and that went well. [Its own page](playing-together.md#what-is-left) has the full list.
 
-- [ ] Version 1.1.0 on every phone that plays, because both sides need the same version
+- [ ] Version 1.1.0 on every phone that plays, because both sides need the same version. The Galaxy S9+, S21 Ultra and S25 Ultra have it, the Note 8 does not
 - [ ] Two real phones on one Wi-Fi network, with a person on each
-- [ ] The phone that opened the garden is put away for a few seconds in the middle of a run. The friend's game should wait, and then carry on without jumping back
-- [ ] The speed on the Galaxy S9+ as the host
+- [x] The phone that opened the garden is put away for a few seconds in the middle of a run. The friend's game waits, and then carries on without jumping back
+- [x] The speed on the Galaxy S9+ as the host with one friend: 60 frames a second
+- [ ] The same with three friends
 - [ ] The relay on a computer at home, and then two phones in two homes
 - [ ] An iPhone on either side
 

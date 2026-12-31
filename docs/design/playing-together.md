@@ -1,6 +1,6 @@
 # Playing together
 
-**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. Neither has been tried on two real phones, and nothing has gone over the real internet yet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0. It is in version 1.1.0, which nobody has on a phone yet.
+**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. On 31 December 2026 two real phones also played together on one Wi-Fi network, [by themselves](#on-two-real-phones). Two people have not done so yet, and nothing has gone over the real internet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0. It is in version 1.1.0.
 
 ## How it plays
 
@@ -133,6 +133,19 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 - Version 1.1.0 installed over 1.0.0 on the pretend phone: the chosen bunny and the Clover are still there, and a run left half finished in the old version carries on in the new one.
 - Playing alone is as it was in v1.0.0. All 12 whole runs that were compared take the same number of steps and end with the same splats, clock and save. In the first run after a fresh start, the crowd's exact places can differ in the last digits, and they do in v1.0.0 as well.
 
+### On two real phones
+
+A Galaxy S9+ and a Galaxy S21 Ultra on one Wi-Fi network, on 31 December 2026. They ran a test version of 1.1.0 that plays by itself, keeps its own saves and writes down what it sees.
+
+- **Joining:** the friend was in after 0.2 to 0.7 seconds, every time out of 23.
+- **Speed:** with up to 300 enemies and the camera right out, the S9+ as the host made 59.5 to 60 frames a second and the S21 Ultra 60. That was with one friend, not three.
+- **A longer game:** seven minutes of one run, without an error or a lost link. Both phones made 60 frames a second and ended 6 splats apart, which is what falls between two words.
+- **Put away:** each phone was put away once for 6 seconds in the middle of play. The other one waited, and both went on from the very moment at which they had stopped.
+- **Late words:** the S9+ was on the slower kind of Wi-Fi, 2.4 GHz, and held up more than a quarter of what was sent to it, mostly by 0.1 to 0.2 seconds. The S21 Ultra held up nothing. So the friend's game is put back now and then, by 0.2 seconds as a rule and 0.5 at most. The screen hides that: the bunnies change their speed from one picture to the next by at most 0.8 m/s in 95 of 100 cases on the friend's phone, against 1.1 on the host's.
+- **Keeping the Wi-Fi awake does not help.** Android lets a game ask for that in two ways. With either one the S9+ still held up more than a quarter, so the game does not ask.
+
+The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words.
+
 ## What it changes about the promises
 
 - **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. The family said yes to it on 27 December 2026, so version 1.1.0 is built with `PhoneBuild.AndroidTogether`, which asks for it. Android gives it when the game is installed and asks nobody. `PhoneBuild.AndroidRun` still refuses it, and has no button for playing together.
@@ -144,9 +157,10 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 ## What is left
 
 - [x] The family's yes or no to the internet permission: yes, on 27 December 2026.
-- [ ] Version 1.1.0 on the family's phones.
-- [ ] Two real phones on one Wi-Fi network, with a person on each.
-- [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
+- [ ] Version 1.1.0 on the family's phones. The Galaxy S9+, S21 Ultra and S25 Ultra have it since 31 December 2026, the Note 8 does not.
+- [x] Two real phones on one Wi-Fi network, [playing by themselves](#on-two-real-phones).
+- [ ] The same with a person on each.
+- [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. With one friend it keeps 60 frames a second. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
 - [ ] **The relay on a computer at home,** with the phones in [one private network](../../relay/README.md#friends-in-another-home) with it. The family chose that on 27 December 2026. Its name goes into `relay.txt`, and nobody has tried it with real phones yet.
