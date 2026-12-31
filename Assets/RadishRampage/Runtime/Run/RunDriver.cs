@@ -370,6 +370,9 @@ namespace RadishRampage
             Party?.Pause(true);
         }
 
+        // A computer closes the game without putting it away first.
+        private void OnApplicationQuit() => OnApplicationPause(true);
+
         private void FinishStep()
         {
             if (IsShared) Party.Finish();

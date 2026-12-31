@@ -44,6 +44,13 @@ namespace RadishRampage.Tests
         [TearDown]
         public void UnplugController()
         {
+            Desk.Is = false;
+            // A game that is still open would save where somebody's own game keeps its runs.
+            foreach (RunDriver driver in Object.FindObjectsByType<RunDriver>())
+            {
+                driver.SendMessage("FinishStep");
+                driver.gameObject.SetActive(false);
+            }
             OurRelay.Address = _ourRelay;
             InputSystem.RemoveDevice(_pad);
             InputSystem.settings.backgroundBehavior = _background;
@@ -815,8 +822,9 @@ namespace RadishRampage.Tests
         };
 
         [UnityTest]
-        public IEnumerator EveryPageFitsEveryPhone()
+        public IEnumerator EveryPageFitsEveryPhone([Values] bool desk)
         {
+            Desk.Is = desk;
             var wrong = new List<string>();
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
@@ -917,7 +925,7 @@ namespace RadishRampage.Tests
         {
             var document = Object.FindAnyObjectByType<UIDocument>();
             PanelSettings panel = document.panelSettings;
-            foreach (Vector2Int phone in Phones)
+            foreach (Vector2Int phone in Screens)
             {
                 var screen = new RenderTexture(phone.x, phone.y, 0);
                 panel.targetTexture = screen;
@@ -957,8 +965,9 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheLongestTipIsInTheMiddleOfEveryPhoneAndOnTopOfNothing()
+        public IEnumerator TheLongestTipIsInTheMiddleOfEveryPhoneAndOnTopOfNothing([Values] bool desk)
         {
+            Desk.Is = desk;
             yield return Load("Run");
             var driver = Object.FindAnyObjectByType<RunDriver>();
             var document = Object.FindAnyObjectByType<UIDocument>();
@@ -979,7 +988,7 @@ namespace RadishRampage.Tests
             yield return null;
             banner.text = tip;
             var wrong = new List<string>();
-            foreach (Vector2Int phone in Phones)
+            foreach (Vector2Int phone in Screens)
             {
                 var screen = new RenderTexture(phone.x, phone.y, 0);
                 document.panelSettings.targetTexture = screen;

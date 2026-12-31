@@ -14,6 +14,8 @@ namespace RadishRampage
         private const float StickShare = 0.13f;
         private const float ButtonShare = 0.14f;
         private const float ThumpShare = 0.1f;
+        // On a computer it only shows how full it is.
+        private const float GaugeShare = 0.05f;
         private const float DragRadiansPerHeight = 3.2f;
         private const float StickRadiansPerSecond = 2.8f;
         private const float MouseRadiansPerPixel = 0.004f;
@@ -44,7 +46,7 @@ namespace RadishRampage
         public float ButtonScale { get; set; } = 1f;
         /// <summary>Android's back gesture, Escape, or Start on a controller.</summary>
         public bool PausePressed => _pause.WasPressedThisFrame();
-        /// <summary>The only way to pause on an iPhone, which has no back button.</summary>
+        /// <summary>The only way to pause on an iPhone, which has no back button. A click does the same.</summary>
         public bool ClockTapped { get; private set; }
 
         /// <summary>
@@ -109,11 +111,13 @@ namespace RadishRampage
 
             Look = Zones.TakeLook() / Screen.height * DragRadiansPerHeight + ReadOtherLook();
             // One notch of a wheel is 1 on some computers and 120 on others.
-            float wheel = math.clamp(Mouse.current?.scroll.y.value ?? 0f, -1f, 1f);
+            Mouse mouse = Mouse.current;
+            float wheel = math.clamp(mouse?.scroll.y.value ?? 0f, -1f, 1f);
             Zoom = Zones.TakePinch() * math.pow(ZoomPerNotch, wheel);
             ButtonHeld = Zones.TakeButton() | _jump.IsPressed();
             PawHeld = Zones.TakePaw() | _thump.IsPressed();
-            ClockTapped = Zones.TakeClockTap();
+            bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame && Zones.ClockArea.Contains(mouse.position.value);
+            ClockTapped = Zones.TakeClockTap() | clicked;
         }
 
         private void LayOut()
@@ -127,8 +131,8 @@ namespace RadishRampage
             float unit = height * ButtonScale;
             Zones.ButtonRadius = unit * ButtonShare;
             Zones.ButtonCentre = FromCorner(0.22f, 0.24f);
-            Zones.ThumpRadius = _hasThump ? unit * ThumpShare : 0f;
-            Zones.ThumpCentre = FromCorner(0.17f, 0.54f);
+            Zones.ThumpRadius = _hasThump ? unit * (Desk.Is ? GaugeShare : ThumpShare) : 0f;
+            Zones.ThumpCentre = Desk.Is ? FromCorner(0.09f, 0.09f) : FromCorner(0.17f, 0.54f);
 
             float2 FromCorner(float across, float up) =>
                 new float2(LeftHanded ? safe.xMin + unit * across : safe.xMax - unit * across, safe.yMin + unit * up);

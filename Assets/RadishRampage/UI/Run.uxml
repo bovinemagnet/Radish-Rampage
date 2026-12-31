@@ -43,13 +43,15 @@
     <ui:VisualElement name="title" class="layer title-screen hidden">
         <ui:Label class="game-title" text="Radish Rampage" />
         <ui:Label class="hint title-hint" text="The vegetables have come to complain" />
-        <ui:VisualElement class="button-row">
-            <ui:Button name="resume" class="big-button" text="Carry on" />
-            <ui:Button name="play" class="big-button" text="Play" />
-            <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
-            <ui:Button name="title-burrow" class="big-button quiet-button short-button" text="Burrow" />
+        <ui:VisualElement class="title-low" picking-mode="Ignore">
+            <ui:VisualElement class="button-row">
+                <ui:Button name="resume" class="big-button" text="Carry on" />
+                <ui:Button name="play" class="big-button" text="Play" />
+                <ui:Button name="quick" class="big-button quiet-button" text="Quick Hop" />
+                <ui:Button name="title-burrow" class="big-button quiet-button short-button" text="Burrow" />
+            </ui:VisualElement>
+            <ui:Label name="title-moves" class="hint small-hint" />
         </ui:VisualElement>
-        <ui:Label name="title-moves" class="hint small-hint" />
         <ui:Button name="title-map" class="big-button quiet-button corner-button map-button" />
         <ui:VisualElement class="corner-stack" picking-mode="Ignore">
             <ui:Button name="title-together" class="big-button together-button" text="Play together" />
@@ -140,7 +142,7 @@
 
     <ui:VisualElement name="family" class="layer overlay hidden">
         <ui:Label class="heading" text="Family seed" />
-        <ui:Label class="hint" text="Pick the same four words on two phones to play the same garden" />
+        <ui:Label class="hint" text="Pick the same four words as a friend to play the same garden" />
         <ui:VisualElement name="seed-slots" class="slots" />
         <ui:VisualElement name="seed-words" class="words" />
         <ui:VisualElement class="button-row">
@@ -231,7 +233,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="far" class="page">
             <ui:Label class="heading" text="Friends far away" />
-            <ui:Label class="hint offer-terms" text="With this on, a friend in another home can join a garden on this phone, and this phone can join theirs. Whoever joins needs the six words on the other screen, and those are new every time." />
+            <ui:Label class="hint offer-terms" text="With this on, a friend in another home can join your garden, and you can join theirs. Whoever joins needs the six words on the other screen, and those are new every time." />
             <ui:Label name="far-line" class="hint offer-terms" />
             <ui:Label class="hint offer-terms" text="Nobody can talk or write to anybody. They only see each other's bunnies." />
             <ui:VisualElement class="button-row">

@@ -58,7 +58,15 @@
     padding: 4px 22px;
     border-radius: 20px;
     background-color: rgba(28, 40, 30, 0.72);
-    margin-bottom: 218px;
+}
+
+/* Under her feet. The camera shows her at the same share of the height on every screen, so this and the picker keep to one too. */
+.title-low {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 66.1%;
+    align-items: center;
 }
 
 .small-hint {
@@ -186,7 +194,8 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 263px;
+    bottom: 42.8%;
+    margin-bottom: -48px;
     height: 197px;
     flex-direction: row;
     justify-content: center;

@@ -21,7 +21,6 @@ namespace RadishRampage
         // Digits are smaller than a fingertip, so a tap this near counts too.
         private const float ClockRoom = 44f;
         private const float BannerSeconds = 2.6f;
-        private const string Moves = "Tap the big button to jump, tap again to twist, hold it to slide.\nTap the paw to thump, hold it to dig";
 
         private bool _toldToDig;
 
@@ -250,7 +249,7 @@ namespace RadishRampage
             _root.Q("picker").style.display = _driver.Content.Bunnies.Length > 1 ? DisplayStyle.Flex : DisplayStyle.None;
             ShowBunny();
             ShowMap();
-            _root.Q<Label>("title-moves").text = $"{(_driver.Settings.LeftHanded ? "Right" : "Left")} thumb runs. {Moves}";
+            _root.Q<Label>("title-moves").text = Desk.Moves(_driver.Settings.LeftHanded);
         }
 
         /// <summary>Whoever has only one map is not told that there are more.</summary>
@@ -294,7 +293,7 @@ namespace RadishRampage
                 foreach (HatData hat in _driver.Content.Hats) AddTile(hat.name, hat.Title, hat.Icon, () => TapHat(hat));
             else
                 foreach (ShelfItem item in _driver.Burrow.Shelf(_driver.Content)) AddTile(item.Key, item.Title, item.Icon, () => TapShelf(item)).Add(Price(item.Price));
-            MarkShelf(hats ? "Silly things earn hats. Tap one to see what" : "Tap something to see what it does");
+            MarkShelf(hats ? $"Silly things earn hats. {Desk.Tap} one to see what" : $"{Desk.Tap} something to see what it does");
 
             Button AddTile(string key, string title, Texture2D picture, Action tap)
             {
@@ -365,7 +364,7 @@ namespace RadishRampage
                 return;
             }
             _driver.PutOn(_driver.Hat == hat ? null : hat);
-            MarkShelf(_driver.Hat == hat ? $"{hat.Title}: on! Tap it again to take it off" : "Bare ears again");
+            MarkShelf(_driver.Hat == hat ? $"{hat.Title}: on! {Desk.Tap} it again to take it off" : "Bare ears again");
         }
 
         private void DealCards(Run run)
@@ -584,7 +583,7 @@ namespace RadishRampage
             else if ((events & RunEvents.Thump) != 0 && !_toldToDig && run.TunnelsLeft > 0)
             {
                 _toldToDig = true;
-                Banner("Next time, hold the paw to dig a tunnel!");
+                Banner($"Next time, hold {Desk.Paw} to dig a tunnel!");
             }
             else if ((events & RunEvents.Plop) != 0 && run.DroppingsMade == 1) Banner("Plop! Someone will tread in that");
         }

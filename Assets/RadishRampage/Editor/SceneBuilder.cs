@@ -61,6 +61,8 @@ namespace RadishRampage.EditorTools
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Vertical;
             Wire(overlay, ("_thump", Disc("Thump button", canvas, DiscSprite(), new Color(1f, 1f, 1f, 0.25f))), ("_thumpFill", fill));
+            Image key = Disc("Thump key", canvas, DiscSprite(), new Color32(40, 60, 40, 255));
+            Wire(overlay, ("_key", key), ("_letter", Letter(key.transform, "F")));
 
             Picture(canvas.transform.Find("Binky button"), GardenArt.Arrow(), 0.55f);
             Picture(fill.transform, GardenArt.Icon("Muddy Paws", garden), 0.7f);
@@ -220,9 +222,9 @@ namespace RadishRampage.EditorTools
             }
             panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>($"{UiFolder}/Theme.tss");
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            panel.referenceResolution = new Vector2Int(1480, 720);
-            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            panel.match = 1f;
+            // Always 720 high, except in a window narrower than any phone. There it is 1280 wide, and higher.
+            panel.referenceResolution = new Vector2Int(1280, 720);
+            panel.screenMatchMode = PanelScreenMatchMode.Expand;
             panel.sortingOrder = 10;
             EditorUtility.SetDirty(panel);
             if (panel.themeStyleSheet == null) throw new System.InvalidOperationException("The UI theme did not import");
@@ -298,6 +300,21 @@ namespace RadishRampage.EditorTools
             image.color = colour;
             image.raycastTarget = false;
             return image;
+        }
+
+        private static Text Letter(Transform on, string letter)
+        {
+            var text = new GameObject("Letter", typeof(Text)).GetComponent<Text>();
+            text.transform.SetParent(on, false);
+            (text.rectTransform.anchorMin, text.rectTransform.anchorMax) = (Vector2.zero, Vector2.one);
+            text.rectTransform.sizeDelta = Vector2.zero;
+            text.font = AssetDatabase.LoadAssetAtPath<Font>($"{UiFolder}/Fonts/Nunito-Black.ttf");
+            text.text = letter;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
         }
 
         private static Material Colour(string name, Color colour) => GardenArt.SaveMaterial(name, m => m.SetColor("_BaseColor", colour));

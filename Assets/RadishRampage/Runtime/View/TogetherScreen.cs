@@ -120,7 +120,7 @@ namespace RadishRampage
             _far.style.display = Far != null ? DisplayStyle.Flex : DisplayStyle.None;
             _startHint.text = Far != null ? "Up to four bunnies in one garden, on the same Wi-Fi or far and wide over the internet"
                 : OurRelay.Address != null ? "Up to four bunnies in one garden, on the same Wi-Fi. For friends far away, ask a grown-up"
-                : "Up to four bunnies in one garden, on phones that share the same Wi-Fi";
+                : "Up to four bunnies in one garden, for friends on the same Wi-Fi";
             _joinHint.text = Far != null ? "Pick the four or six words that are on your friend's screen" : "Pick the four words that are on your friend's screen";
             _open(page);
         }
@@ -141,7 +141,7 @@ namespace RadishRampage
             List<LocalHome> mine = LocalNetwork.Homes();
             if (mine.Count == 0)
             {
-                _startHint.text = "This phone is not on Wi-Fi, so nobody could find it";
+                _startHint.text = $"This {Desk.Device} is not on Wi-Fi, so nobody could find it";
                 return;
             }
             LocalDoor door;
@@ -151,7 +151,7 @@ namespace RadishRampage
             }
             catch (SocketException)
             {
-                _startHint.text = "This phone will not let friends in just now. Close the game, and try again";
+                _startHint.text = $"This {Desk.Device} will not let friends in just now. Close the game, and try again";
                 return;
             }
             Let(door, GameKey.ForHost(mine[0].Address.GetAddressBytes()[3], RandomNumberGenerator.GetInt32(GameKey.Locks)));
@@ -175,7 +175,7 @@ namespace RadishRampage
             else if (_door.HasFailed)
             {
                 HangUp();
-                _startHint.text = "The gate to the internet will not open. Is this phone online, and is the relay switched on?";
+                _startHint.text = $"The gate to the internet will not open. Is this {Desk.Device} online, and is the relay switched on?";
             }
         }
 
@@ -211,7 +211,7 @@ namespace RadishRampage
             }
             List<LocalHome> mine = LocalNetwork.Homes();
             List<IPAddress> hosts = LocalNetwork.WhereIs(GameKey.HostOf(key), mine);
-            if (mine.Count == 0) _joinHint.text = "This phone is not on Wi-Fi";
+            if (mine.Count == 0) _joinHint.text = $"This {Desk.Device} is not on Wi-Fi";
             else Call(seconds => LocalNetwork.Call(hosts, seconds));
         }
 
@@ -235,7 +235,7 @@ namespace RadishRampage
             else if (_call.HasFailed)
             {
                 HangUp();
-                _joinHint.text = IsFar ? "Nobody answered. Are the words right, and are both phones online?" : "Nobody answered. Are the words right, and are both phones on the same Wi-Fi?";
+                _joinHint.text = IsFar ? "Nobody answered. Are the words right, and are you both online?" : "Nobody answered. Are the words right, and are you both on the same Wi-Fi?";
             }
         }
 
@@ -255,8 +255,8 @@ namespace RadishRampage
             _set.SetEnabled(friends.Count > 1);
             _quick.SetEnabled(friends.Count > 1);
             _lobbyHint.text = locked ? "Somebody keeps trying wrong words, so nobody else can come in. For new words, leave and open it again"
-                : hosts && IsFar ? "Tell these six words only to your friends. On their phones: Play together, Join a friend"
-                : hosts ? "On the other phones: Play together, Join a friend, and these four words"
+                : hosts && IsFar ? "Tell these six words only to your friends. They pick: Play together, Join a friend"
+                : hosts ? "Your friends pick: Play together, Join a friend, and these four words"
                 : friends.Count == 0 ? "Knocking..." : $"{party.Map.Title}. The game starts when the host is ready";
 
             _places.Clear();
@@ -275,7 +275,7 @@ namespace RadishRampage
                     picture.style.backgroundImage = bunny.Icon;
                     tile.Add(picture);
                     tile.Add(RunScreens.Text(mine ? $"You: {bunny.Title}" : bunny.Title, "tile-title"));
-                    tile.Add(RunScreens.Text(mine ? "Tap to change" : bunny.Ability.Title, "tile-line"));
+                    tile.Add(RunScreens.Text(mine ? $"{Desk.Tap} to change" : bunny.Ability.Title, "tile-line"));
                 }
                 _places.Add(tile);
             }
@@ -382,8 +382,8 @@ namespace RadishRampage
             PartyEnd.AlreadyPlaying => "They are playing already. Try again when their run is over",
             PartyEnd.WrongWords => "Those are not the right words. Have another look at your friend's screen",
             PartyEnd.Locked => "Too many wrong words have been tried. Ask your friend to open the garden again",
-            PartyEnd.OtherVersion => "The phones have different versions of the game. Put the same one on both",
-            _ => $"The other phone cannot be heard any more. Are both still {(IsFar ? "online" : "on the same Wi-Fi")}?"
+            PartyEnd.OtherVersion => "You have different versions of the game. Put the same one on both",
+            _ => $"Your friend cannot be heard any more. Are you both still {(IsFar ? "online" : "on the same Wi-Fi")}?"
         };
     }
 }

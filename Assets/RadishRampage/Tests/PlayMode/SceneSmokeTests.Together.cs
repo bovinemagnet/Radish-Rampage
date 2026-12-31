@@ -608,8 +608,9 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
-        public IEnumerator EveryPageForFriendsFitsEveryPhone()
+        public IEnumerator EveryPageForFriendsFitsEveryPhone([Values] bool desk)
         {
+            Desk.Is = desk;
             NeedsANetwork();
             var wrong = new List<string>();
             yield return Load("Run");
