@@ -34,7 +34,7 @@ namespace RadishRampage.Tests
             var wrong = new List<string>();
 
             string moves = root.Q<Label>("title-moves").text;
-            foreach (string key in new[] { "WASD", "Space", "F ", "right mouse button", "Esc" }) StringAssert.Contains(key, moves);
+            foreach (string key in new[] { "WASD", "Space", "F ", "mouse looks round", "Esc" }) StringAssert.Contains(key, moves);
             Look("title");
             foreach ((string open, string close) in new[] { ("title-together", "together-back"), ("title-family", "seed-back"), ("title-burrow", null), ("burrow-hats", "burrow-done"), ("title-settings", null) })
             {
@@ -150,36 +150,109 @@ namespace RadishRampage.Tests
         }
 
         [UnityTest]
-        public IEnumerator AClickOnTheClockPauses()
+        public IEnumerator TheArrowsRunJustLikeWASD()
         {
             Desk.Is = true;
+            var keys = InputSystem.AddDevice<Keyboard>();
+            yield return Load("Run");
+            var input = Object.FindAnyObjectByType<PlayerInput>();
+            Object.FindAnyObjectByType<RunDriver>().Play(Run.FullLength);
+            yield return null;
+            foreach ((Key letter, Key arrow, float2 way) in new[]
+            {
+                (Key.W, Key.UpArrow, new float2(0f, 1f)), (Key.S, Key.DownArrow, new float2(0f, -1f)),
+                (Key.A, Key.LeftArrow, new float2(-1f, 0f)), (Key.D, Key.RightArrow, new float2(1f, 0f))
+            })
+                foreach (Key key in new[] { letter, arrow })
+                {
+                    InputSystem.QueueStateEvent(keys, new KeyboardState(key));
+                    yield return null;
+                    yield return null;
+                    Assert.AreEqual(way, input.Move, $"{key}");
+                }
+            InputSystem.RemoveDevice(keys);
+        }
+
+        [UnityTest]
+        public IEnumerator TheMouseLooksRoundByItselfOnlyOnAComputer([Values] bool desk)
+        {
+            Desk.Is = desk;
             var mouse = InputSystem.AddDevice<Mouse>();
             yield return Load("Run");
-            var driver = Object.FindAnyObjectByType<RunDriver>();
-            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
-            driver.Play(Run.FullLength);
+            var view = Object.FindAnyObjectByType<FollowCamera>();
+            Object.FindAnyObjectByType<RunDriver>().Play(Run.FullLength);
             yield return null;
             yield return null;
-            Vector2 clock = root.Q("clock").worldBound.center * (Screen.height / root.layout.height);
 
-            yield return Click(new Vector2(Screen.width * 0.3f, Screen.height * 0.4f));
-            Assert.IsFalse(driver.Paused, "only the clock does");
-            yield return Click(new Vector2(clock.x, Screen.height - clock.y));
-            Assert.IsTrue(driver.Paused);
+            float yaw = view.Orbit.Yaw, pitch = view.Orbit.Pitch;
+            yield return Slide(new Vector2(700f, 300f), 1);
+            Assert.AreEqual(yaw, view.Orbit.Yaw, "the first move has the pointer's own jump to the middle in it");
+            Assert.AreEqual(pitch, view.Orbit.Pitch);
 
-            driver.GoToTitle();
-            yield return null;
-            yield return Click(new Vector2(clock.x, Screen.height - clock.y));
-            Assert.IsTrue(driver.OnTitle && !driver.Paused, "there is no clock on the title");
+            yield return Slide(new Vector2(15f, 0f), 20);
+            if (desk) Assert.That(math.degrees(view.Orbit.Yaw - yaw), Is.InRange(15f, 60f), "to the right");
+            else Assert.AreEqual(yaw, view.Orbit.Yaw, "a phone's mouse has to drag");
+            yield return Slide(new Vector2(0f, 10f), 5);
+            if (desk) Assert.Less(view.Orbit.Pitch, pitch, "up");
+
+            yaw = view.Orbit.Yaw;
+            yield return Slide(new Vector2(-15f, 0f), 20, true);
+            Assert.Less(view.Orbit.Yaw, yaw, "dragging works on both");
             InputSystem.RemoveDevice(mouse);
 
-            IEnumerator Click(Vector2 at)
+            IEnumerator Slide(Vector2 by, int times, bool drag = false)
             {
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+                for (int i = 0; i < times; i++)
+                {
+                    InputSystem.QueueStateEvent(mouse, new MouseState { delta = by }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right, drag));
+                    yield return null;
+                }
+                InputSystem.QueueStateEvent(mouse, new MouseState());
                 yield return null;
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ThePointerIsAwayOnlyWhileThereIsNothingToClick()
+        {
+            Desk.Is = true;
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            var input = Object.FindAnyObjectByType<PlayerInput>();
+            yield return PointerIsAway(false, "on the title");
+            driver.Play(Run.FullLength);
+            yield return PointerIsAway(true, "running");
+            driver.Pause();
+            yield return PointerIsAway(false, "paused");
+            driver.CarryOn();
+            yield return PointerIsAway(true, "carrying on");
+
+            // Somebody goes to another window, and comes back.
+            input.SendMessage("OnApplicationFocus", false);
+            driver.SendMessage("OnApplicationPause", true);
+            Assert.IsFalse(input.HoldsPointer, "at once, for the other window");
+            driver.SendMessage("OnApplicationPause", false);
+            yield return PointerIsAway(false, "back, and paused");
+            driver.CarryOn();
+            yield return PointerIsAway(true, "carrying on again");
+
+            Time.timeScale = 8f;
+            while (driver.Run.Phase != RunPhase.Choosing) yield return null;
+            Time.timeScale = 1f;
+            yield return PointerIsAway(false, "at the cards");
+            while (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+            yield return PointerIsAway(true, "after the cards");
+            driver.Pause();
+            yield return null;
+            driver.GoToTitle();
+            yield return PointerIsAway(false, "home again");
+
+            // Unity does not lock a real pointer in a test, which has no window.
+            IEnumerator PointerIsAway(bool wanted, string when)
+            {
                 yield return null;
                 yield return null;
+                Assert.AreEqual(wanted, input.HoldsPointer, when);
             }
         }
 

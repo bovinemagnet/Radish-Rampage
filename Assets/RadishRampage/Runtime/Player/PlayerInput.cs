@@ -19,6 +19,8 @@ namespace RadishRampage
         private const float DragRadiansPerHeight = 3.2f;
         private const float StickRadiansPerSecond = 2.8f;
         private const float MouseRadiansPerPixel = 0.004f;
+        // Slower than a drag, because every small move of the hand counts.
+        private const float FreeMouseRadiansPerPixel = 0.0018f;
         private const float ZoomPerNotch = 1.1f;
         private const float DeadZone = 0.1f;
 
@@ -28,6 +30,7 @@ namespace RadishRampage
         private InputAction _thump;
         private InputAction _pause;
         private bool _listening = true;
+        private bool _pointerJumps;
 
         [SerializeField] private bool _hasThump;
 
@@ -46,8 +49,10 @@ namespace RadishRampage
         public float ButtonScale { get; set; } = 1f;
         /// <summary>Android's back gesture, Escape, or Start on a controller.</summary>
         public bool PausePressed => _pause.WasPressedThisFrame();
-        /// <summary>The only way to pause on an iPhone, which has no back button. A click does the same.</summary>
+        /// <summary>The only way to pause on an iPhone, which has no back button.</summary>
         public bool ClockTapped { get; private set; }
+        /// <summary>On a computer the mouse looks round all the time, so its pointer is put away while there is nothing to click.</summary>
+        public bool HoldsPointer { get; private set; }
 
         /// <summary>
         /// Off while a menu or card is open, so fingers on it do not steer. Turning it back on picks up
@@ -61,6 +66,7 @@ namespace RadishRampage
                 if (_listening == value) return;
                 _listening = value;
                 Zones.ReleaseAll();
+                if (Desk.Is) HoldPointer(value);
                 if (!value) return;
                 foreach (Touch touch in Touch.activeTouches)
                     if (touch.isInProgress && Zones.IsStickSide(touch.screenPosition)) Zones.Began(touch.touchId, touch.screenPosition, true);
@@ -90,7 +96,16 @@ namespace RadishRampage
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused) Zones.ReleaseAll();
+            if (focused) return;
+            Zones.ReleaseAll();
+            if (Desk.Is) Listening = false;
+        }
+
+        private void HoldPointer(bool hold)
+        {
+            HoldsPointer = hold;
+            Cursor.lockState = hold ? CursorLockMode.Locked : CursorLockMode.None;
+            _pointerJumps = hold;
         }
 
         private void Update()
@@ -111,13 +126,11 @@ namespace RadishRampage
 
             Look = Zones.TakeLook() / Screen.height * DragRadiansPerHeight + ReadOtherLook();
             // One notch of a wheel is 1 on some computers and 120 on others.
-            Mouse mouse = Mouse.current;
-            float wheel = math.clamp(mouse?.scroll.y.value ?? 0f, -1f, 1f);
+            float wheel = math.clamp(Mouse.current?.scroll.y.value ?? 0f, -1f, 1f);
             Zoom = Zones.TakePinch() * math.pow(ZoomPerNotch, wheel);
             ButtonHeld = Zones.TakeButton() | _jump.IsPressed();
             PawHeld = Zones.TakePaw() | _thump.IsPressed();
-            bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame && Zones.ClockArea.Contains(mouse.position.value);
-            ClockTapped = Zones.TakeClockTap() | clicked;
+            ClockTapped = Zones.TakeClockTap();
         }
 
         private void LayOut()
@@ -164,7 +177,11 @@ namespace RadishRampage
             InputDevice device = _look.activeControl?.device;
             float2 value = _look.ReadValue<Vector2>();
             if (device is Gamepad) return value * StickRadiansPerSecond * Time.unscaledDeltaTime;
-            if (device is Mouse mouse && mouse.rightButton.isPressed) return value * MouseRadiansPerPixel;
+            if (device is not Mouse mouse) return float2.zero;
+            if (!Desk.Is) return mouse.rightButton.isPressed ? value * MouseRadiansPerPixel : float2.zero;
+            if (!_pointerJumps) return value * FreeMouseRadiansPerPixel;
+            // macOS adds the pointer's jump to the middle of the window to the first move after it.
+            _pointerJumps = false;
             return float2.zero;
         }
     }

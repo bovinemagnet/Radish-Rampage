@@ -14,7 +14,7 @@ namespace RadishRampage
 
         /// <summary>How to play, for the title.</summary>
         public static string Moves(bool leftHanded) => Is
-            ? "WASD or the arrows run. Space jumps, again to twist, hold it to slide.\nF thumps, hold it to dig. Drag with the right mouse button to look round. Esc pauses"
+            ? "WASD or the arrows run. Space jumps, again to twist, hold it to slide.\nF thumps, hold it to dig. The mouse looks round, and its wheel zooms. Esc pauses"
             : $"{(leftHanded ? "Right" : "Left")} thumb runs. Tap the big button to jump, tap again to twist, hold it to slide.\nTap the paw to thump, hold it to dig";
     }
 }

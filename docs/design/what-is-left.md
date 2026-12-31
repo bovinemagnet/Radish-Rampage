@@ -103,6 +103,7 @@ This is new in version 1.1.0. On 31 December 2026 two real phones [played togeth
 The [version for the family's Mac](mac.md) is not for a release, so none of this holds one up. [Its own page](mac.md#what-is-left) has the full list.
 
 - [ ] A person at the keyboard, who also listens. So far only a pretend keyboard and mouse have played it, with the sound off
+- [ ] Looking round with a real mouse, and whether it turns at a good speed
 - [ ] Going to another window in the middle of a run, and coming back
 - [ ] A Mac and a real phone in one garden
 
