@@ -135,16 +135,16 @@ A stranger can still be a nuisance: use up the wrong tries, so that the host has
 
 ### On two real phones
 
-A Galaxy S9+ and a Galaxy S21 Ultra on one Wi-Fi network, on 31 December 2026. They ran a test version of 1.1.0 that plays by itself, keeps its own saves and writes down what it sees.
+A Galaxy S9+ and a Galaxy S21 Ultra on one Wi-Fi network, on 31 December 2026. They ran a test version of 1.1.0 that plays by itself, keeps its own saves and writes down what it sees. The code for playing together is the real one, except that a run may last as long as the test likes.
 
-- **Joining:** the friend was in after 0.2 to 0.7 seconds, every time out of 23.
+- **Joining:** the friend was in after 0.2 to 0.7 seconds, every time out of 22.
 - **Speed:** with up to 300 enemies and the camera right out, the S9+ as the host made 59.5 to 60 frames a second and the S21 Ultra 60. That was with one friend, not three.
-- **A longer game:** seven minutes of one run, without an error or a lost link. Both phones made 60 frames a second and ended 6 splats apart, which is what falls between two words.
-- **Put away:** each phone was put away once for 6 seconds in the middle of play. The other one waited, and both went on from the very moment at which they had stopped.
-- **Late words:** the S9+ was on the slower kind of Wi-Fi, 2.4 GHz, and held up more than a quarter of what was sent to it, mostly by 0.1 to 0.2 seconds. The S21 Ultra held up nothing. So the friend's game is put back now and then, by 0.2 seconds as a rule and 0.5 at most. The screen hides that: the bunnies change their speed from one picture to the next by at most 0.8 m/s in 95 of 100 cases on the friend's phone, against 1.1 on the host's.
-- **Keeping the Wi-Fi awake does not help.** Android lets a game ask for that in two ways. With either one the S9+ still held up more than a quarter, so the game does not ask.
+- **A longer game:** seven minutes of one run, without an error or a lost link. Both phones made 60 frames a second and ended 6 splats apart, which is what falls between two words. Heat and memory were not measured.
+- **Put away:** each phone was put away for 6 seconds in the middle of play, once only. The other one waited, and both went on from the very moment at which they had stopped.
+- **Late words:** the S9+ was on the slower kind of Wi-Fi, 2.4 GHz, and held up more than a quarter of what was sent to it, mostly by 0.1 to 0.2 seconds. The S21 Ultra held up nothing. So the friend's game is put back now and then, by 0.2 seconds as a rule and 0.5 at most. The bunnies do not show it: over the seven minutes they changed their speed from one picture to the next by at most about 1.1 m/s in 95 of 100 cases, on both phones alike. The crowd was only measured on the Mac.
+- **Keeping the Wi-Fi awake is not settled.** Android lets a game ask for that in two ways. With either one the S9+ still held up more than a quarter, by up to 0.3 seconds. Without, it once lost 20 of 150 calls from the Mac and took up to 1.6 seconds over others, but that was one try each. The game does not ask for now.
 
-The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words.
+The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words. That join took more than 2.5 seconds, and nobody knows why yet.
 
 ## What it changes about the promises
 
@@ -160,6 +160,8 @@ The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra o
 - [ ] Version 1.1.0 on the family's phones. The Galaxy S9+, S21 Ultra and S25 Ultra have it since 31 December 2026, the Note 8 does not.
 - [x] Two real phones on one Wi-Fi network, [playing by themselves](#on-two-real-phones).
 - [ ] The same with a person on each.
+- [ ] Why the first join between the S9+ and the S25 Ultra took more than 2.5 seconds, when 22 others with the S21 Ultra took less than one.
+- [ ] Whether it helps the S9+ to be asked to keep its Wi-Fi awake: several tries each way, in turn.
 - [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. With one friend it keeps 60 frames a second. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
