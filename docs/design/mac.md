@@ -55,6 +55,7 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 - **Closing it in the middle of a run,** at 9.403 seconds. Opened again, it offered to carry on, and did so at 9.403 seconds.
 - **Speed:** the game made 59.7 frames a second with 300 enemies, in the window that it opens with (2560x1440 dots), and 59.8 on the whole of a 6016x3384 screen. Both times 99 of 100 frames took less than 17.6 ms. This is the game's own count, not what a display showed.
 - **Two copies in one garden,** through the real pages. When the host's window was closed, the friend read "The host has gone home" within a second.
+- **With two real phones** in one garden, as the host and as a friend. [It went well](playing-together.md#on-a-mac-and-two-real-phones). The Mac's copy had no window.
 - **What it sends:** nothing was seen, in a whole run alone. macOS counts the bytes that each app sends, and the game never came up. The same count found 283 kB for a host with a friend. Unity keeps a few numbers of its own among the game's settings on the Mac.
 
 ## What is left
@@ -63,8 +64,8 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 - [ ] Listening to it. The music and the noises are in the app, but nobody has heard them from it.
 - [ ] Looking round with a real mouse. Whether it turns too fast or too slowly is a guess so far, and nobody has seen the real pointer go away and come back.
 - [ ] Going to another window in the middle of a run, and coming back. The game should pause and save, as on a phone, the pointer should come back, and the friends of a host should wait.
-- [ ] A Mac and a real phone in one garden. They have the same version, and nothing that they say to each other has changed. A pretend Android phone has played with a Mac before, but not with this build.
-- [ ] What macOS asks about the network. Two copies on one Mac may never make it ask, and it may ask again after every new build.
+- [ ] A person on this Mac and another on a phone, who tap the four words. So far they have only played by themselves.
+- [ ] What macOS asks about the network. The tests were started in a way that never makes it ask, and it may ask again after every new build.
 - [ ] A trackpad, to look round with one finger while the other hand is on the keys.
 - [ ] A real controller.
 - [ ] A Mac with an Intel chip. The app has the code for one, but nobody has run it.

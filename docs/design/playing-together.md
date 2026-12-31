@@ -146,6 +146,16 @@ A Galaxy S9+ and a Galaxy S21 Ultra on one Wi-Fi network, on 31 December 2026. T
 
 The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words. That join took more than 2.5 seconds, and nobody knows why yet.
 
+### On a Mac and two real phones
+
+On 1 January 2027 a test copy of [the Mac version](mac.md) played with the Galaxy S9+ and the S21 Ultra on the home network, three bunnies in one garden. All three played by themselves, with the same rules and messages as version 1.1.0 and with saves of their own. The Mac's copy had no window, and the key was agreed beforehand, so nobody tapped any words.
+
+- **Both ways round:** the Mac opened the garden for the two phones, and the S21 Ultra opened it for the S9+ and the Mac.
+- **Joining:** 30 of 30, each in 0.12 to 0.38 seconds. The two phones joined the Mac ten times each, and the Mac joined the S21 Ultra ten times.
+- **Speed:** with up to 300 enemies, the Mac as the host and the camera right out, both phones made 60 frames a second. In its first half minute after the game was installed, the S9+ made 57 to 58.
+- **Closing the Mac's game in the middle:** when it was a friend, the others waited for about 0.1 seconds. When it was the host, both phones were told within half a second.
+- **Late words:** the S9+ gets them as late from a Mac as from a phone. One in twenty came after a gap of more than a quarter of a second, and the longest gap was 0.9 seconds.
+
 ## What it changes about the promises
 
 - **Android's internet permission.** v1.0.0 refuses it, so [the phone itself stops the game from sending anything](milestone-5.md#nothing-leaves-the-phone). Android wants that permission even for two phones on one Wi-Fi network. The family said yes to it on 27 December 2026, so version 1.1.0 is built with `PhoneBuild.AndroidTogether`, which asks for it. Android gives it when the game is installed and asks nobody. `PhoneBuild.AndroidRun` still refuses it, and has no button for playing together.
@@ -165,7 +175,8 @@ The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra o
 - [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. With one friend it keeps 60 frames a second. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
-- [ ] [The family's Mac](mac.md) and a real phone. Two copies of the Mac version have played together on one Mac.
+- [x] [The family's Mac](mac.md) and [two real phones](#on-a-mac-and-two-real-phones), playing by themselves.
+- [ ] The same with a person at each, who taps the words.
 - [ ] **The relay on a computer at home,** with the phones in [one private network](../../relay/README.md#friends-in-another-home) with it. The family chose that on 27 December 2026. Its name goes into `relay.txt`, and nobody has tried it with real phones yet.
 - [ ] Two phones in two homes, one of them on mobile data. Real lines have delays, gaps and routers that no pretend one has.
 - [ ] Somebody who knows about such things to look at [the lock](#the-lock).
