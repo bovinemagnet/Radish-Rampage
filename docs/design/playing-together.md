@@ -165,6 +165,7 @@ The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra o
 - [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. With one friend it keeps 60 frames a second. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
+- [ ] [The family's Mac](mac.md) and a real phone. Two copies of the Mac version have played together on one Mac.
 - [ ] **The relay on a computer at home,** with the phones in [one private network](../../relay/README.md#friends-in-another-home) with it. The family chose that on 27 December 2026. Its name goes into `relay.txt`, and nobody has tried it with real phones yet.
 - [ ] Two phones in two homes, one of them on mobile data. Real lines have delays, gaps and routers that no pretend one has.
 - [ ] Somebody who knows about such things to look at [the lock](#the-lock).

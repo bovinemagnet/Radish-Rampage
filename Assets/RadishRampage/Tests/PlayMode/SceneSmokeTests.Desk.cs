@@ -43,7 +43,11 @@ namespace RadishRampage.Tests
                 if (close != null) yield return Submit(close);
             }
             Assert.IsFalse(IsShown(root.Q("hand")) || IsShown(root.Q("button-size")), "there are no buttons to move");
-            Assert.IsTrue(IsShown(root.Q("tunnel-most")));
+            string before = root.Q<Button>("tunnel-most").text;
+            yield return Submit("tunnel-most");
+            Assert.AreNotEqual(before, root.Q<Button>("tunnel-most").text, "the other settings still work");
+            yield return Submit("settings-sliders");
+            yield return Submit("dials-done");
             yield return Submit("settings-done");
 
             driver.Play(Run.FullLength);
@@ -86,18 +90,18 @@ namespace RadishRampage.Tests
         }
 
         /// <summary>
-        /// The camera shows her at the same share of the height in every window, so what stands around her has to keep to it too.
+        /// The camera shows her at the same share of the height on every screen, so what stands around her has to keep to it too.
         /// Her middle is at 0.57 and her feet are at 0.657.
         /// </summary>
         [UnityTest]
-        public IEnumerator TheTitleKeepsClearOfHerInEveryWindow()
+        public IEnumerator TheTitleKeepsClearOfHerOnEveryPhoneAndInEveryWindow([Values] bool desk)
         {
-            Desk.Is = true;
+            Desk.Is = desk;
             yield return Load("Run");
             var document = Object.FindAnyObjectByType<UIDocument>();
             VisualElement root = document.rootVisualElement;
             var wrong = new List<string>();
-            foreach (Vector2Int window in Windows)
+            foreach (Vector2Int window in Screens)
             {
                 var screen = new RenderTexture(window.x, window.y, 0);
                 document.panelSettings.targetTexture = screen;
@@ -162,6 +166,11 @@ namespace RadishRampage.Tests
             Assert.IsFalse(driver.Paused, "only the clock does");
             yield return Click(new Vector2(clock.x, Screen.height - clock.y));
             Assert.IsTrue(driver.Paused);
+
+            driver.GoToTitle();
+            yield return null;
+            yield return Click(new Vector2(clock.x, Screen.height - clock.y));
+            Assert.IsTrue(driver.OnTitle && !driver.Paused, "there is no clock on the title");
             InputSystem.RemoveDevice(mouse);
 
             IEnumerator Click(Vector2 at)

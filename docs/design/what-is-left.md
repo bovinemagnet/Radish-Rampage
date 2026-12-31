@@ -100,12 +100,11 @@ This is new in version 1.1.0. On 31 December 2026 two real phones [played togeth
 
 ## On a Mac
 
-The [version for the family's Mac](mac.md) is not for a release, so none of this holds one up.
+The [version for the family's Mac](mac.md) is not for a release, so none of this holds one up. [Its own page](mac.md#what-is-left) has the full list.
 
-- [ ] A person at the keyboard. So far only a pretend keyboard and mouse have played it
-- [ ] A trackpad in place of a mouse, and a real controller
+- [ ] A person at the keyboard, who also listens. So far only a pretend keyboard and mouse have played it, with the sound off
+- [ ] Going to another window in the middle of a run, and coming back
 - [ ] A Mac and a real phone in one garden
-- [ ] Any other Mac. It would refuse to open the game at first, because nobody at Apple has signed it
 
 ## Shops
 

@@ -46,23 +46,26 @@ In the editor the game acts as it does on a phone. A test that is about a comput
 
 ## What was tried
 
-On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished app played by itself with a pretend keyboard and mouse, and with saves of its own.
+On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished app played by itself with a pretend keyboard and mouse. It had saves of its own, and its sound was off. The Mac's screen was locked for nearly all of this, so the game was told to carry on without the focus, and nobody watched it. What is said about the look comes from pictures that the game took of itself.
 
 - **Every key in the table,** each with what it should do: running, jumping, twisting, sliding, thumping, digging, looking round, pausing and carrying on. The wheel was tried the day before, in a rougher version.
 - **Every page** in windows of nine shapes, from square to very wide, by the same tests that check the phones.
 - **Closing it in the middle of a run,** at 9.403 seconds. Opened again, it offered to carry on, and did so at 9.403 seconds.
-- **Speed:** 59.7 frames a second with 300 enemies, in the window that it opens with (2560x1440 dots). It was the same on the whole of a 6016x3384 screen. Both times 99 of 100 frames took less than 17.6 ms.
+- **Speed:** the game made 59.7 frames a second with 300 enemies, in the window that it opens with (2560x1440 dots), and 59.8 on the whole of a 6016x3384 screen. Both times 99 of 100 frames took less than 17.6 ms. This is the game's own count, not what a display showed.
 - **Two copies in one garden,** through the real pages. When the host's window was closed, the friend read "The host has gone home" within a second.
-- **What it sends:** nothing, until somebody opens or joins a garden. Its connections were looked at four times a second for a whole run, and there were none. The Mac's own log had none either. Unity keeps a few numbers of its own among the game's settings, but they stayed on the Mac.
+- **What it sends:** nothing was seen, in a whole run alone. macOS counts the bytes that each app sends, and the game never came up. The same count found 283 kB for a host with a friend. Unity keeps a few numbers of its own among the game's settings on the Mac.
 
 ## What is left
 
 - [ ] A person at the keyboard, and children above all.
+- [ ] Listening to it. The music and the noises are in the app, but nobody has heard them from it.
+- [ ] Going to another window in the middle of a run, and coming back. The game should pause and save, as on a phone, and the friends of a host should wait.
+- [ ] A Mac and a real phone in one garden. They have the same version, and nothing that they say to each other has changed. A pretend Android phone has played with a Mac before, but not with this build.
+- [ ] What macOS asks about the network. Two copies on one Mac may never make it ask, and it may ask again after every new build.
 - [ ] A trackpad. Looking round needs two fingers held down and dragged, which may be awkward.
 - [ ] A real controller.
-- [ ] A Mac and a real phone in one garden. They speak the same version, and a pretend Android phone has played with a Mac before, but not with this build.
-- [ ] Going to another window in the middle of a run, and coming back. The game should pause and save, as on a phone.
 - [ ] A Mac with an Intel chip. The app has the code for one, but nobody has run it.
+- [ ] Any other Mac at all. See [how to build it](#how-to-build-it).
 
 ## Saves
 
