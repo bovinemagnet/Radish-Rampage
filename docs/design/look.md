@@ -82,7 +82,7 @@ Radish on pink rays, picked by the family from five drafts. `AppIcon.cs` photogr
 
 ## What it costs on the phone
 
-> **The look of 26 December 2026 has not been on a phone.** Every figure from a phone below is of version 1.0.0 or older. The one phone at hand was locked when it was made, so the Mac is all there is to go by.
+> **The look of 26 December 2026 has been timed on two phones, but only while they played together.** On 31 December and 1 January the Galaxy S9+ and S21 Ultra [made about 60 frames a second with it](playing-together.md#on-two-real-phones), with up to 300 enemies and the camera right out. The longest run was seven minutes, and nobody measured the heat or what there was to draw. Every other figure from a phone below is of version 1.0.0 or older.
 
 | On the Mac, with the phone's settings | Version 1.0.0 | Now |
 | --- | --- | --- |

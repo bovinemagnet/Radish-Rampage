@@ -1,6 +1,6 @@
 # Playing together
 
-**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. On 31 December 2026 two real phones also played together on one Wi-Fi network, [by themselves](#on-two-real-phones). Two people have not done so yet, and nothing has gone over the real internet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0. It is in version 1.1.0.
+**State:** asked for on 26 December 2026, after v1.0.0. Playing on one Wi-Fi network and [over the internet](#over-the-internet) are both built and tested on a Mac. On 31 December 2026 two real phones also played together on one Wi-Fi network, [by themselves](#on-two-real-phones). On 1 January 2027 they did so through the relay as well, but all in one home. Two people have not played together yet, and nothing has gone over the real internet: see [what is left](#what-is-left). The [PRD](../prd/Radish_Rampage_PRD.md) leaves multiplayer out of version 1, so none of this is in v1.0.0. It is in version 1.1.0.
 
 ## How it plays
 
@@ -142,7 +142,7 @@ A Galaxy S9+ and a Galaxy S21 Ultra on one Wi-Fi network, on 31 December 2026. T
 - **A longer game:** seven minutes of one run, without an error or a lost link. Both phones made 60 frames a second and ended 6 splats apart, which is what falls between two words. Heat and memory were not measured.
 - **Put away:** each phone was put away for 6 seconds in the middle of play, once only. The other one waited, and both went on from the very moment at which they had stopped.
 - **Late words:** the S9+ was on the slower kind of Wi-Fi, 2.4 GHz, and held up more than a quarter of what was sent to it, mostly by 0.1 to 0.2 seconds. The S21 Ultra held up nothing. So the friend's game is put back now and then, by 0.2 seconds as a rule and 0.5 at most. The bunnies do not show it: over the seven minutes they changed their speed from one picture to the next by at most about 1.1 m/s in 95 of 100 cases, on both phones alike. The crowd was only measured on the Mac.
-- **Keeping the Wi-Fi awake is not settled.** Android lets a game ask for that in two ways. With either one the S9+ still held up more than a quarter, by up to 0.3 seconds. Without, it once lost 20 of 150 calls from the Mac and took up to 1.6 seconds over others, but that was one try each. The game does not ask for now.
+- **Keeping the Wi-Fi awake does not help.** Android lets a game ask for that in two ways. On 1 January 2027 the S9+ played twelve short games with the Mac, four with each of them and four without, in turn. Each time one word in twenty came after a gap of about a quarter of a second, whichever it was, and single gaps of about a second came with and without. So the game does not ask.
 
 The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words. That join took more than 2.5 seconds, and nobody knows why yet.
 
@@ -155,6 +155,17 @@ On 1 January 2027 a test copy of [the Mac version](mac.md) played with the Galax
 - **Speed:** with up to 300 enemies, the Mac as the host and the camera right out, both phones made 60 frames a second. In its first half minute after the game was installed, the S9+ made 57 to 58.
 - **Closing the Mac's game in the middle:** when it was a friend, the others waited for about 0.1 seconds. When it was the host, both phones were told within half a second.
 - **Late words:** the S9+ gets them as late from a Mac as from a phone. One in twenty came after a gap of more than a quarter of a second, and the longest gap was 0.9 seconds.
+
+### On real phones through the relay
+
+On 1 January 2027 the S9+ and the S21 Ultra played through [the relay](../../relay/README.md), which ran on a Mac in the same home and was started with `-local`. They played by themselves, as above, and were told at the start where the relay was. So nobody switched on *Friends far away* or tapped six words, and no real internet was in between.
+
+- **Everything went through the relay:** the Mac had two lines open for each friend and one for the garden, and none from game to game.
+- **Joining:** 29 of 29, each in 0.15 to 0.5 seconds: the S21 Ultra and the S9+ into the Mac's garden, and the Mac into the S21 Ultra's.
+- **The relay switched off for six seconds** in the middle of a game: both phones waited, called again by themselves, and played on less than a second after it was back.
+- **Put away:** the friend's phone for 9 seconds, then the host's for 18. The other one waited each time, and both went on from the moment at which they had stopped. When the host came back, one bunny jumped 3 metres on the friend's screen, once. Most likely her last few steps before the break were lost with the line, but nobody has looked further.
+- **Four players:** the S9+ as the host, with the S21 Ultra and two games on the Mac as friends, a full garden and the camera right out. With up to 300 enemies the S9+ made 59.6 to 60 frames a second, and it was the same without the relay. Each game lasted about half a minute, so this says nothing about heat.
+- **A slow moment:** in the first game after it was installed, the S9+ fell to 53 and 56 frames a second for twenty seconds. It did not do so again that day.
 
 ## What it changes about the promises
 
@@ -171,13 +182,14 @@ On 1 January 2027 a test copy of [the Mac version](mac.md) played with the Galax
 - [x] Two real phones on one Wi-Fi network, [playing by themselves](#on-two-real-phones).
 - [ ] The same with a person on each.
 - [ ] Why the first join between the S9+ and the S25 Ultra took more than 2.5 seconds, when 22 others with the S21 Ultra took less than one.
-- [ ] Whether it helps the S9+ to be asked to keep its Wi-Fi awake: several tries each way, in turn.
-- [ ] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get. With one friend it keeps 60 frames a second. On a Mac, telling one friend about a full garden takes 0.3 ms, 20 times a second.
+- [x] Whether it helps the S9+ to be asked to keep its Wi-Fi awake: [it does not](#on-two-real-phones).
+- [x] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get: [60 frames a second](#on-real-phones-through-the-relay), for half a minute at a time.
+- [ ] The same for a whole run, and with four phones.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
 - [ ] An iPhone on either side.
 - [x] [The family's Mac](mac.md) and [two real phones](#on-a-mac-and-two-real-phones), playing by themselves.
 - [ ] The same with a person at each, who taps the words.
-- [ ] **The relay on a computer at home,** with the phones in [one private network](../../relay/README.md#friends-in-another-home) with it. The family chose that on 27 December 2026. Its name goes into `relay.txt`, and nobody has tried it with real phones yet.
+- [ ] **The relay on a computer at home,** with the phones in [one private network](../../relay/README.md#friends-in-another-home) with it. The family chose that on 27 December 2026. Its name goes into `relay.txt`. Real phones [have played through a relay](#on-real-phones-through-the-relay) at home, but not through a private network, and nobody has tapped the switch and the six words on one.
 - [ ] Two phones in two homes, one of them on mobile data. Real lines have delays, gaps and routers that no pretend one has.
 - [ ] Somebody who knows about such things to look at [the lock](#the-lock).
 - [ ] When the game goes to the stores: Apple asks about scrambling like this, and both stores ask what leaves the phone.

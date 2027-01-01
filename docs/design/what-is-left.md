@@ -78,7 +78,8 @@ The [gates ledger](milestones-1-and-2.md#gates-ledger) has the full list. None o
 The mid-range phone and the iPhone wait until after v1.0.0, which is for the Galaxy S9+ and the family. That was decided on 25 December 2026. They are still needed before the game goes in a shop.
 
 - [ ] A mid-range phone at 60 fps with 300 enemies
-- [ ] [The look of 26 December 2026](look.md#what-it-costs-on-the-phone) on any phone at all. So far only the Mac has been timed with it
+- [x] [The look of 26 December 2026](look.md#what-it-costs-on-the-phone) on a phone. The Galaxy S9+ and S21 Ultra made about 60 frames a second with it, for up to seven minutes and with up to 300 enemies
+- [ ] The same look for 20 minutes, with the heat and the dips written down
 - [ ] What makes the Galaxy S9+ drop to about 56 fps for [a few minutes at a time](look.md). [There is more to draw when it does](milestone-3.md#again-with-the-chip-speeds-written-down). [It is not the cable](milestone-3.md#with-no-cable) either. Still to try, after v1.0.0: fewer shadows or dark edges. A Galaxy S25 Ultra had none in [three runs](look.md#on-a-galaxy-s25-ultra)
 - [ ] An iPhone 11, or something like it. [The Xcode project](milestone-5.md#the-iphone-build) is ready, but putting it on a phone needs an Apple account
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
@@ -88,13 +89,14 @@ The mid-range phone and the iPhone wait until after v1.0.0, which is for the Gal
 
 ## Playing together
 
-This is new in version 1.1.0. On 31 December 2026 two real phones [played together by themselves](playing-together.md#on-two-real-phones), and that went well. [Its own page](playing-together.md#what-is-left) has the full list.
+This is new in version 1.1.0. On 31 December 2026 two real phones [played together by themselves](playing-together.md#on-two-real-phones), and the day after they did so [with a Mac as well](playing-together.md#on-a-mac-and-two-real-phones). Both went well. They have also played [through the relay](playing-together.md#on-real-phones-through-the-relay), but only inside one home. [Its own page](playing-together.md#what-is-left) has the full list.
 
 - [ ] Version 1.1.0 on every phone that plays, because both sides need the same version. The Galaxy S9+, S21 Ultra and S25 Ultra have it, the Note 8 does not
 - [ ] Two real phones on one Wi-Fi network, with a person on each
 - [x] The phone that opened the garden is put away for a few seconds in the middle of a run. The friend's game waits, and then carries on without jumping back
 - [x] The speed on the Galaxy S9+ as the host with one friend: 60 frames a second
-- [ ] The same with three friends
+- [x] The same with three friends, for half a minute at a time
+- [ ] The same for a whole run, and with four phones
 - [ ] The relay on a computer at home, and then two phones in two homes
 - [ ] An iPhone on either side
 
