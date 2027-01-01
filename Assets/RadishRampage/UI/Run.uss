@@ -1,4 +1,5 @@
-/* Sizes are for a screen 720 high. The panel scales them to every phone.
+/* Sizes are for a screen 720 high. The panel scales them to every phone. A big window on a computer is 960 high, so
+   everything in it is smaller and there is more room: see the end.
    Three fonts: TitleFont for names, buttons and banners, GameFont for reading, and BoldFont for numbers and small words that must stand out.
    They have their own weight, so only outlined words are bold: half of an outline lies inside the letter, and bold gives that half back. */
 .layer {
@@ -972,6 +973,17 @@
     background-color: rgb(242, 131, 43);
 }
 
+/* Help, for whoever flops early */
+.over-tricky {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.over-tricky .hint {
+    margin: 0 18px 0 0;
+}
+
 /* Sliders, in two columns */
 /* A little wider than its two columns, or rounding makes them one on some phones */
 .dials {
@@ -1028,4 +1040,24 @@
 
 .dial-slider:focus .unity-base-slider__dragger {
     background-color: rgb(255, 224, 130);
+}
+
+/* A big window on a computer. She is as large in it as on a phone, so what stands beside her moves out. */
+.big .picker-gap {
+    width: 347px;
+}
+
+.big .picker-row {
+    margin-left: 306px;
+}
+
+/* All there is to buy, seven in a row */
+.big .shelf {
+    width: 1620px;
+    max-height: 640px;
+}
+
+.big .credits-words {
+    width: 1200px;
+    max-height: 720px;
 }

@@ -198,12 +198,47 @@ namespace RadishRampage.Tests
             Assert.Less(friend.WorstOf(100), host.WorstOf(100) + 1.5f);
         }
 
+        /// <summary>Every word from the host has the whole crowd in it, and only the new ones are new.</summary>
+        [Test]
+        public void AVegetableGrowsOnlyOnceOnAFriendsPhone()
+        {
+            using var pair = new Pair(_content, 3, 2, 3);
+            var firstSeen = new Dictionary<int, float>();
+            var places = new Dictionary<int, float2>();
+            int grew = 0;
+            while (pair.Host.Clock < 20f)
+            {
+                pair.Step();
+                if (!pair.FriendStepped || pair.Friend.Phase != RunPhase.Playing) continue;
+                Swarm swarm = pair.Friend.Swarm;
+                var here = new HashSet<int>();
+                for (int i = 0; i < swarm.Count; i++)
+                {
+                    // A name is used again once its owner has been splatted.
+                    int name = swarm.Names[i] << 8 | swarm.Kinds[i];
+                    here.Add(name);
+                    float share = swarm.Poses[i].lossyScale.y / _content.Enemies[swarm.Kinds[i]].Stats.Size;
+                    // One that has been left far behind comes up again near her.
+                    if (places.TryGetValue(name, out float2 was) && math.distance(was, swarm.Positions[i]) > 10f) firstSeen.Remove(name);
+                    places[name] = swarm.Positions[i];
+                    if (!firstSeen.ContainsKey(name))
+                    {
+                        firstSeen[name] = pair.Friend.Clock;
+                        if (share < 0.5f) grew++;
+                    }
+                    else if (pair.Friend.Clock - firstSeen[name] > Swarm.SproutSeconds + 0.1f) Assert.Greater(share, 0.6f, $"{name} at {pair.Friend.Clock:0.00}, seen since {firstSeen[name]:0.00}");
+                }
+                foreach (int gone in firstSeen.Keys.Where(name => !here.Contains(name)).ToArray()) firstSeen.Remove(gone);
+            }
+            Assert.Greater(grew, 10);
+        }
+
         [Test]
         public void AVegetableKeepsItsSizeAndNameWhenAnotherIsSplatted()
         {
             var ground = new HeightField(33, 1f, Unity.Collections.Allocator.Persistent);
             using var swarm = new Swarm(ground, SwarmTuning.Default, new[] { new EnemyStats { Health = 1f, Speed = 0f, Size = 1f } }, 8);
-            for (int i = 0; i < 5; i++) swarm.Add(0, new float2(i * 2f - 4f, 6f), 1f);
+            for (int i = 0; i < 5; i++) swarm.Add(0, new float2(i * 2f - 4f, 6f), 1f, grown: i != 1);
             swarm.Schedule(ground, new float3(0f, 0f, -10f), 0f, 1f, 1e-4f).Complete();
             int name = swarm.Names[4];
             Matrix4x4 before = swarm.Poses[4];

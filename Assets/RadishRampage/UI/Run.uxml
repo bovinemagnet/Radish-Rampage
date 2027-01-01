@@ -266,6 +266,10 @@
             <ui:Label name="over-next" class="hint clover-next" />
         </ui:VisualElement>
         <ui:VisualElement name="damage" class="damage" />
+        <ui:VisualElement name="over-tricky" class="over-tricky">
+            <ui:Label class="hint" text="Tricky start? Try more hearts and slower vegetables" />
+            <ui:Button name="over-help" class="big-button small-button" text="Yes please!" />
+        </ui:VisualElement>
         <ui:VisualElement class="button-row">
             <ui:Button name="again" class="big-button" text="Again!" />
             <ui:Button name="over-burrow" class="big-button quiet-button short-button" text="Burrow" />

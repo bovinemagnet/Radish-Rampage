@@ -44,6 +44,8 @@ namespace RadishRampage
     public sealed partial class Swarm : IDisposable
     {
         public const float SpawnDistance = 22f;
+        /// <summary>How long an enemy takes to grow out of the ground. Only for looks: it walks and can be hit from the start.</summary>
+        public const float SproutSeconds = 0.45f;
         /// <summary>How many weapons and moves of one bunny can hit independently.</summary>
         public const int Sources = 8;
         private const int BatchSize = 32;
@@ -62,6 +64,8 @@ namespace RadishRampage
         private NativeArray<float> _hurt;
         // Which way each is drawn, in radians, or not a number for one that has only just come.
         private NativeArray<float> _headings;
+        // Seconds since each began to grow out of the ground. Only for looks.
+        private NativeArray<float> _ages;
         private NativeArray<EnemyMood> _moods;
         private NativeArray<float> _moodLeft;
         private NativeArray<float2> _chargeDirections;
@@ -98,6 +102,7 @@ namespace RadishRampage
             _stun = new NativeArray<float>(capacity, keep);
             _hurt = new NativeArray<float>(capacity, keep);
             _headings = new NativeArray<float>(capacity, keep);
+            _ages = new NativeArray<float>(capacity, keep);
             _moods = new NativeArray<EnemyMood>(capacity, keep);
             _moodLeft = new NativeArray<float>(capacity, keep);
             _chargeDirections = new NativeArray<float2>(capacity, keep);
@@ -163,7 +168,8 @@ namespace RadishRampage
 
         /// <param name="velocity">How it is thrown, if it arrives in the air.</param>
         /// <param name="stun">Seconds before it finds its feet.</param>
-        public void Add(int kind, float2 position, float healthScale, float2 velocity = default, float stun = 0f)
+        /// <param name="grown">True for one that was there already, and does not come out of the ground now.</param>
+        public void Add(int kind, float2 position, float healthScale, float2 velocity = default, float stun = 0f, bool grown = false)
         {
             if (Count == Capacity) throw new InvalidOperationException("The swarm is full");
             int index = Count++;
@@ -174,6 +180,7 @@ namespace RadishRampage
             _stun[index] = stun;
             _hurt[index] = 0f;
             _headings[index] = float.NaN;
+            _ages[index] = grown || stun > 0f ? SproutSeconds : 0f;
             _moods[index] = EnemyMood.Chase;
             _moodLeft[index] = 0f;
             for (int source = 0; source < _allSources; source++) _lastSerials[index * _allSources + source] = 0;
@@ -183,6 +190,7 @@ namespace RadishRampage
         {
             _positions[index] = position;
             _velocities[index] = float2.zero;
+            _ages[index] = 0f;
         }
 
         /// <summary>Scatters a crowd of the first kind over open ground, away from Radish.</summary>
@@ -219,6 +227,7 @@ namespace RadishRampage
             _stun[index] = _stun[last];
             _hurt[index] = _hurt[last];
             _headings[index] = _headings[last];
+            _ages[index] = _ages[last];
             _moods[index] = _moods[last];
             _moodLeft[index] = _moodLeft[last];
             _chargeDirections[index] = _chargeDirections[last];
@@ -312,6 +321,7 @@ namespace RadishRampage
                 Names = _names,
                 Slips = _slips,
                 Headings = _headings,
+                Ages = _ages,
                 Poses = _poses
             }.Schedule(Count, BatchSize, hit);
 
@@ -331,6 +341,7 @@ namespace RadishRampage
             _stun.Dispose();
             _hurt.Dispose();
             _headings.Dispose();
+            _ages.Dispose();
             _moods.Dispose();
             _moodLeft.Dispose();
             _chargeDirections.Dispose();
@@ -531,6 +542,7 @@ namespace RadishRampage
             [ReadOnly] public NativeArray<ushort> Names;
             public NativeArray<float2> Slips;
             public NativeArray<float> Headings;
+            public NativeArray<float> Ages;
             [WriteOnly] public NativeArray<Matrix4x4> Poses;
 
             public void Execute(int index)
@@ -560,6 +572,7 @@ namespace RadishRampage
                 // Rollers have no moods, so this holds how far round they have turned instead.
                 if (stats.Trick == EnemyTrick.Roll) MoodLeft[index] += math.length(velocity) * Dt / (RollRadius * stats.Size);
                 Slips[index] *= math.exp(-SlipFade * Dt);
+                Ages[index] = math.min(Ages[index] + Dt, SproutSeconds);
                 Poses[index] = Pose(index, next + Slips[index], velocity, after.Position, stats);
             }
 
@@ -676,9 +689,16 @@ namespace RadishRampage
                     lean = MoodLeft[index];
                 }
 
+                float2 sprout = Sprout(Ages[index] / SproutSeconds);
                 float squash = 1f - 0.18f * (1f - hop);
                 float puff = 1f + Hurt[index] * 2.2f;
                 float size = stats.Size * (0.92f + 0.16f * math.frac(name * 0.618f)) * puff;
+                if (stats.Trick == EnemyTrick.Roll)
+                {
+                    // It is turning already, so it can only swell.
+                    size *= sprout.y;
+                    sprout = 1f;
+                }
                 float heading = math.atan2(facing.x, facing.y), before = Headings[index];
                 if (!math.isnan(before))
                 {
@@ -699,7 +719,15 @@ namespace RadishRampage
                 return float4x4.TRS(
                     place,
                     turn,
-                    new float3(1f / math.sqrt(squash), squash, 1f / math.sqrt(squash)) * size);
+                    new float3(sprout.x / math.sqrt(squash), squash * sprout.y, sprout.x / math.sqrt(squash)) * size);
+            }
+
+            /// <summary>How wide and how tall it is while it grows, as shares of its size: up like a shoot, a little too far, and then it fills out.</summary>
+            private static float2 Sprout(float t)
+            {
+                const float spring = 1.7f;
+                float left = t - 1f;
+                return new float2(math.lerp(0.4f, 1f, math.smoothstep(0f, 1f, t)), 1f + left * left * ((spring + 1f) * left + spring));
             }
         }
 

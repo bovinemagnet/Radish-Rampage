@@ -45,6 +45,10 @@ The picture is made with the phones' graphics settings. The game's look was made
 
 In the editor the game acts as it does on a phone. A test that is about a computer sets `Desk.Is`.
 
+- **A big window has smaller buttons.** From about 1800 x 1010 dots, a page is 960 high and not 720, so everything on it is three quarters of the size and there is more room. All 20 things in the Burrow are in sight at once. Smaller windows and every phone are as they were. See `FitWindow` in `RunScreens.cs`, and the end of `Run.uss`.
+- **The wheel zooms out to 18 m.** A phone stops at 12 m. A distance that was kept on a computer counts as 12 m on a phone.
+- **The mouse has a speed in Settings:** Normal, Fast or Slow.
+
 ## What was tried
 
 On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished app played by itself with a pretend keyboard and mouse. It had saves of its own, and its sound was off. The Mac's screen was locked for nearly all of this, so the game was told to carry on without the focus, and nobody watched it. What is said about the look comes from pictures that the game took of itself.
@@ -60,6 +64,7 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 
 ## What is left
 
+- [ ] The big window and the 18 m zoom in a finished app. So far only the editor has drawn them, at 2560 x 1440, and the speed with 300 vegetables at 18 m has not been measured
 - [ ] A person at the keyboard, and children above all.
 - [ ] Listening to it. The music and the noises are in the app, but nobody has heard them from it.
 - [ ] Looking round with a real mouse. Whether it turns too fast or too slowly is a guess so far, and nobody has seen the real pointer go away and come back.

@@ -10,6 +10,8 @@ namespace RadishRampage
         public const float MaxPitch = 1.05f;
         /// <summary>How far away the camera can be, in metres. Any nearer, and the crowd round Radish would shrink out of its way.</summary>
         public const float Nearest = 6f, Usual = 8f, Furthest = 12f;
+        /// <summary>The same for a computer, which has a bigger screen, and room to spare for all that it then draws.</summary>
+        public const float FurthestOnADesk = 18f;
         private const float DriftRate = 1.5f;
         private const float PauseAfterDrag = 1.2f;
 
@@ -41,8 +43,11 @@ namespace RadishRampage
             _pause = PauseAfterDrag;
         }
 
+        /// <summary>The nearest to this distance that this device allows.</summary>
+        public static float Allowed(float distance) => math.clamp(distance, Nearest, Desk.Is ? FurthestOnADesk : Furthest);
+
         /// <summary>Brings Radish this many times closer, or further away for less than 1.</summary>
-        public void Zoom(float times) => Distance = math.clamp(Distance / times, Nearest, Furthest);
+        public void Zoom(float times) => Distance = Allowed(Distance / times);
 
         /// <summary>Whether the land that is drawn covers any of Radish, seen from the camera.</summary>
         public static bool Hides(in HeightField ground, float3 feet, float3 eye)

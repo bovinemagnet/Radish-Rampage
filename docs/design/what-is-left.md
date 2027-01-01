@@ -106,6 +106,8 @@ The [version for the family's Mac](mac.md) is not for a release, so none of this
 
 - [ ] A person at the keyboard, who also listens. So far only a pretend keyboard and mouse have played it, with the sound off
 - [ ] Looking round with a real mouse, and whether it turns at a good speed
+- [ ] How vegetables look as they grow out of the ground, which takes 0.45 s. Tests check their size, but nobody has watched it
+- [ ] Whether the offer of help after an early flop is taken, and is kind. It comes after a flop before 3:00, and turns on more hearts and slower vegetables
 - [ ] Going to another window in the middle of a run, and coming back
 - [x] A Mac and [two real phones](playing-together.md#on-a-mac-and-two-real-phones) in one garden, playing by themselves
 - [ ] The same with a person at each, who taps the words

@@ -17,7 +17,7 @@ PRD scope: the other two maps, the Burrow, assists, the purchase and sound. Gate
 | Compost Canyon | A second map, with its own look, its own vegetables, the Fox and the Ferret. It comes with the full game |
 | The Midnight Greenhouse | A third map, at night, with three more vegetables, the Cat and the Ride-On Mower. It comes with the full game |
 | Hats (G13) | Six hats, each earned by doing one silly thing. They are looks only, and free |
-| Zoom | Pinch on the camera side of the screen, or turn a mouse wheel. The camera goes from 6 to 12 m away, usually 8, and the choice is remembered |
+| Zoom | Pinch on the camera side of the screen, or turn a mouse wheel. The camera goes from 6 to 12 m away, or 18 on a computer, usually 8, and the choice is remembered |
 
 **Still to do in this milestone:** a real shop.
 

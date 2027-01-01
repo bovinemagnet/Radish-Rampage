@@ -153,7 +153,7 @@ namespace RadishRampage
             for (int count = from.ReadInt32(); count > 0; count--)
             {
                 int kind = kinds[from.ReadByte()];
-                _swarm.Add(kind, ReadFloat2(from), from.ReadSingle() / _content.Enemies[kind].Stats.Health);
+                _swarm.Add(kind, ReadFloat2(from), from.ReadSingle() / _content.Enemies[kind].Stats.Health, grown: true);
             }
 
             // Runs put away before tunnels were counted stop here.

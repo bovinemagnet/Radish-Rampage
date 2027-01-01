@@ -222,7 +222,8 @@ namespace RadishRampage.EditorTools
             }
             panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>($"{UiFolder}/Theme.tss");
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            // Always 720 high, except in a window narrower than any phone. There it is 1280 wide, and higher.
+            // Always 720 high, except in a window narrower than any phone. There it is 1280 wide, and higher. RunScreens makes
+            // it bigger for a computer.
             panel.referenceResolution = new Vector2Int(1280, 720);
             panel.screenMatchMode = PanelScreenMatchMode.Expand;
             panel.sortingOrder = 10;

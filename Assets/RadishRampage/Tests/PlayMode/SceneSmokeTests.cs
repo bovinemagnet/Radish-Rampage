@@ -252,6 +252,53 @@ namespace RadishRampage.Tests
             Assert.IsTrue(driver.Content.Weapons.Select(w => w.Title).Concat(driver.Content.Charms.Select(c => c.Title)).Any(next.Contains), next);
         }
 
+        /// <summary>A slow player flops early about every other time, and hardly ever with this on. Nobody looks for it in Settings.</summary>
+        [UnityTest]
+        public IEnumerator AnEarlyFlopOffersHelpAndOneTapTurnsItOn()
+        {
+            yield return Load("Run");
+            var driver = Object.FindAnyObjectByType<RunDriver>();
+            VisualElement root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            const Assists help = Assists.ExtraHearts | Assists.SlowerEnemies;
+            driver.Play(Run.FullLength);
+            yield return Flop();
+            Assert.Less(driver.Run.Clock, 180f);
+            Assert.IsTrue(IsShown(root.Q("over-help")) && IsShown(root.Q("over-tricky")));
+            Assert.IsTrue(IsShown(root.Q("again")), "nobody has to");
+
+            yield return Submit("over-help");
+            Assert.AreEqual(RunPhase.Playing, driver.Run.Phase, "straight into another go");
+            Assert.AreEqual(help, driver.Settings.Assists);
+            Assert.AreEqual(driver.Content.Tuning.Hearts + driver.Content.Tuning.AssistHearts, driver.Run.MaxHearts);
+            Assert.AreEqual(help, Settings.Load().Assists, "and it stays on until somebody turns it off");
+
+            yield return Flop();
+            Assert.IsFalse(IsShown(root.Q("over-help")) || IsShown(root.Q("over-tricky")), "there is no more help to give");
+
+            // Going home is not a flop.
+            driver.Settings.Assists = Assists.None;
+            driver.KeepSettings();
+            driver.PlayAgain();
+            yield return null;
+            driver.Run.GoHome();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(IsShown(root.Q("again")));
+            Assert.IsFalse(IsShown(root.Q("over-help")));
+
+            IEnumerator Flop()
+            {
+                yield return null;
+                Time.timeScale = 20f;
+                while (driver.Run.Phase != RunPhase.Over)
+                {
+                    if (driver.Run.Phase == RunPhase.Choosing) driver.Run.Choose(0);
+                    yield return null;
+                }
+                Time.timeScale = 1f;
+                yield return new WaitForSeconds(2.5f);
+            }
+        }
+
         [UnityTest]
         public IEnumerator ABossInFrontOfRadishIsSeenThrough()
         {
@@ -913,6 +960,10 @@ namespace RadishRampage.Tests
                 damage.Add(row);
             }
             yield return OnEveryPhone("over", "again", wrong);
+            // An early flop has no long list of weapons, and no boss.
+            while (damage.childCount > 3) damage.RemoveAt(0);
+            foreach (string line in new[] { "over-tricky", "over-help" }) root.Q(line).style.display = DisplayStyle.Flex;
+            yield return OnEveryPhone("over", "over-help", wrong);
             // Winning takes a whole run, so this one is only laid out.
             root.Q("over").AddToClassList("hidden");
             root.Q("won").RemoveFromClassList("hidden");
@@ -1097,7 +1148,7 @@ namespace RadishRampage.Tests
             MeshRenderer[] parts = world.GetComponentsInChildren<MeshRenderer>();
             Bounds drawn = parts[0].bounds;
             foreach (MeshRenderer part in parts) drawn.Encapsulate(part.bounds);
-            Assert.Greater(math.min(drawn.extents.x, drawn.extents.z), world.Ground.HalfSize + CameraOrbit.Furthest);
+            Assert.Greater(math.min(drawn.extents.x, drawn.extents.z), world.Ground.HalfSize + CameraOrbit.FurthestOnADesk);
         }
 
         [UnityTest]

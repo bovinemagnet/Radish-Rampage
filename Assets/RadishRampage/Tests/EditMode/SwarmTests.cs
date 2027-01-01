@@ -73,6 +73,48 @@ namespace RadishRampage.Tests
             float3 Ahead() => math.normalize(((float4x4)swarm.Poses[0]).c2.xyz);
         }
 
+        /// <summary>They come within sight of her, and used to be there from one frame to the next.</summary>
+        [Test]
+        public void AVegetableGrowsOutOfTheGround()
+        {
+            using HeightField ground = TestGround.Plane(float2.zero);
+            using Swarm swarm = OneAt(ground, new float2(20f, 0f), new EnemyStats { Speed = 0f, Health = 100f, Size = 1f });
+            Step(swarm, ground);
+            float before = Tall();
+            Assert.Less(before, 0.35f, "only its tip");
+            float most = before;
+            for (float t = 0f; t < 1f; t += Dt)
+            {
+                Step(swarm, ground);
+                Assert.Less(math.abs(Tall() - before), 0.4f, $"not all at once, after {t:0.00} s");
+                before = Tall();
+                most = math.max(most, before);
+            }
+            float grown = before;
+            Assert.That(grown, Is.InRange(0.7f, 1.1f));
+            Assert.Greater(most, grown * 1.02f, "up with a spring");
+
+            swarm.MoveTo(0, new float2(-20f, 0f));
+            Step(swarm, ground);
+            Assert.Less(Tall(), 0.35f, "and again where it is brought back to her");
+
+            float Tall() => swarm.Poses[0].lossyScale.y;
+        }
+
+        [Test]
+        public void OneThatIsThrownOrWasThereAlreadyDoesNotGrowAgain()
+        {
+            using HeightField ground = TestGround.Plane(float2.zero);
+            var kind = new EnemyStats { Speed = 0f, Health = 100f, Size = 1f };
+            using var swarm = new Swarm(ground, SwarmTuning.Default, new[] { kind }, 8);
+            swarm.Aim(float2.zero);
+            swarm.Add(0, new float2(20f, 0f), 1f, new float2(3f, 0f), 0.4f);
+            swarm.Add(0, new float2(10f, 0f), 1f, grown: true);
+            Step(swarm, ground);
+            Assert.Greater(swarm.Poses[0].lossyScale.y, 0.7f, "half a spud");
+            Assert.Greater(swarm.Poses[1].lossyScale.y, 0.7f, "from a run that was put away");
+        }
+
         [Test]
         public void TwoOverlappingWeaponsEachHitOncePerPass()
         {

@@ -25,6 +25,8 @@ namespace RadishRampage
         public int MusicPercent = 100;
         /// <summary>How far away the player likes the camera, in metres.</summary>
         public float CameraDistance = CameraOrbit.Usual;
+        /// <summary>How fast a computer's mouse looks round. 100 is the usual speed.</summary>
+        public int MousePercent = 100;
         /// <summary>Whether a grown-up lets friends in over the internet.</summary>
         public bool FarFriends;
         /// <summary>Null until the player changes something, so that a change to the game's data still reaches them.</summary>
@@ -50,9 +52,10 @@ namespace RadishRampage
             if (data.Length > 8 && data[8] > 0)
                 settings.Tunnels = new TunnelRules { After = (TunnelEnd)data[6], MostInARun = data[7] == NoLimit ? TunnelRules.NoLimit : data[7], LengthPercent = data[8] };
             if (data.Length > 9) settings.Map = data[9];
-            if (data.Length > 10) settings.CameraDistance = data[10] / 10f;
+            if (data.Length > 10) settings.CameraDistance = CameraOrbit.Allowed(data[10] / 10f);
             if (data.Length > 11) settings.MusicPercent = data[11];
             if (data.Length > 12) settings.FarFriends = data[12] != 0;
+            if (data.Length > 13) settings.MousePercent = data[13];
             return settings;
         }
 
@@ -60,7 +63,7 @@ namespace RadishRampage
         {
             var data = new List<byte> { Version, (byte)Assists, (byte)Bunny, (byte)(LeftHanded ? 1 : 0), (byte)ButtonPercent, (byte)VolumePercent };
             TunnelRules rules = Tunnels ?? default;
-            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map, (byte)math.round(CameraDistance * 10f), (byte)MusicPercent, (byte)(FarFriends ? 1 : 0) });
+            data.AddRange(new[] { (byte)rules.After, rules.MostInARun < 0 ? NoLimit : (byte)rules.MostInARun, (byte)rules.LengthPercent, (byte)Map, (byte)math.round(CameraDistance * 10f), (byte)MusicPercent, (byte)(FarFriends ? 1 : 0), (byte)MousePercent });
             SavedRun.TryWrite(FilePath, data.ToArray());
         }
     }

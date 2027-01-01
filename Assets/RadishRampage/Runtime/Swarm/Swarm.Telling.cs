@@ -14,6 +14,8 @@ namespace RadishRampage
         private const float LongestHurt = 0.2f;
         // Nearer than this, a vegetable is on its way to where it should be. Further off, it is another one or was thrown.
         private const float Nudged = 1.5f;
+        // Nobody is knocked this far between two messages, so beyond it a vegetable has come up somewhere new.
+        private const float Elsewhere = 10f;
 
         // Only on a friend's phone: how each vegetable was shown before the latest message, by name.
         private Shown[] _shown;
@@ -25,6 +27,7 @@ namespace RadishRampage
             public float2 Place;
             public float Turned;
             public float Heading;
+            public float Age;
         }
 
         internal void Tell(BinaryWriter to, float halfSize)
@@ -52,7 +55,7 @@ namespace RadishRampage
         {
             _shown ??= new Shown[Capacity];
             Array.Clear(_shown, 0, Capacity);
-            for (int i = 0; i < Count; i++) _shown[_names[i]] = new Shown { IsThere = true, Kind = _kinds[i], Place = _positions[i] + _slips[i], Turned = _moodLeft[i], Heading = _headings[i] };
+            for (int i = 0; i < Count; i++) _shown[_names[i]] = new Shown { IsThere = true, Kind = _kinds[i], Place = _positions[i] + _slips[i], Turned = _moodLeft[i], Heading = _headings[i], Age = _ages[i] };
 
             int count = from.ReadUInt16();
             // Arrays like these are not checked in a real game, so this is.
@@ -75,6 +78,8 @@ namespace RadishRampage
                 _moods[i] = (EnemyMood)(about >> MoodShift);
                 _stun[i] = from.ReadShare(LongestTold);
                 _hurt[i] = from.ReadShare(LongestHurt);
+                bool known = shown.IsThere && shown.Kind == kind && math.distance(shown.Place, place) < Elsewhere;
+                _ages[i] = known ? shown.Age : _stun[i] > 0f ? SproutSeconds : 0f;
                 float moodLeft = from.ReadShare(LongestTold);
                 // For a roller this is how far round it has turned, which nobody else needs to agree with.
                 _moodLeft[i] = same && _stats[kind].Trick == EnemyTrick.Roll ? shown.Turned : moodLeft;

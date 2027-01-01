@@ -112,6 +112,11 @@ namespace RadishRampage.Tests
                 Assert.AreEqual(11.3f, Settings.Load().CameraDistance, 1e-3f);
                 new Settings { MusicPercent = 35 }.Save();
                 Assert.AreEqual((100, 35), (Settings.Load().VolumePercent, Settings.Load().MusicPercent));
+                Desk.Is = true;
+                new Settings { CameraDistance = CameraOrbit.FurthestOnADesk, MousePercent = 160 }.Save();
+                Assert.AreEqual((CameraOrbit.FurthestOnADesk, 160), (Settings.Load().CameraDistance, Settings.Load().MousePercent));
+                Desk.Is = false;
+                Assert.AreEqual(CameraOrbit.Furthest, Settings.Load().CameraDistance, "as far as a phone goes");
                 Assert.IsFalse(Settings.Load().FarFriends, "a grown-up has to switch it on");
                 new Settings { FarFriends = true }.Save();
                 Assert.IsTrue(Settings.Load().FarFriends);
@@ -123,10 +128,11 @@ namespace RadishRampage.Tests
                 // And from before there were any other settings.
                 SaveFile.Write(Path.Combine(SavedRun.Folder, "settings.save"), new byte[] { 1, 0, 1 });
                 Assert.AreEqual((1, 100, 100), (Settings.Load().Bunny, Settings.Load().ButtonPercent, Settings.Load().VolumePercent));
-                Assert.AreEqual((CameraOrbit.Usual, 100, false), (Settings.Load().CameraDistance, Settings.Load().MusicPercent, Settings.Load().FarFriends));
+                Assert.AreEqual((CameraOrbit.Usual, 100, false, 100), (Settings.Load().CameraDistance, Settings.Load().MusicPercent, Settings.Load().FarFriends, Settings.Load().MousePercent));
             }
             finally
             {
+                Desk.Is = false;
                 Directory.Delete(SavedRun.Folder, true);
                 SavedRun.Folder = null;
             }

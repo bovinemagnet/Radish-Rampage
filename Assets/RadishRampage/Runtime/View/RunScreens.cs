@@ -21,6 +21,12 @@ namespace RadishRampage
         // Digits are smaller than a fingertip, so a tap this near counts too.
         private const float ClockRoom = 44f;
         private const float BannerSeconds = 2.6f;
+        // Whoever flops sooner than this is asked whether they would like some help.
+        private const float EarlySeconds = 180f;
+        private const Assists Help = Assists.ExtraHearts | Assists.SlowerEnemies;
+        private static readonly Vector2Int Page = new Vector2Int(1280, 720), BigPage = new Vector2Int(1707, 960);
+        // So many times a page, a window has dots enough for the big one.
+        private const float BigFrom = 1.4f;
 
         private bool _toldToDig;
 
@@ -29,6 +35,7 @@ namespace RadishRampage
         [SerializeField] private Texture2D _heart;
         [SerializeField] private Texture2D _arrow;
 
+        private PanelSettings _panel;
         private VisualElement _root;
         private VisualElement _hud, _hudRow, _cards, _title, _paused, _won, _over, _settings, _burrow, _best, _family, _sliders, _credits, _grownUps;
         private VisualElement[] _keptClear;
@@ -55,6 +62,7 @@ namespace RadishRampage
 
         private void OnEnable()
         {
+            _panel = GetComponent<UIDocument>().panelSettings;
             _root = GetComponent<UIDocument>().rootVisualElement;
             _root.pickingMode = PickingMode.Ignore;
             _hud = _root.Q("hud");
@@ -105,6 +113,12 @@ namespace RadishRampage
             OnClick("stay", () => _driver.Run.StayForStampede());
             OnClick("go-home", () => _driver.Run.GoHome());
             OnClick("again", _driver.PlayAgain);
+            OnClick("over-help", () =>
+            {
+                _driver.Settings.Assists |= Help;
+                _driver.KeepSettings();
+                _driver.PlayAgain();
+            });
             OnClick("home", _driver.GoToTitle);
             _settingsScreen = new SettingsScreen(_settings, _driver);
             OnClick("title-settings", () => _opened = _settings);
@@ -152,10 +166,21 @@ namespace RadishRampage
         public static (float left, float right) Margins(Rect safe, float screenWidth, float panelWidth) =>
             (math.max(Margin, safe.xMin * panelWidth / screenWidth), math.max(Margin, (screenWidth - safe.xMax) * panelWidth / screenWidth));
 
+        /// <summary>What is big enough for a thumb on a phone is far too big on a large screen, where there is a mouse.</summary>
+        private void FitWindow()
+        {
+            RenderTexture picture = _panel.targetTexture;
+            float2 window = picture != null ? new float2(picture.width, picture.height) : new float2(Screen.width, Screen.height);
+            bool big = Desk.Is && math.cmin(window / new float2(Page.x, Page.y)) >= BigFrom;
+            _panel.referenceResolution = big ? BigPage : Page;
+            _root.EnableInClassList("big", big);
+        }
+
         private void OnClick(string button, Action action) => _root.Q<Button>(button).clicked += action;
 
         private void LateUpdate()
         {
+            FitWindow();
             Run run = _driver.Run;
             _overSince = !_driver.OnTitle && run.Phase == RunPhase.Over ? (_overSince < 0f ? Time.unscaledTime : _overSince) : -1f;
             _wonSince = !_driver.OnTitle && run.Phase == RunPhase.Won ? (_wonSince < 0f ? Time.unscaledTime : _wonSince) : -1f;
@@ -469,6 +494,9 @@ namespace RadishRampage
             var newHat = _root.Q<Label>("over-hat");
             newHat.style.display = _driver.NewHats.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             newHat.text = $"New hat! {string.Join(", ", _driver.NewHats.Select(hat => hat.Title))}. Put it on in the Burrow";
+
+            bool tricky = !shared && !home && run.Clock < EarlySeconds && (_driver.Settings.Assists & Help) != Help;
+            _root.Q("over-tricky").style.display = tricky ? DisplayStyle.Flex : DisplayStyle.None;
 
             _root.Q<Label>("over-clover").text = $"+{run.Clover}";
             _root.Q<Label>("over-next").text = NextOnTheShelf();

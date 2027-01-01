@@ -39,8 +39,14 @@ namespace RadishRampage
                 (rules, value) => { rules.LengthPercent = value; return rules; },
                 (50, "Short"), (100, "Normal"), (150, "Long"));
 
-            // A computer has no buttons on the screen.
-            if (Desk.Is) return;
+            // A computer has no buttons on the screen, and a phone has no mouse.
+            if (Desk.Is)
+            {
+                AddHeading(right, "Mouse");
+                Add(right, "mouse-speed", "Looking round", 100, () => settings.MousePercent, value => settings.MousePercent = value,
+                    (100, "Normal"), (160, "Fast"), (60, "Slow"));
+                return;
+            }
             AddHeading(right, "Buttons");
             Add(right, "hand", "On the", 0, () => settings.LeftHanded ? 1 : 0, value => settings.LeftHanded = value == 1,
                 (0, "Right"), (1, "Left"));

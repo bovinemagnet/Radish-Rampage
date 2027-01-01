@@ -290,6 +290,7 @@ namespace RadishRampage
             _run.Ability = _content.Bunnies[Bunny].Ability;
             _input.LeftHanded = _settings.LeftHanded;
             _input.ButtonScale = _settings.ButtonPercent / 100f;
+            _input.MouseScale = _settings.MousePercent / 100f;
             AudioListener.volume = _settings.VolumePercent / 100f;
         }
 

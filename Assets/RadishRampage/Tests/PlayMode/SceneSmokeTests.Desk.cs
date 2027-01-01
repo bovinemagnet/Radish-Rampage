@@ -19,7 +19,8 @@ namespace RadishRampage.Tests
         private static readonly Vector2Int[] Windows =
         {
             new Vector2Int(1440, 810), new Vector2Int(2880, 1864), new Vector2Int(3024, 1964), new Vector2Int(1440, 900), new Vector2Int(1024, 768),
-            new Vector2Int(900, 900), new Vector2Int(640, 360), new Vector2Int(3440, 1440), new Vector2Int(6016, 3384)
+            new Vector2Int(900, 900), new Vector2Int(640, 360), new Vector2Int(3440, 1440), new Vector2Int(6016, 3384),
+            new Vector2Int(2560, 1440), new Vector2Int(1920, 1080), new Vector2Int(1919, 1079), new Vector2Int(2048, 1536)
         };
 
         private static Vector2Int[] Screens => Desk.Is ? Windows : Phones;
@@ -46,6 +47,8 @@ namespace RadishRampage.Tests
             string before = root.Q<Button>("tunnel-most").text;
             yield return Submit("tunnel-most");
             Assert.AreNotEqual(before, root.Q<Button>("tunnel-most").text, "the other settings still work");
+            yield return Submit("mouse-speed");
+            Assert.AreEqual(160, Settings.Load().MousePercent);
             yield return Submit("settings-sliders");
             yield return Submit("dials-done");
             yield return Submit("settings-done");
@@ -112,6 +115,37 @@ namespace RadishRampage.Tests
                 Object.Destroy(screen);
             }
             Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        /// <summary>What is made for thumbs on a small screen is far too big on a large one.</summary>
+        [UnityTest]
+        public IEnumerator ABigWindowHasSmallerButtonsAndTheWholeBurrowAtOnce([Values] bool desk)
+        {
+            Desk.Is = desk;
+            yield return Load("Run");
+            var document = Object.FindAnyObjectByType<UIDocument>();
+            VisualElement root = document.rootVisualElement;
+            Object.FindAnyObjectByType<RunDriver>().Burrow.HasFullGame = true;
+            yield return Submit("title-burrow");
+            float small = 0f, big = 0f;
+            foreach (Vector2Int window in new[] { new Vector2Int(1280, 720), new Vector2Int(2560, 1440) })
+            {
+                var screen = new RenderTexture(window.x, window.y, 0);
+                document.panelSettings.targetTexture = screen;
+                for (int frame = 0; frame < 4; frame++) yield return null;
+                (small, big) = (big, root.Q("burrow-done").worldBound.height / root.layout.height);
+                if (window.y > 1000)
+                {
+                    var shelf = root.Q<ScrollView>("shelf");
+                    int inSight = shelf.Children().Count(tile => tile.worldBound.yMax <= shelf.contentViewport.worldBound.yMax + 1f);
+                    Assert.Greater(shelf.childCount, 15);
+                    Assert.AreEqual(desk, inSight == shelf.childCount, $"{inSight} of {shelf.childCount} are in sight");
+                }
+                document.panelSettings.targetTexture = null;
+                Object.Destroy(screen);
+            }
+            if (desk) Assert.AreEqual(0.75f, big / small, 0.01f);
+            else Assert.AreEqual(small, big, 1e-3f, "a phone is as small as it was, however many dots it has");
         }
 
         [UnityTest]
@@ -194,6 +228,16 @@ namespace RadishRampage.Tests
             else Assert.AreEqual(yaw, view.Orbit.Yaw, "a phone's mouse has to drag");
             yield return Slide(new Vector2(0f, 10f), 5);
             if (desk) Assert.Less(view.Orbit.Pitch, pitch, "up");
+            if (desk)
+            {
+                float usual = math.abs(Mathf.DeltaAngle(0f, math.degrees(view.Orbit.Yaw - yaw)));
+                var driver = Object.FindAnyObjectByType<RunDriver>();
+                driver.Settings.MousePercent = 160;
+                driver.KeepSettings();
+                yaw = view.Orbit.Yaw;
+                yield return Slide(new Vector2(15f, 0f), 20);
+                Assert.AreEqual(1.6f, math.degrees(view.Orbit.Yaw - yaw) / usual, 0.05f, "faster for whoever likes it");
+            }
 
             yaw = view.Orbit.Yaw;
             yield return Slide(new Vector2(-15f, 0f), 20, true);

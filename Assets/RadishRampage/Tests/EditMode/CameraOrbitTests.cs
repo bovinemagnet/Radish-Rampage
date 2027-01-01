@@ -67,7 +67,7 @@ namespace RadishRampage.Tests
 
         /// <summary>The bot plays a Quick Hop, in the garden and with the seed where the camera used to jump the most.</summary>
         [Test]
-        public void TheCameraNeverJumpsOrTurnsOverInARealRun([Values(0, 1, 2)] int kind, [Values(CameraOrbit.Nearest, CameraOrbit.Usual, CameraOrbit.Furthest)] float distance)
+        public void TheCameraNeverJumpsOrTurnsOverInARealRun([Values(0, 1, 2)] int kind, [Values(CameraOrbit.Nearest, CameraOrbit.Usual, CameraOrbit.Furthest, CameraOrbit.FurthestOnADesk)] float distance)
         {
             const float dt = 1f / 60f;
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
@@ -196,6 +196,26 @@ namespace RadishRampage.Tests
             Assert.AreEqual(CameraOrbit.Nearest, orbit.Distance);
             orbit.Zoom(0.001f);
             Assert.AreEqual(CameraOrbit.Furthest, orbit.Distance);
+        }
+
+        [Test]
+        public void AComputerSeesMoreOfTheGardenThanAPhone()
+        {
+            try
+            {
+                CameraOrbit orbit = CameraOrbit.Default;
+                Desk.Is = true;
+                orbit.Zoom(0.01f);
+                Assert.AreEqual(CameraOrbit.FurthestOnADesk, orbit.Distance);
+                Assert.Greater(orbit.Distance, CameraOrbit.Furthest);
+                Desk.Is = false;
+                orbit.Zoom(1f);
+                Assert.AreEqual(CameraOrbit.Furthest, orbit.Distance, "a phone has less room for what it would see");
+            }
+            finally
+            {
+                Desk.Is = false;
+            }
         }
 
         [Test]

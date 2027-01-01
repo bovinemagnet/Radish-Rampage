@@ -47,6 +47,8 @@ namespace RadishRampage
         public bool LeftHanded { get; set; }
         /// <summary>1 is the usual size.</summary>
         public float ButtonScale { get; set; } = 1f;
+        /// <summary>1 is the usual speed of a computer's mouse.</summary>
+        public float MouseScale { get; set; } = 1f;
         /// <summary>Android's back gesture, Escape, or Start on a controller.</summary>
         public bool PausePressed => _pause.WasPressedThisFrame();
         /// <summary>The only way to pause on an iPhone, which has no back button.</summary>
@@ -179,7 +181,7 @@ namespace RadishRampage
             if (device is Gamepad) return value * StickRadiansPerSecond * Time.unscaledDeltaTime;
             if (device is not Mouse mouse) return float2.zero;
             if (!Desk.Is) return mouse.rightButton.isPressed ? value * MouseRadiansPerPixel : float2.zero;
-            if (!_pointerJumps) return value * FreeMouseRadiansPerPixel;
+            if (!_pointerJumps) return value * FreeMouseRadiansPerPixel * MouseScale;
             // macOS adds the pointer's jump to the middle of the window to the first move after it.
             _pointerJumps = false;
             return float2.zero;
