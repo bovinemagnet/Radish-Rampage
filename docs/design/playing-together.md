@@ -142,9 +142,9 @@ A Galaxy S9+ and a Galaxy S21 Ultra on one Wi-Fi network, on 31 December 2026. T
 - **A longer game:** seven minutes of one run, without an error or a lost link. Both phones made 60 frames a second and ended 6 splats apart, which is what falls between two words. Heat and memory were not measured.
 - **Put away:** each phone was put away for 6 seconds in the middle of play, once only. The other one waited, and both went on from the very moment at which they had stopped.
 - **Late words:** the S9+ was on the slower kind of Wi-Fi, 2.4 GHz, and held up more than a quarter of what was sent to it, mostly by 0.1 to 0.2 seconds. The S21 Ultra held up nothing. So the friend's game is put back now and then, by 0.2 seconds as a rule and 0.5 at most. The bunnies do not show it: over the seven minutes they changed their speed from one picture to the next by at most about 1.1 m/s in 95 of 100 cases, on both phones alike. The crowd was only measured on the Mac.
-- **Keeping the Wi-Fi awake does not help.** Android lets a game ask for that in two ways. On 1 January 2027 the S9+ played twelve short games with the Mac, four with each of them and four without, in turn. Each time one word in twenty came after a gap of about a quarter of a second, whichever it was, and single gaps of about a second came with and without. So the game does not ask.
+- **Keeping the Wi-Fi awake made no difference.** Android lets a game ask for that in two ways. On 1 January 2027 the S9+ played twelve short games with the Mac, four with each of them and four without, in turn, and ten seconds of each were measured. Each time one word in twenty came after a gap of about a quarter of a second, whichever it was, and single gaps of about a second came with and without. So the game does not ask.
 
-The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words. That join took more than 2.5 seconds, and nobody knows why yet.
+The real 1.1.0 has played one short run between the S9+ and a Galaxy S25 Ultra on the same day, joined by tapping the four words. That join took more than 2.5 seconds. [The first call probably got no answer](#what-is-left).
 
 ### On a Mac and two real phones
 
@@ -181,8 +181,8 @@ On 1 January 2027 the S9+ and the S21 Ultra played through [the relay](../../rel
 - [ ] Version 1.1.0 on the family's phones. The Galaxy S9+, S21 Ultra and S25 Ultra have it since 31 December 2026, the Note 8 does not.
 - [x] Two real phones on one Wi-Fi network, [playing by themselves](#on-two-real-phones).
 - [ ] The same with a person on each.
-- [ ] Why the first join between the S9+ and the S25 Ultra took more than 2.5 seconds, when 22 others with the S21 Ultra took less than one.
-- [x] Whether it helps the S9+ to be asked to keep its Wi-Fi awake: [it does not](#on-two-real-phones).
+- [ ] Calling again sooner. When a call gets no answer at all, `PatientCall` waits 2 seconds for it, and another 0.4 before the next. That is probably why the first join between the S9+ and the S25 Ultra took more than 2.5 seconds, when 22 others took less than one. On 1 January 2027 the Mac needed 2.5 seconds as well, when it called half a second before the garden was open: it is on two networks, one said no at once, and the game waited for the other, where nobody was. A new call beside the old one would help with both.
+- [x] Whether it helps the S9+ to be asked to keep its Wi-Fi awake: [it made no difference](#on-two-real-phones).
 - [x] The speed on the Galaxy S9+ as the host with three friends, which is the most work a phone can get: [60 frames a second](#on-real-phones-through-the-relay), for half a minute at a time.
 - [ ] The same for a whole run, and with four phones.
 - [ ] Do children find the words, the waiting and the helping up by themselves?
