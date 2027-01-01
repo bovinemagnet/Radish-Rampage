@@ -169,13 +169,13 @@ On 1 January 2027 the S9+ and the S21 Ultra played through [the relay](../../rel
 
 ### Calling again sooner
 
-A call to an address that did not answer used to hold everything up: the game waited 2 seconds for it and another 0.4 before it called again. That showed on 1 January 2027, when the Mac called the S9+ 0.7 seconds before its garden was open. The Mac is on two networks at home, so it calls an address on each. The S9+ said no at once, the other address said nothing, and the Mac was in 2.1 seconds after the garden had opened, both times.
+A call to an address that did not answer used to hold everything up: the game waited 2 seconds for it and another 0.4 before it called again. That showed on 1 January 2027, when the Mac called the S9+ 0.7 seconds before its garden was open. The Mac is on two networks at home, so it calls an address on each. The S9+ said no at once, the other address said nothing, and the Mac was in 2.1 seconds after the garden had opened, and so was a second game on it.
 
 Since that evening `PatientCall` calls an address that said no again after 0.4 seconds, whatever the others do. An address that says nothing gets one more call beside the first, in case the first was lost on the way. It never gets a third, because a phone that wakes up gets them all at once.
 
 - **The Mac and the S9+ again:** six times the Mac called 0.1 to 1.5 seconds too early. It was in 0.2 to 0.9 seconds after the garden had opened.
-- **Joining in general:** 67 of 67, in every direction between the Mac and each phone, at home and through the relay, each in 0.1 to 1.2 seconds. Everything over half a second was with the S9+, whose Wi-Fi was slow that evening.
-- **The second call to an address that says nothing** is only known to be made. No real phone has needed it while somebody was measuring, so nobody knows whether it would have helped the S25 Ultra.
+- **Joining in general:** 67 of 67, in every direction between the Mac and each phone, at home and through the relay, each in 0.1 to 1.2 seconds. Nine took more than half a second, all with the S9+. Most of them waited where no new call is made, and the S21 Ultra joined at the same moments in less than a quarter of a second, so it is the S9+ or its Wi-Fi and not this change.
+- **The second call to an address that says nothing** is only known to be made, from a test on the Mac. A phone at home usually calls one address, and every host answered these phones in time, so none of this has been needed on a real phone yet. Nobody knows whether it would have helped the S25 Ultra.
 - **Callers who hang up at once,** as the spare call does, keep nobody out and do not count as wrong guesses.
 
 The messages are the same, so a phone with the 1.1.0 of 31 December 2026 can still play with the newer one. It only calls as slowly as before.

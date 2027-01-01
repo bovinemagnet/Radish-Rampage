@@ -82,6 +82,7 @@ namespace RadishRampage.Tests
         [Test]
         public void ASilentHostIsCalledOnceMoreBesideTheFirstCall()
         {
+            if (UnityEngine.Application.platform != UnityEngine.RuntimePlatform.OSXEditor) Assert.Ignore("Only a Mac keeps silent about that address");
             const int port = 47399;
             using var call = LocalNetwork.Call(new[] { IPAddress.Parse("127.0.0.2") }, 0.5f, port);
             Thread.Sleep(200);
