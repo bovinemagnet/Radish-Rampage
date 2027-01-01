@@ -64,6 +64,61 @@ namespace RadishRampage.Tests
             link.Dispose();
         }
 
+        /// <summary>Somebody at home on two networks calls an address on each, and nobody lives at one of them.</summary>
+        [Test]
+        public void AHostWhoOpensALittleLaterIsNotKeptWaiting()
+        {
+            int port;
+            using (var early = new LocalDoor(0)) port = early.Port;
+            using var call = LocalNetwork.Call(new[] { IPAddress.Parse("127.0.0.2"), IPAddress.Loopback }, 5f, port);
+            Thread.Sleep(300);
+            using var door = new LocalDoor(port);
+            ILink link = null;
+            Assert.IsTrue(Soon(() => call.TryTake(out link), 1f));
+            link.Dispose();
+        }
+
+        /// <summary>The first packet is easily lost on Wi-Fi, and then a phone takes a whole second to send it again.</summary>
+        [Test]
+        public void ASilentHostIsCalledOnceMoreBesideTheFirstCall()
+        {
+            const int port = 47399;
+            using var call = LocalNetwork.Call(new[] { IPAddress.Parse("127.0.0.2") }, 0.5f, port);
+            Thread.Sleep(200);
+            Assert.AreEqual(1, Calls());
+            Thread.Sleep(1100);
+            Assert.AreEqual(2, Calls(), "and no more than that, or a host who wakes up has a crowd at the door");
+            Assert.IsTrue(Soon(() => call.HasFailed));
+            Assert.AreEqual(0, Calls());
+
+            int Calls()
+            {
+                using var netstat = Process.Start(new ProcessStartInfo("/usr/sbin/netstat", "-anp tcp") { RedirectStandardOutput = true, UseShellExecute = false });
+                return netstat.StandardOutput.ReadToEnd().Split('\n').Count(line => line.Contains($"127.0.0.2.{port} ") && line.Contains("SYN_SENT"));
+            }
+        }
+
+        /// <summary>A phone may call more than once before anybody answers, and keeps only one of the lines.</summary>
+        [Test]
+        public void CallersWhoHangUpAtOnceKeepNobodyOut()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<RunContent>(ContentBuilder.ContentPath);
+            var door = new LocalDoor(0);
+            using var host = new HostParty(content, "1", new Friend { Hat = Friend.NoHat }, door, 1);
+            for (int i = 0; i < 6; i++)
+            {
+                using var caller = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                caller.Connect(IPAddress.Loopback, door.Port);
+            }
+            using var call = LocalNetwork.Call(Here, 5f, door.Port);
+            ILink link = null;
+            Assert.IsTrue(Soon(() => call.TryTake(out link)));
+            using var guest = new GuestParty(content, "1", new Friend { Bunny = 1, Hat = Friend.NoHat }, link, 1, () => LocalNetwork.Call(Here, 5f, door.Port));
+            Assert.IsTrue(RealPlay.Listen(host, guest, () => guest.IsIn, 1f));
+            Assert.IsFalse(host.IsLocked);
+            Assert.AreEqual(2, host.Friends.Count);
+        }
+
         [Test]
         public void MessagesArriveWholeAndInOrder()
         {
