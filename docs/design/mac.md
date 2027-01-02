@@ -62,14 +62,18 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 - **With two real phones** in one garden, as the host and as a friend. [It went well](playing-together.md#on-a-mac-and-two-real-phones). The Mac's copy had no window.
 - **What it sends:** nothing was seen, in a whole run alone. macOS counts the bytes that each app sends, and the game never came up. The same count found 283 kB for a host with a friend. Unity keeps a few numbers of its own among the game's settings on the Mac.
 
-On 2 January 2027 the big window, the longer zoom and the mouse's speed were added, and tried in two ways:
+On 2 January 2027 the big window, the longer zoom, the mouse's speed and the offer of help were added. A test version of the finished app tried them by itself, this time in a window on an unlocked screen:
 
-- **In a test version of the finished app, without a window.** The wheel stopped at 18.0 m, and that was kept. With the mouse on Fast, 300 dots turned the view 47 degrees.
-- **In pictures from the editor,** at 2560 x 1440, 2048 x 1536 and 3440 x 1440. All three gardens were clear to see from 18 m, looking from as low and as high as the camera goes.
+- **The big window.** At 1440 x 810 dots the page was the old one, and at 1920 x 1080 and 2560 x 1440 the big one. The smallest letters are 28 dots high at 2560 x 1440. That is a little more than ordinary words on this Mac's sharp screen.
+- **The zoom.** The wheel stopped at 18.0 m, and that was kept. In pictures from the editor, all three gardens were clear to see from there, looking from as low and as high as the camera goes.
+- **The mouse's speed.** On Fast, 300 dots turned the view 47 degrees.
+- **The offer of help.** After a flop at 0:31 it was there, and the page started on "Again!". "Yes please!" began a new run with ten hearts and slower vegetables.
+- **Speed with up to 300 enemies:** from 59.2 to 59.8 frames a second, in the window and on the whole 6016 x 3384 screen, from 8, 12 and 18 m. Each time 99 of 100 frames took less than 17.7 ms. On the whole screen the graphics chip needed about 10 ms for a frame, of the 16.7 that there are.
+
+An earlier try on the whole screen gave 33 frames a second. The test was saving pictures of 20 million dots while it was timing, and without them that was gone.
 
 ## What is left
 
-- [ ] The big window and the 18 m zoom in a finished app that somebody can see, and its speed with 300 vegetables at 18 m. The figures above are from 12 m or nearer
 - [ ] A person at the keyboard, and children above all.
 - [ ] Listening to it. The music and the noises are in the app, but nobody has heard them from it.
 - [ ] Looking round with a real mouse. Whether it turns too fast or too slowly is a guess so far, and nobody has seen the real pointer go away and come back.
