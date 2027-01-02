@@ -84,6 +84,8 @@ The mid-range phone and the iPhone wait until after v1.0.0, which is for the Gal
 - [ ] An iPhone 11, or something like it. [The Xcode project](milestone-5.md#the-iphone-build) is ready, but putting it on a phone needs an Apple account
 - [ ] From the icon to playing in under 10 seconds on a mid-range phone. The Galaxy S9+ reached the title in 1.36, 1.20 and 1.17 seconds
 - [ ] Two fingers pinching to zoom, tried by the children. So far only tests have done it. If a stray finger zooms by mistake, the game remembers that too
+- [ ] How vegetables look as they grow out of the ground, which takes 0.45 s. Pictures taken frame by frame look right, but nobody has watched it
+- [ ] Whether the offer of help after an early flop is taken, and is kind. It comes after a flop before 3:00, and turns on more hearts and slower vegetables
 - [ ] A 20-minute session of the finished game that never drops below the target. The Galaxy S9+ failed [one on the cable](milestone-3.md#a-20-minute-session) and [one off it](milestone-3.md#with-no-cable), and heat was not the reason in either. The family accepted its small dips for v1.0.0 on 25 December 2026
 - [ ] The network traffic of the final build, recorded on both kinds of phone. [What version 1.0.0 refuses on Android](milestone-5.md#nothing-leaves-the-phone) helps, but does not replace it. Version 1.1.0 cannot refuse it, so there the recording is the only proof
 
@@ -106,8 +108,6 @@ The [version for the family's Mac](mac.md) is not for a release, so none of this
 
 - [ ] A person at the keyboard, who also listens. So far only a pretend keyboard and mouse have played it, with the sound off
 - [ ] Looking round with a real mouse, and whether it turns at a good speed
-- [ ] How vegetables look as they grow out of the ground, which takes 0.45 s. Tests check their size, but nobody has watched it
-- [ ] Whether the offer of help after an early flop is taken, and is kind. It comes after a flop before 3:00, and turns on more hearts and slower vegetables
 - [ ] Going to another window in the middle of a run, and coming back
 - [x] A Mac and [two real phones](playing-together.md#on-a-mac-and-two-real-phones) in one garden, playing by themselves
 - [ ] The same with a person at each, who taps the words
