@@ -62,9 +62,14 @@ On 1 January 2027, on a Mac mini with an M4 Pro. A test version of the finished 
 - **With two real phones** in one garden, as the host and as a friend. [It went well](playing-together.md#on-a-mac-and-two-real-phones). The Mac's copy had no window.
 - **What it sends:** nothing was seen, in a whole run alone. macOS counts the bytes that each app sends, and the game never came up. The same count found 283 kB for a host with a friend. Unity keeps a few numbers of its own among the game's settings on the Mac.
 
+On 2 January 2027 the big window, the longer zoom and the mouse's speed were added, and tried in two ways:
+
+- **In a test version of the finished app, without a window.** The wheel stopped at 18.0 m, and that was kept. With the mouse on Fast, 300 dots turned the view 47 degrees.
+- **In pictures from the editor,** at 2560 x 1440, 2048 x 1536 and 3440 x 1440. All three gardens were clear to see from 18 m, looking from as low and as high as the camera goes.
+
 ## What is left
 
-- [ ] The big window and the 18 m zoom in a finished app. So far only the editor has drawn them, at 2560 x 1440, and the speed with 300 vegetables at 18 m has not been measured
+- [ ] The big window and the 18 m zoom in a finished app that somebody can see, and its speed with 300 vegetables at 18 m. The figures above are from 12 m or nearer
 - [ ] A person at the keyboard, and children above all.
 - [ ] Listening to it. The music and the noises are in the app, but nobody has heard them from it.
 - [ ] Looking round with a real mouse. Whether it turns too fast or too slowly is a guess so far, and nobody has seen the real pointer go away and come back.
