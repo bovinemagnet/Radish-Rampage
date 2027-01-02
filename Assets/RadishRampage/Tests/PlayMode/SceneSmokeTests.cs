@@ -265,6 +265,7 @@ namespace RadishRampage.Tests
             Assert.Less(driver.Run.Clock, 180f);
             Assert.IsTrue(IsShown(root.Q("over-help")) && IsShown(root.Q("over-tricky")));
             Assert.IsTrue(IsShown(root.Q("again")), "nobody has to");
+            Assert.AreSame(root.Q("again"), root.focusController.focusedElement, "and whoever is still pressing a button does not do it by mistake");
 
             yield return Submit("over-help");
             Assert.AreEqual(RunPhase.Playing, driver.Run.Phase, "straight into another go");
@@ -274,6 +275,7 @@ namespace RadishRampage.Tests
 
             yield return Flop();
             Assert.IsFalse(IsShown(root.Q("over-help")) || IsShown(root.Q("over-tricky")), "there is no more help to give");
+            Assert.AreSame(root.Q("again"), root.focusController.focusedElement, "a controller has somewhere to start");
 
             // Going home is not a flop.
             driver.Settings.Assists = Assists.None;

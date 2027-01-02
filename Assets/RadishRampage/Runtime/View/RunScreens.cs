@@ -245,8 +245,9 @@ namespace RadishRampage
             if (screen == _best) _bestScreen.Show();
             _together.Shown(screen);
             screen.RemoveFromClassList("hidden");
-            // Gives a controller somewhere to start. Cards wait until they unlock.
-            if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None).First()?.Focus();
+            // Gives a controller somewhere to start. Cards wait until they unlock. Not the offer of help, which somebody who
+            // is still pressing the jump button would take by mistake.
+            if (screen != _cards) screen.Query<Button>().Where(button => button.style.display != DisplayStyle.None && button.name != "over-help").First()?.Focus();
         }
 
         private void OpenCredits(string page)
